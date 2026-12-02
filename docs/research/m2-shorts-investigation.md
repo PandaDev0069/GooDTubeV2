@@ -39,7 +39,11 @@ Date: 2026-12-02. Engineer: implementation engineer (Claude Code). Status: signe
 | Channel Shorts gallery | `ytm-rich-grid-renderer.is-shorts` > `ytm-rich-item-renderer.is-shorts` > `ytm-shorts-lockup-view-model` | Route blocked; items also hidden |
 | Channel home/videos | Ordinary items are `ytm-compact-video-renderer` (no Shorts links observed) | — |
 | Every page | Hidden `div#player-shorts-container` (player mount point) | Not hidden (empty; route rules cover the player) |
-| Signed-in surfaces: Subscriptions, You/History, playlists, signed-in Home and watch | Not yet observed; needs owner sign-in (M2.6) | — |
+| Signed-in Home and Subscriptions (observed 2026-12-02, M2.6) | Same shelves as signed out (`ytm-rich-section-renderer` > `grid-shelf-view-model`); Home also has single `ytm-rich-item-renderer` Shorts cards | as above |
+| Signed-in You page (observed 2026-12-02, M2.6) | History row `ytm-item-section-renderer` > `lazy-list` > `ytm-horizontal-card-list-renderer` mixes ordinary and Shorts cards: `ytm-video-card-renderer.horizontal-card-list-card` > `a.video-card-image[href="/shorts/<id>"]` + `div.video-card-metadata` (title link + `ytm-bottom-sheet-renderer.video-card-menu` button outside the links) | `ytm-video-card-renderer` (added in rule version `2026.12.02-2`; before it, the menu button stayed as an empty box) |
+| Signed-in History (observed 2026-12-02, M2.6) | `ytm-reel-shelf-renderer` shelves of watched Shorts, and single `ytm-compact-video-renderer` cards linking `/shorts/<id>` | `ytm-reel-shelf-renderer`, `ytm-compact-video-renderer` |
+| Signed-in Playlists, Watch later, Liked videos, watch page (observed 2026-12-02, M2.6) | Watch page: `ytm-reel-shelf-renderer` as signed out. No Shorts cards on the other pages in the test account | — |
+| Signed-in language | The website language follows the Google account setting, not the app locale; Japanese was observed signed out only | — |
 
 Ordinary video cards observed: `ytm-rich-item-renderer` > `yt-lockup-view-model` (Home), `ytm-video-with-context-renderer` (search, watch), `ytm-compact-video-renderer` (channel). They link to `/watch?v=`. Some Shorts titles contain "#shorts"; ordinary videos may too, so titles are not used.
 
@@ -51,6 +55,7 @@ Ordinary video cards observed: `ytm-rich-item-renderer` > `yt-lockup-view-model`
   - iOS: a `WKUserScript` at document start for every main-frame document.
   - Android: evaluated from `onPageStarted`. Not guaranteed to run before the page's own scripts.
   - Neither can be limited by host. The script itself must exit at once on any non-YouTube host (see STATUS.md decision).
+- Observed at runtime (M2.6): Android System WebView 145 and the iPhone (iOS 26.7.3, Expo Go) both report `css=true`, so the `:has()` stylesheet is applied at document start. The iPhone's filter instance reported healthy on rule version `2026.12.02-2`.
 - `onMessage`: `window.ReactNativeWebView.postMessage` is reachable by the website's own scripts (Android: all frames), so messages are untrusted hints.
 
 ## Open questions for review

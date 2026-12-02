@@ -1,19 +1,19 @@
 # Development status — living record
 
-Current state (2026-12-02): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) authorized and in progress (checkpoints M2.1–M2.7). M3–M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
+Current state (2026-12-02): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and submitted for system engineer review. M3–M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
 
 | Milestone | State | Commit | Android | iOS |
 |---|---|---|---|---|
 | M0 Setup | COMPLETE — APPROVED (system engineer, 2026-12-02); iOS preliminary only (Expo Go) | `2d46c04` | PASS (emulator `Pixel_10_Pro_XL`, API 37; dev build) | PRELIMINARY PASS (Expo Go, not authoritative) |
 | M1 Browser/login | COMPLETE — APPROVED (system engineer, 2026-12-02); Y04 clear site data deferred to M4 | `25713b2`, `c1c45fd`, `e5fe750`, `1cad562`, `a0d3b96` | PASS (emulator, dev build) | PRELIMINARY PASS (physical iPhone, Expo Go) |
-| M2 Shorts | IN PROGRESS (authorized 2026-12-02; M2.1–M2.5 implemented; M2.6 runtime testing in progress) | `63057bd`, `22776d8`, `6a886dd`, `b5cc5bc` | PASS so far (signed out EN/JA, signed in EN, sign-in/out transitions on emulator) | PENDING (owner reported pass; run on current code not yet confirmed) |
+| M2 Shorts | COMPLETE — SUBMITTED FOR REVIEW (2026-12-02) | `63057bd`, `22776d8`, `6a886dd`, `b5cc5bc` (+ docs) | PASS (emulator, dev build; signed-in JA untested) | PRELIMINARY PASS (physical iPhone, Expo Go) |
 | M3 Content filter | NOT STARTED | — | NOT RUN | NOT RUN |
 | M4 Policies/storage | NOT STARTED | — | NOT RUN | NOT RUN |
 | M5 Enforcement | NOT STARTED | — | NOT RUN | NOT RUN |
 | M6 Acceptance | NOT STARTED | — | NOT RUN | NOT RUN |
 
 ## Next step (2026-12-02)
-M2 in progress: M2.1 investigation of the live mobile website → M2.2 filtering architecture (`src/features/filtering/`) → M2.3 URL and navigation enforcement → M2.4 DOM filtering → M2.5 dynamic content → M2.6 testing (Android dev build, iPhone Expo Go, signed in and out, EN/JA) → M2.7 acceptance. Stop after M2 for system engineer review. No ad filtering, well-being, background playback or unrelated UI redesign in M2.
+M2 submitted for system engineer review (see the M2 completion report, which lists five decisions). Do not start M3 until approval.
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
@@ -45,6 +45,7 @@ Recorded 2026-12-02 by implementation engineer. No credentials or account identi
 | Not used | yarn/pnpm/bun, watchman (only SDK ≤55), WSL | — |
 
 ## Current blockers / decisions
+- M2 awaits system engineer review. Five decisions are open: the document-start script on sign-in pages, `/watch?v=<Short ID>`, the Android popup WebView leak, signed-in Japanese, and the gate with preliminary iOS evidence (see the M2 completion report).
 - Y04 clear site data: deferred to M4 with W06 (approved 2026-12-02); no cookie-management dependency until then.
 - Website Google login: works in the Android System WebView (emulator, dev build; M1.4). Also works on the physical iPhone in Expo Go (owner-reported, preliminary; M1.6). Not verified in an iOS native build (no Apple Developer membership).
 - Custom ad filtering scope and policy compatibility remain unresolved (M3).
@@ -106,14 +107,90 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 
 ## Milestone reports
 
-### 2026-12-02 — M2 Shorts-free browser (in progress; working record, not the completion report)
+### 2026-12-02 — M2 Shorts-free browser (complete — submitted for system engineer review)
 
-Checkpoints:
-- M2.1: investigation committed in `63057bd` (`docs/research/m2-shorts-investigation.md`).
-- M2.2–M2.5: implementation committed in `22776d8`.
-- Runtime fix committed in `6a886dd`. After a WebView remount, the document-start script ran before `<html>` existed. The install threw, but the broken instance stayed registered, so later re-injection reported healthy while nothing was filtering. Regression tests added.
+#### M2 completion report
 
-Automated checks at `6a886dd`: lint, typecheck and `npm test` (12 suites, 317 tests) all exit 0.
+- **Milestone:** M2, the Shorts-free browser. Checkpoints M2.1–M2.7 are done. No M3 work has started, and nothing outside M2 scope was built: no ad filtering, well-being, background playback or UI redesign.
+- **Commits:**
+  - `bdcc193` M1 approval and M2 authorization recorded
+  - `63057bd` M2.1 investigation of the live mobile website
+  - `22776d8` M2.2–M2.5 layered Shorts filtering
+  - `6a886dd` fix: page script installed before the root element exists (found on the device)
+  - `b5cc5bc` fix: Shorts cards in the signed-in You page history row (found on the device)
+  - `dc1a183`, `a3f63a3`, `503df77` runtime evidence
+  - this report, in a `docs(status)` commit
+
+  The plan suggested one commit (`feat: add layered Shorts filtering`); verified checkpoint commits were used instead, as in M1.
+- **Files changed** (since `bdcc193`: 28 files, about +3100/−25):
+  - New feature `src/features/filtering/`, independent of React except the hook and overlay:
+    - `shorts/shortsUrl.ts`: URL classification, reusing the strict URL policy
+    - `shorts/rules.ts`: selector registry, versioned (`2026.12.02-2`)
+    - `script/pageScript.ts`, `script/buildFilterScript.ts`: script generation, DOM observation, SPA monitoring, click and route guard
+    - `bridge/filterMessages.ts`: parser for untrusted page messages
+    - `integration/recovery.ts`: blocked-navigation recovery
+    - `integration/health.ts`: health checks
+    - `integration/useShortsGuard.ts`: browser integration
+    - `components/ShortsOverlays.tsx`
+  - Browser integration: `useBrowserController.ts`, `BrowserScreen.tsx`, `YouTubeWebView.tsx`; `urlPolicy.ts` (comment only).
+  - `src/shared/logging/devLog.ts`: development-only, sanitized logging.
+  - Tests:
+    - `tests/unit/filtering/`: 6 suites
+    - `tests/fixtures/shortsMarkup.ts`: synthetic markup with invented IDs, no account data
+    - `tests/support/pageHarness.ts`: runs the real page script in jsdom
+    - WebView mocks in two existing suites
+  - `package.json` and `package-lock.json`: dev-only `jsdom` 26.1.0 and `@types/jsdom` 21.1.7. No runtime dependency and no native change.
+  - Docs: `docs/research/m2-shorts-investigation.md`, `docs/STATUS.md`, `docs/02-architecture.md`, `docs/05-decisions-and-risks.md`.
+- **Commands and results** (2026-12-02, at `503df77`; later edits are documentation only):
+  - `npm run check`: exit 0. It runs lint, typecheck, Prettier check and 12 suites / 319 tests. Coverage is 98.7% of statements overall and 100% for the filtering URL, rules, script, bridge and integration modules.
+  - `npm run doctor`: exit 0 (20/20).
+  - No native rebuild was needed: the M1 Android development build ran the M2 JavaScript through Metro.
+- **Android evidence:**
+  - Emulator `Pixel_10_Pro_XL` (API 37, WebView 145), development build, signed out (EN and JA) and signed in (EN). Details are in the sections below.
+  - The evidence comes from the debug WebView's DevTools protocol (counts, paths without IDs, yes/no values), `adb` UI labels and activity state, and the app's sanitized development log. No screenshots are attached. One screenshot of the account switcher was viewed locally to locate the sign-out control; it was not kept as evidence.
+- **iOS evidence (preliminary, Expo Go):** physical iPhone, iOS 26.7.3, Expo Go SDK 58. The owner performed the steps.
+  - The owner reports a pass on all checklist steps, signed out and signed in:
+    - Shorts absent on home, search, watch page and channel tabs
+    - ordinary videos play, with full screen
+    - back gesture, and background with resume
+    - Subscriptions, History and a playlist
+    - sign-out and sign-in again
+    - no GooDTube degraded message
+  - The development log confirms the iPhone ran the current code. After a fresh iOS bundle, one filter instance reported `ok=true`, rule version `2026.12.02-2` and `css=true` (the `:has()` stylesheet works on iOS). It hid 15 items over 196 batches; the slowest batch was 4 ms.
+  - The log is attributed to the iPhone because the Android instance, asked to report at the same time, showed different counters.
+  - The log covers one browsing session only. Expo Go likely stops sending logs after the app is backgrounded, so the later steps rest on the owner's report alone.
+  - Direct Shorts URLs could not be tried on the iPhone, because the app has no address bar.
+- **Acceptance** (M2 gate: Y05, Y06; test plan S01–S03):
+
+| ID | Android (emulator, dev build) | iOS (iPhone, Expo Go, preliminary) | Notes |
+|---|---|---|---|
+| Y05 Shorts routes blocked | PASS. Blocked or recovered: direct `/shorts/<id>`, shared `www` link, case and encoded variants, channel `/@x/shorts`, card tap, Shorts tab, `pushState`/`replaceState`, back/forward, `window.open`, the website's own router with the page script disposed, and a busy JS thread (Android 250 ms fail-open). Signed in and signed out. | PRELIMINARY PASS (owner): no Shorts entry point reached from home, search, watch, channel, Subscriptions or History. Direct URLs UNTESTED. | iOS waits for the navigation decision with no timeout (fails closed, library source). A Short opened as `/watch?v=<id>` plays as an ordinary video (decision 2). |
+| Y06 Shorts UI hidden | PASS signed out EN and JA (home, search, watch, channel), and signed in EN (home, Subscriptions, You, History, Playlists, Watch later, Liked, search, watch, channel). 0 visible on every surface and during scrolling. Flash probe: 0 visible frames (signed out). Ordinary videos visible and playable. | PRELIMINARY PASS (owner); filter health confirmed by the log. The iPhone's language was not recorded. | Signed-in JA UNTESTED (decision 4). Flash not measured on iOS. Unknown or changed markup remains a risk; the You-page card type was found this way and fixed. |
+| S01 route tests | PASS (unit tests: deceptive URLs, false positives, encodings; runtime as Y05) | Unit tests only | — |
+| S02 surfaces, dynamic content | PASS (infinite scroll, SPA transitions, reload, WebView remount, background and resume, sign-in and sign-out) | PRELIMINARY PASS (owner) | — |
+| S03 failure behavior | PASS. Unit tests cover the degraded cover when no health report arrives within 6 s, a failed install retried, duplicate injection and newer-version replacement. Runtime: with the page script disposed, native detection still recovered. | Unit tests only | — |
+| M1 regression | PASS: search, playback, full screen, hardware back, external-link prompt, sign-in, session persistence after cold restart, sign-out | PASS (owner) | — |
+| Q01 privacy (logs) | PASS: the development log holds only `[shorts-filter]` and `[shorts-guard]` events with counts. No URLs, query strings, IDs, cookies, tokens or account data. Release builds log nothing. | Same log stream | — |
+
+- **Performance:**
+  - Android: about 0.7 ms per typical mutation batch, 3–4 ms worst, about 35 ms in total for a long scrolled home feed.
+  - iPhone: 4 ms worst batch.
+  - Batches are scheduled once per animation frame, and the page is never fully rescanned.
+- **Native enforcement:** not needed, and none built. All enforcement uses WebView props and page script, so it also runs in Expo Go. Details are under "Native enforcement evaluation" below.
+- **Known limitations:**
+  - Unknown or changed website markup can show new Shorts surfaces until the rule set is updated. Rules are versioned and fixture-tested, but nothing updates them remotely (MVP is local-only).
+  - Android: after a popup is vetoed, `onCreateWindow` keeps a temporary WebView alive (react-native-webview behavior, present since M1.3).
+  - Android: on a busy JS thread the Shorts document starts loading. It is hidden at document start and recovered in under 1 s; one play attempt was paused before playing.
+  - iOS evidence comes from Expo Go only, and Expo Go's log stream covers only part of the run.
+  - At the start of this session, an iOS load from the development server logged "`RNCWebViewModule` could not be found". Later loads worked. The error was not reproduced, and its cause was not investigated.
+  - Android development only: after a per-app locale change, Metro warns "app mounted a second time".
+- **Decisions required:**
+  1. **Document-start script and sign-in pages.** The platform runs the early script in every top-level document; it cannot be limited by host. The script exits immediately unless the page is a top-level HTTPS document on an allowed YouTube host. Re-injection after load happens only on YouTube pages. Tests show it changes nothing elsewhere. Is this acceptable under "never inject on login pages"? The alternative is a native, host-limited injection, which needs a development build and does not work in Expo Go.
+  2. **`/watch?v=<Short ID>`.** Treated as an ordinary watch page. Blocking it would need a per-video lookup, not a route rule. Shorts links and cards are removed, so normal navigation does not reach it. Accept?
+  3. **Android popup WebView leak** (library). Accept for now, or patch the library (development build only)?
+  4. **Signed-in Japanese.** Accept signed-out JA plus signed-in EN, or have the owner temporarily switch the test account's YouTube language for one run?
+  5. **Gate.** Approve M2 with iOS evidence labeled preliminary (Expo Go)?
+- **Recommended next step:** system engineer review of M2. On approval, start M3 (content/ad filter feasibility) with the scope review the plan requires. No M3 work before then.
 
 #### Android runtime evidence (emulator `Pixel_10_Pro_XL`, API 37, WebView 145, dev build, signed out)
 Inspected over the debug WebView's DevTools protocol. The inspection helper refuses any page that is not a YouTube content host, so no sign-in pages were inspected.
@@ -150,7 +227,7 @@ M1 regression after `6a886dd` (signed out):
 - Fullscreen enter/exit: true/true.
 - Hardware back returned to `/results`.
 - External page: the "Open in your browser?" prompt appeared. CANCEL (located by label) dismissed it, the app stayed in front on `/results`, and the filter was still installed.
-- Sign-in and session persistence are not yet rechecked (needs the signed-in run).
+- Sign-in, session persistence and sign-out: see the signed-in section below.
 
 Native enforcement evaluation: no native patch is needed. Even when the JS-thread decision fails open, the page script and native recovery prevent visible Shorts and playback.
 - All enforcement uses WebView props and JS, so it also runs in Expo Go.
@@ -177,20 +254,7 @@ Other checks:
 - Session persistence (M1.5 regression): after force-stop and relaunch the app is still signed in, the filter is `2026.12.02-2`, and nothing is visible after scrolling.
 - Sign-out transition: signing out through the website's account switcher returned to home signed out. The filter stayed active and healthy (no degraded cover), and nothing was visible after scrolling.
 - Japanese while signed in: NOT TESTED. Signed in, the website language follows the Google account setting, not the app locale. The page stayed English with the app locale set to `ja-JP`, and the owner's account settings were not changed. Japanese was verified signed out.
-
 - Sign-in transition: the owner signed in again through the website. Afterwards the page was signed in on home and the filter `2026.12.02-2` was healthy and not blocking. No degraded cover was logged, and nothing was visible after scrolling.
-
-iPhone (Expo Go): VERIFICATION PENDING.
-- The owner reported that all iPhone checks passed. The development server log does not show which code ran.
-- The only full iOS bundle was served at the start of the `--dev-client` server, followed by "`RNCWebViewModule` could not be found" errors. Later iOS entries are hot updates only, and none came after rule version `2026.12.02-2`.
-- A dedicated Expo Go server (`npx expo start --go --port 8082`) was started, so the iPhone's filter health reports can be attributed to iOS.
-- Not recorded as a pass until a run on the current code is confirmed.
-
-Limitations found so far:
-- Android `onCreateWindow` keeps a temporary WebView alive after a vetoed popup (library behaviour since M1.3).
-- `/watch?v=<shortId>` plays a Short as an ordinary watch page; it is not treated as a Shorts route (open question).
-- The platform evaluates the document-start script in every top-level document, including sign-in pages. The script returns immediately unless the page is a top-level HTTPS document on an allowed YouTube host. Tests show it changes nothing on other pages. Decision requested: is this an acceptable reading of "never inject on login pages"?
-- After a per-app locale change, Android relaunches the activity, and Metro warns "app mounted a second time" (development only).
 
 ### 2026-12-02 — M1 Browser/login (complete — approved by system engineer 2026-12-02)
 
