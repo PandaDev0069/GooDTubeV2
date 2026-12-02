@@ -130,7 +130,12 @@ export function useShortsGuard(
     if (result.action === 'none') {
       return;
     }
-    devLog('shorts-guard', { detected: source, action: result.action, forced: force });
+    devLog('shorts-guard', {
+      detected: source,
+      action: result.action,
+      forced: force,
+      canGoBack: canGoBackRef.current,
+    });
     b.stopLoading();
     b.injectJavaScript(PAUSE_SCRIPT);
     clearTimer(watchdogTimer);

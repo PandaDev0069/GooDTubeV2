@@ -361,7 +361,57 @@ describe('click guard', () => {
   });
 });
 
+describe('injection at Android page start (before the root element exists)', () => {
+  it('installs fully once the parser creates the document', async () => {
+    const page = open(HOME, '');
+    const doc = page.document;
+    doc.removeChild(doc.documentElement);
+    page.inject();
+    expect(page.window.__goodtubeShortsFilter).toBeDefined();
+    const html = doc.createElement('html');
+    html.innerHTML = `<head></head><body>${homePage}<video data-test="player"></video></body>`;
+    doc.appendChild(html);
+    await page.settle();
+    expect(doc.getElementById('goodtube-shorts-style')).not.toBeNull();
+    expect(page.isHidden(page.byTest('home-shelf'))).toBe(true);
+    expect(page.isHidden(page.byTest('pivot-shorts'))).toBe(true);
+    // Route and click guards are active too.
+    page.window.history.pushState({}, '', '/shorts/aaaaaaaaaa1');
+    expect(doc.documentElement.getAttribute('data-goodtube-blocked')).toBe('player');
+    expect(healthReports(page).every((m) => m.ok === true)).toBe(true);
+  });
+
+  it('blocks a Shorts document whose root element appears after injection', async () => {
+    const page = open('https://m.youtube.com/shorts/aaaaaaaaaa1', '');
+    const doc = page.document;
+    doc.removeChild(doc.documentElement);
+    page.inject();
+    const html = doc.createElement('html');
+    html.innerHTML = '<head></head><body><video data-test="player"></video></body>';
+    doc.appendChild(html);
+    await page.settle();
+    expect(doc.documentElement.getAttribute('data-goodtube-blocked')).toBe('player');
+    expect(page.byTest('player').getAttribute('data-test-paused')).toBe('true');
+  });
+});
+
 describe('failure behavior', () => {
+  it('a failed installation leaves no instance behind, so the next injection installs', async () => {
+    const page = open(HOME, homePage);
+    const Working = page.window.MutationObserver;
+    page.window.MutationObserver = function Broken() {
+      throw new Error('unavailable');
+    } as unknown as typeof MutationObserver;
+    page.inject();
+    expect(page.window.__goodtubeShortsFilter).toBeUndefined();
+    expect(page.document.getElementById('goodtube-shorts-style')).toBeNull();
+    page.window.MutationObserver = Working;
+    page.inject();
+    await page.settle();
+    expect(page.isHidden(page.byTest('home-shelf'))).toBe(true);
+    expect(healthReports(page).at(-1)).toMatchObject({ ok: true });
+  });
+
   it('reports ok:false when it cannot install', () => {
     const page = open(HOME, homePage);
     page.window.MutationObserver = function Broken() {

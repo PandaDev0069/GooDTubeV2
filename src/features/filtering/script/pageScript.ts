@@ -119,12 +119,15 @@ export const PAGE_SCRIPT_SOURCE = String.raw`(function (config) {
     try { return !!(window.CSS && CSS.supports && CSS.supports('selector(:has(a))')); } catch (e) { return false; }
   }
 
+  // At Android page start the new document may not have a root element yet; the stylesheet is
+  // then added by the first batch after the parser creates it.
   function ensureStyle() {
-    if (document.getElementById(STYLE_ID)) { return; }
+    var parent = document.head || document.documentElement;
+    if (!parent || document.getElementById(STYLE_ID)) { return; }
     var style = document.createElement('style');
     style.id = STYLE_ID;
     style.textContent = config.stylesheet;
-    (document.head || document.documentElement).appendChild(style);
+    parent.appendChild(style);
   }
 
   function pauseMedia() {
@@ -154,11 +157,11 @@ export const PAGE_SCRIPT_SOURCE = String.raw`(function (config) {
   function setBlocked(kind) {
     var next = kind !== null;
     var root = document.documentElement;
-    if (next) {
-      root.setAttribute(BLOCKED, kind);
+    if (root && next) {
+      if (root.getAttribute(BLOCKED) !== kind) { root.setAttribute(BLOCKED, kind); }
       hide(root, 'visibility');
       pauseMedia();
-    } else if (blocked) {
+    } else if (root && root.hasAttribute(BLOCKED)) {
       root.removeAttribute(BLOCKED);
       unhide(root, 'visibility');
     }
@@ -423,8 +426,11 @@ export const PAGE_SCRIPT_SOURCE = String.raw`(function (config) {
     if (healthTimer !== null) { clearTimeout(healthTimer); healthTimer = null; }
     var style = document.getElementById(STYLE_ID);
     if (style) { style.remove(); }
-    document.documentElement.removeAttribute(BLOCKED);
-    if (blocked) { unhide(document.documentElement, 'visibility'); }
+    var root = document.documentElement;
+    if (root && root.hasAttribute(BLOCKED)) {
+      root.removeAttribute(BLOCKED);
+      unhide(root, 'visibility');
+    }
     if (window[KEY] === api) { delete window[KEY]; }
   }
 
@@ -441,21 +447,26 @@ export const PAGE_SCRIPT_SOURCE = String.raw`(function (config) {
   };
 
   try {
+    // Registered first so a concurrent re-injection does not start a second instance; removed
+    // again by dispose() if installation fails, so the next injection retries.
     Object.defineProperty(window, KEY, { value: api, configurable: true, enumerable: false, writable: false });
-    ensureStyle();
-    checkRoute();
+    // The Document node itself is observed: it exists even before the root element.
+    observer = new MutationObserver(onMutations);
+    observer.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['href', 'class', rules.channelTabs.titleAttribute] });
     history.pushState = wrappedPush;
     history.replaceState = wrappedReplace;
     listen(window, 'popstate', checkRoute);
     listen(document, 'click', onClick);
     listen(document, 'play', onPlay);
-    observer = new MutationObserver(onMutations);
-    observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['href', 'class', rules.channelTabs.titleAttribute] });
+    ensureStyle();
+    checkRoute();
     // Content parsed before the observer existed (late injection on Android, re-injection).
-    if (document.body) { pending.push(document.body); schedule(); }
+    if (document.body) { pending.push(document.body); }
+    schedule();
     listen(document, 'DOMContentLoaded', function () { sendHealth(true); });
     if (document.readyState !== 'loading') { sendHealth(true); }
   } catch (e) {
+    dispose();
     post({ type: 'health', version: config.version, ok: false });
   }
 })(__GOODTUBE_CONFIG__);`;
