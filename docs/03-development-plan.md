@@ -1,0 +1,41 @@
+# Development plan — milestone gates
+
+## Windows environment (M0)
+Inspect `git status`, `git rev-parse --is-inside-work-tree`, `node -v`, `npm -v`, `git --version`, `java -version`, `adb version`, Android SDK location and `where.exe` for installed tools. Use current Expo-supported Node LTS and Android Studio/SDK/JDK versions from official documentation. Install Android Studio, SDK Platform Tools, supported SDK image, emulator with hardware virtualization or a physical Android device with USB debugging. Prefer one Windows PowerShell workspace, not mixed WSL/Windows paths. For iPhone use a physical device and Expo-supported preview; Windows cannot run the local Apple iOS simulator or Xcode. EAS cloud dev builds require account/signing/device registration as applicable; owner performs interactive sign-in. Preview QR connectivity may require same LAN or tunnel; do not expose credentials. No credentials in source.
+
+Scaffold with current `create-expo-app` TypeScript/router template in an empty temporary directory if repo already has docs, then merge scaffold without overwriting docs. Suggested commands (verify against installed SDK):
+```powershell
+npx create-expo-app@latest GooDTube --template default
+npx expo install react-native-webview expo-sqlite expo-dev-client
+npm install zustand
+npx expo install jest-expo jest @types/jest --dev
+npm install --save-dev @testing-library/react-native
+npx expo-doctor
+npx expo start
+npx expo start --dev-client
+npx expo run:android
+npx eas-cli@latest build:configure
+npx eas-cli@latest build --platform ios --profile development
+```
+Commands are examples, not verified executions. Install only milestone-needed dependencies (SQLite/Zustand can wait until M4). Use `npm ci` after initial lockfile. Configure app identifiers with owner approval before signing (e.g. `com.<owner>.goodtube` placeholder, not a final ID), scheme, icons placeholder, platform target versions supported by chosen SDK. EAS development/preview/production profiles; no production submission. Setup scripts lint, typecheck, test, test:ci; CI on pull requests and main using clean install and checks, Android build smoke as appropriate. README includes start/debug instructions. M0 gate: clean checks, Android shell runs, iOS build/preview path documented and actually tested if available. Record missing physical iOS access rather than passing iOS. Commit `chore: initialize cross-platform Expo project`.
+
+## M1 — website vertical slice and login spike (highest risk)
+Build minimal Watch screen with unmodified official website, basic native toolbar, navigation/error handling. Verify public video playback/search/fullscreen, back gestures, offline/reload, app lifecycle and browser session persistence. Test official website sign-in on both real platforms using owner-managed test account; test MFA only if prompted. Never record credentials or auth URLs. If Google rejects embedded login, document error code sanitized, platform and steps; open system browser as explicit fallback only (no promise of in-app cookies). Do not change OAuth strategy or spoof browser to bypass. Report login feasibility independently; no transition to claiming authenticated MVP without owner approval of a revised approach. Other independent tests may continue. Gate Y01–Y04, Q01 initial; report screenshots of public pages only. Commit `feat: establish YouTube browser baseline` if passed; otherwise clearly label spike.
+
+## M2 — Shorts-free browser
+Implement URL policy, SPA handling, cosmetic rule engine, fixture tests and filter status. Test before/after on home, results, subscriptions (if login works), channel pages, recommendations, shared links and route changes. Never show a known Shorts page as recovery. Record any uncovered entry paths and false positives. Gate Y05/Y06 across platforms and EN/JA; unknown markup risk remains. Commit `feat: add layered Shorts filtering`.
+
+## M3 — content/ad filter feasibility
+Review current service terms and store policy, inspect supported platform capabilities and owner-approved rules, test only allowed filtering behavior. Keep rules separate and revertible. Compare playback against baseline; document ads observed and limitations, not guaranteed elimination. Stop if protection or policy conflict occurs. Gate Y07 or obtain explicit scope revision. Commit `feat: add approved content filtering` or `docs: record content filtering feasibility`.
+
+## M4 — persistence and well-being domain
+Implement SQLite migrations, settings repository, usage repository, schedule/limit pure functions with injected clocks and comprehensive tests. Add settings and dashboard UI backed by real data. No enforcement claims yet. Gate storage roundtrip, migration, boundary tests, all type/lint/unit checks. Commit `feat: add local wellbeing data and policies`.
+
+## M5 — enforcement integration
+Implement lifecycle tracker, serialized flush, midnight splits, gate controller, blocked screen and browser unmount. Wire dashboard and settings changes. Test background/resume, foreground active playback at limit, overnight, settings edits, force-kill, DB failure. Gate W01–W06. Commit `feat: enforce local viewing limits and schedules`.
+
+## M6 — hardening and acceptance
+Complete accessibility/theme/layout, full device test matrix, performance observations, privacy/reset review, regression checks and reproducible Android/iOS development/preview builds. Run CI and capture sanitized evidence; no unsupported platform claimed. Review terms and app review requirements before any distribution. Gate all approved acceptance criteria, with explicit sign-off for any waived original requirement. Commit `chore: finalize MVP acceptance and documentation` and tag only with owner approval.
+
+## Review handoffs
+For each milestone provide actual command logs, changed files, commit, test results per device, screenshots if useful, risk changes and questions. Owner can paste report into ChatGPT for architecture review. No automatic access to Claude session or repo is assumed. Do not parallelize feature work across unresolved foundational gates without explicit approval. Distinguish implementation complete from verified on both platforms.

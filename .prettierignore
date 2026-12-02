@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+android/
+ios/
+.expo/
+package-lock.json
+# Specification documents are owner/system-engineer authored; do not reformat.
+docs/
+CLAUDE.md
+README.md
+START_PROMPT.md

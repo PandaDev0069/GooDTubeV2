@@ -1,0 +1,39 @@
+# Product requirements — MVP
+
+## Vision
+Give the user normal YouTube viewing with fewer distractions and user-configured time limits. The product is a native React Native application with an embedded official website, not a native recreation of YouTube data. Android and iPhone are equal targets; Windows is the primary development environment. No server and no API keys.
+
+## Priority and acceptance
+| ID | Priority | Requirement | Acceptance criterion |
+|---|---|---|---|
+| Y01 | P0 | Load official mobile YouTube website | HTTPS home loads on Android and iPhone; search, standard watch page and channel open without a crash. |
+| Y02 | P0 | Normal video playback | User can play/pause, seek, adjust via website controls, enter and exit full screen; audio stops when access is blocked. Test Wi-Fi and cellular if available. |
+| Y03 | P0 | Browser navigation | Native back, home, reload, safe external-link handling, offline and HTTP-error recovery; hardware back works on Android and gesture/header on iOS. |
+| Y04 | P0 | Website login | User can sign in through the official website when permitted, complete MFA and see subscriptions; session survives app restart; sign out and clear site data work. If Google refuses WebView login, mark blocked rather than bypass or silently replace with OAuth. |
+| Y05 | P0 | Shorts routes blocked | Direct URL, homepage, search, subscriptions, channel tab, in-page SPA navigation, shared link and back navigation cannot intentionally enter a known Shorts route. |
+| Y06 | P0 | Shorts UI hidden | No visible Shorts shelf, known Shorts card, navigation tab or Shorts recommendation on the tested surfaces in EN and JA. Ordinary videos remain playable. Unknown or changed markup is a documented limitation; never promise perfect identification. |
+| Y07 | P0 feasibility | Custom ad/content filtering | Evaluate permitted platform capabilities and content rules, measure visible ad reduction and playback regressions using a documented baseline. Full in-stream removal is not an acceptance claim. If compliance or feasibility fails, owner must approve scope revision before release. |
+| W01 | P1 | Daily limit | User may enable/disable and choose 1–1440 minutes; remaining time shown, browser inaccessible at exhaustion, reset on next local day. Default disabled. |
+| W02 | P1 | Multiple blocked windows | Create/edit/delete/enable windows, select weekdays; support overnight windows, overlap and adjacent ranges. Block exactly at start, allow at end unless another restriction applies. |
+| W03 | P1 | Usage tracking | Count foreground access to browser screen, not video watch time; pause on background/settings/dashboard/blocked screen; aggregate daily totals locally; never count twice. |
+| W04 | P1 | Enforcement | Gate before WebView mount and during active usage; on block unmount browser to stop audio, save usage, show reason and next eligible time when calculable. Re-evaluate on resume, clock boundaries and settings edits. |
+| W05 | P1 | Dashboard | Today used, configured limit, remaining minutes, last 7 days usage, schedule summary. No video titles or watch history recorded. |
+| W06 | P1 | Local preferences | Settings survive process death and restart; clear all local data with confirmation; report storage failure without opening an unrestricted browser. |
+| Q01 | P0 | Privacy/security | No custom login form, token handling, cookie export, untrusted bridge execution, arbitrary URL browser or sensitive logs. |
+| Q02 | P0 | Native UX | Responsive phone layouts, accessible text/buttons, loading and offline states, light/dark theme, full-screen transitions and platform safe areas. |
+| Q03 | P0 | Maintainability | Documented rule versions, test fixtures, strict TypeScript, lint/tests, reproducible builds and milestone commits. |
+
+P0 = browser-first; P1 = required second-stage well-being. Y07 remains a product requirement subject to feasibility and compliance; passing a cosmetic experiment alone does not imply all ads removed.
+
+## Screens
+- Watch: persistent WebView while allowed, compact native home/back/reload and settings access. Website handles search, subscriptions, channel views and playback. Keep branding distinct from official YouTube.
+- Dashboard: usage today, daily limit, remaining time, seven-day chart, upcoming restrictions. Native UI, no website dependency.
+- Settings: daily limit, schedule list/editor, content filtering status, theme/system default, site data reset, app data reset, privacy and version information.
+- Blocked: reason (schedule, daily limit or storage unavailable), remaining time or next eligible time, access to settings/dashboard; no active website playback.
+- Error: offline/load failure, unsupported sign-in, filter degraded; retry or return home. External browser fallback is clearly outside app controls.
+
+## Scope exclusions
+Background playback, PiP as a bypass, video download, alternate video backends, API-driven native feed, scraping at scale, subscription sync, parental PIN, tamper resistance, device-wide controls, cross-device sync, monetization, app store publication guarantee. Native website features such as comments or account pages are not independently rebuilt. No daily limit or blocked hours applied to Safari/Chrome or the official YouTube app.
+
+## Default choices requiring owner review
+Use system locale/time zone, automatic light/dark theme, seven-day dashboard, weekday-selectable recurring blocks, editable limits without a PIN, local-only data. Default all well-being limits off; Shorts filtering on; ad/content filtering enabled only for approved and verified rules. No user account for GooDTube itself. Use official `https://www.youtube.com/` or `https://m.youtube.com/` based on device behavior; regional alternatives require an explicitly verified allowlist entry, not arbitrary domains.

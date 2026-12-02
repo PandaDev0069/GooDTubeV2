@@ -1,0 +1,39 @@
+# Architecture decisions and risk register
+
+## Baseline decisions (proposed by system engineer)
+- ADR-001: Expo + React Native + TypeScript, Windows-first. Reason: shared native shell and rapid preview; cloud iOS build removes local Xcode requirement. Tradeoff: custom platform filtering may require development build/config plugin. No local iOS simulator on Windows.
+- ADR-002: official website via WebView, no API/OAuth integration or custom server. Reason: preserve site functionality and reduce infrastructure. Tradeoff: website changes and login restrictions outside our control.
+- ADR-003: local SQLite canonical storage, small UI state store. Reason: atomic daily counters and recurring schedules; no sync. Tradeoff: local reset/clock changes can evade controls.
+- ADR-004: layered Shorts filtering (navigation + DOM), default on; fail closed for known route/filter failures. Reason: native route guard survives some DOM changes. Tradeoff: unknown Shorts cannot always be classified; overblocking ordinary videos is unacceptable.
+- ADR-005: local, approved, separable content filtering; no service-control circumvention. Reason: reliability, security and compliance. Tradeoff: requested full ad blocking may be unavailable.
+- ADR-006: foreground browser access time, not actual video play duration. Reason: captures distraction including browsing, simple platform-neutral accounting. No background playback in MVP. Owner can revise later.
+- ADR-007: editable schedules/limits with no PIN; recurring weekday windows; local calendar day. Reason: self-control product, not parental security. Tradeoff: users can change limits themselves.
+- ADR-008: staged implementation with explicit cross-platform gates and Git commits. No claim of an app-store-ready app until separate compliance review.
+
+## Risks
+| Risk | Severity | Mitigation / fallback |
+|---|---|---|
+| Google embedded sign-in rejection | Critical | M1 real-device spike. Google disallows OAuth in embedded user agents. Website sign-in is not guaranteed; system browser session may be separate. Do not spoof, copy cookies, or assume OAuth solves WebView session. If blocked, choose guest-only revised scope, external browser mode with reduced app control, or redesign only with owner approval. |
+| YouTube site changes | High | Versioned local rules, fixtures, SPA tests, filter status and maintenance workflow. No promise of zero Shorts forever. |
+| Ad removal unsupported or conflicting with terms | High | M3 approved capabilities only; evaluate policy, do not bypass service controls; owner approves reduced scope or alternative such as Premium where website supports it. |
+| Apple/Google store review | High | Private development first. Verify minimum functionality, third-party content/service terms, privacy disclosure and current Play rules before distribution. Native wellbeing adds independent functionality but does not guarantee approval. |
+| No iOS device/signing | High | Use EAS dev build and physical device; owner handles account/device setup. Record untested status. |
+| Media/fullscreen platform divergence | High | Real devices, separate adapter only where needed, no background audio/PiP bypass. |
+| Time tracking loss on process death | Medium | Periodic atomic checkpoints; document bounded normal-case loss and local clock tampering. |
+| WebView security/credential exposure | High | Official HTTPS, strict origin policy, no credential capture/copy, no auth injection or sensitive logs. |
+| SPA route races | High | Native guard plus bounded DOM/SPA monitoring, block known route and recover last allowed; test visible flash and regressions. |
+
+## Official references (reviewed 2026-12-02 for planning; verify again at implementation)
+- Expo environment: https://docs.expo.dev/get-started/set-up-your-environment/
+- Expo WebView: https://docs.expo.dev/versions/latest/sdk/webview/
+- WebView guide/reference: https://github.com/react-native-webview/react-native-webview/blob/master/docs/Guide.md and https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md
+- iOS cloud device builds: https://docs.expo.dev/tutorial/eas/ios-development-build-for-devices/
+- Expo development builds: https://docs.expo.dev/develop/development-builds/introduction/
+- SQLite: https://docs.expo.dev/versions/latest/sdk/sqlite/
+- Testing: https://docs.expo.dev/develop/unit-testing/
+- Google OAuth policies: https://developers.google.com/identity/protocols/oauth2/policies
+- Google auth best practices: https://developers.google.com/identity/protocols/oauth2/resources/best-practices
+- YouTube service terms (Japan region): https://www.youtube.jp/t/terms
+- Apple review guidelines: https://developer.apple.com/app-store/review/guidelines/
+
+These references establish constraints, not that this design has been tested or approved for distribution. YouTube API developer policies are not the architecture basis because no API is planned; general service terms still matter. Confirm applicable regional terms and Play policies before distribution. No legal determination is made here.

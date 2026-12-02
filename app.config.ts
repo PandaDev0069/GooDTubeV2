@@ -1,0 +1,48 @@
+import type { ExpoConfig } from 'expo/config';
+
+/**
+ * App identifiers below are DEVELOPMENT PLACEHOLDERS pending owner approval
+ * (docs/03-development-plan.md, M0). Do not use them for signing or distribution.
+ */
+const PLACEHOLDER_APP_ID = 'com.placeholder.goodtube';
+
+const config: ExpoConfig = {
+  name: 'GooDTube',
+  slug: 'goodtube',
+  version: '0.1.0',
+  orientation: 'default',
+  icon: './assets/images/icon.png',
+  scheme: 'goodtube',
+  userInterfaceStyle: 'automatic',
+  ios: {
+    bundleIdentifier: PLACEHOLDER_APP_ID,
+    supportsTablet: false,
+  },
+  android: {
+    package: PLACEHOLDER_APP_ID,
+    adaptiveIcon: {
+      backgroundColor: '#E6F4FE',
+      foregroundImage: './assets/images/android-icon-foreground.png',
+      backgroundImage: './assets/images/android-icon-background.png',
+      monochromeImage: './assets/images/android-icon-monochrome.png',
+    },
+    predictiveBackGestureEnabled: false,
+  },
+  plugins: [
+    'expo-router',
+    [
+      'expo-splash-screen',
+      {
+        backgroundColor: '#208AEF',
+        image: './assets/images/splash-icon.png',
+        imageWidth: 76,
+      },
+    ],
+  ],
+  experiments: {
+    typedRoutes: true,
+    reactCompiler: true,
+  },
+};
+
+export default config;

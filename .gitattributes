@@ -1,0 +1,11 @@
+# Normalize line endings in the repository; LF everywhere (Prettier default).
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ttf binary
+*.otf binary
+*.jar binary

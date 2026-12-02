@@ -1,0 +1,32 @@
+# GooDTube v2 — development handoff
+Revision 1 · 2026-12-02
+
+A cross-platform native-shell browser for intentional YouTube use. Start from an empty project; do not reuse the Swift/OAuth implementation.
+
+## Read in order
+1. `CLAUDE.md` — binding engineering instructions and workflow.
+2. `docs/01-requirements.md` — scope and acceptance criteria.
+3. `docs/02-architecture.md` — system design, interfaces and storage.
+4. `docs/03-development-plan.md` — Windows setup and gated milestones.
+5. `docs/04-testing.md` — test matrix and release gates.
+6. `docs/05-decisions-and-risks.md` — assumptions, blockers and references.
+7. `docs/STATUS.md` — living implementation record.
+
+Copy these files into the new repository root before starting Claude Code. Use `START_PROMPT.md` for the first session. Do not claim this specification is a working app. All runtime behavior remains unverified.
+
+## Development (added in M0)
+Toolchain and verified versions are recorded in `docs/STATUS.md`. Use Windows PowerShell; Node >= 22.13 (repo pins `.node-version`), npm.
+
+```powershell
+npm ci                    # clean install from package-lock.json
+npm run check             # lint + typecheck + format:check + test:ci
+npm run doctor            # expo-doctor dependency/config checks
+npm run android           # local Android dev build (needs JDK 17 + Android SDK, see docs/STATUS.md)
+npm start                 # Metro for an installed development build
+npm run ios:build:dev     # EAS cloud iOS development build (owner signs in to EAS/Apple interactively)
+```
+
+- Routes live in `src/app/` (Expo Router template convention); feature code in `src/features/`, shared code in `src/shared/`, tests in `tests/`.
+- `android/` and `ios/` are generated (Continuous Native Generation) and are not committed; configure native behavior in `app.config.ts`.
+- App identifiers in `app.config.ts` are placeholders pending owner approval; do not sign or distribute with them.
+- Debugging: press `j` in the Metro terminal to open React Native DevTools; `m` opens the dev menu. Android WebView content can be inspected from desktop Chrome at `chrome://inspect` on debug builds (M1+).
