@@ -12,7 +12,7 @@ A cross-platform native-shell browser for intentional YouTube use. Start from an
 6. `docs/05-decisions-and-risks.md` — assumptions, blockers and references.
 7. `docs/STATUS.md` — living implementation record.
 
-Copy these files into the new repository root before starting Claude Code. Use `START_PROMPT.md` for the first session. Do not claim this specification is a working app. All runtime behavior remains unverified.
+Runtime behavior counts as verified only where `docs/STATUS.md` records evidence for a platform; everything else is unverified.
 
 ## Development (added in M0)
 Toolchain and verified versions are recorded in `docs/STATUS.md`. Use Windows PowerShell; Node >= 22.13 (repo pins `.node-version`), npm.
@@ -30,3 +30,14 @@ npm run ios:build:dev     # EAS cloud iOS development build (owner signs in to E
 - `android/` and `ios/` are generated (Continuous Native Generation) and are not committed; configure native behavior in `app.config.ts`.
 - App identifiers in `app.config.ts` are placeholders pending owner approval; do not sign or distribute with them.
 - Debugging: press `j` in the Metro terminal to open React Native DevTools; `m` opens the dev menu. Android WebView content can be inspected from desktop Chrome at `chrome://inspect` on debug builds (M1+).
+
+## Windows: Android native build setup
+On Windows, `npx expo run:android` can fail in a `buildCMakeDebug` task with `ninja: error: ... Filename longer than 260 characters` (or a `mkdir ... No such file or directory` error). The New Architecture compiles native code under `android/app/.cxx`, where object file paths contain the project path twice and can exceed 300 characters. The Android SDK's default CMake 3.22.1 bundles Ninja 1.10.2, which does not support long paths. A shorter project folder alone does not fix this. Background: [Expo — Windows long paths](https://docs.expo.dev/troubleshooting/windows-long-paths/).
+
+One-time setup per Windows machine (no project files change; EAS builds are unaffected):
+1. Windows long paths must be enabled: registry value `HKLM\SYSTEM\CurrentControlSet\Control\FileSystem\LongPathsEnabled` = `1` (administrator; restart afterwards). Check with `(Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem).LongPathsEnabled`.
+2. In Android Studio: Settings → Languages & Frameworks → Android SDK → SDK Tools, tick **Show Package Details**, and install a CMake version that bundles Ninja 1.12 or later. This project is verified with **CMake 4.1.2** (Ninja 1.12.1); Expo's guide names 3.31.6.
+3. Create or edit `%USERPROFILE%\.gradle\gradle.properties` and add `android.cmakeVersion=4.1.2` (use the version installed in step 2).
+4. Delete generated native build folders so they are reconfigured: `android/app/.cxx`, `android/app/build` and any `node_modules/*/android/.cxx`. Then run `npx expo run:android` again.
+
+Verify with `& "$env:ANDROID_HOME\cmake\4.1.2\bin\ninja.exe" --version` (expect 1.12 or later). Keep the project in a short path such as `C:\dev\GooDTubeV2` as well. Under CMake 4, the NDK 27 toolchain prints non-fatal "Compatibility with CMake < 3.10" deprecation warnings.

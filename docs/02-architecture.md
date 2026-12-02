@@ -8,7 +8,6 @@ Expo-managed React Native + TypeScript strict, Expo Router, react-native-webview
 GooDTube/
   CLAUDE.md
   README.md
-  START_PROMPT.md
   docs/
   app/                         # Expo Router routes, thin composition
     _layout.tsx

@@ -1,11 +1,11 @@
 # Development status — living record
 
-Initial state: specifications only; no application source generated or runtime tests executed. All milestones not started. No current machine/repository inspection performed by the system engineer.
+Current state (2026-12-02): M0 complete and approved by the system engineer (initial commit `2d46c04`). M1 authorized and in progress (checkpoints M1.1–M1.6). M2–M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
 
 | Milestone | State | Commit | Android | iOS |
 |---|---|---|---|---|
-| M0 Setup | COMPLETE (Android emulator runtime PASS; iOS preliminary only, Expo Go) — awaiting system engineer review | initial commit `chore: initialize cross-platform Expo project` (hash: `git log`) | PASS (emulator `Pixel_10_Pro_XL`, API 37; dev build) | PRELIMINARY PASS (Expo Go, not authoritative) |
-| M1 Browser/login | NOT STARTED (checkpoints M1.1–M1.6 approved by system engineer; M0 Android runtime prerequisite now met) | — | NOT RUN | NOT RUN |
+| M0 Setup | COMPLETE — APPROVED (system engineer, 2026-12-02); iOS preliminary only (Expo Go) | `2d46c04` | PASS (emulator `Pixel_10_Pro_XL`, API 37; dev build) | PRELIMINARY PASS (Expo Go, not authoritative) |
+| M1 Browser/login | IN PROGRESS (authorized 2026-12-02; checkpoints M1.1–M1.6, see below) | — | NOT RUN | NOT RUN |
 | M2 Shorts | NOT STARTED | — | NOT RUN | NOT RUN |
 | M3 Content filter | NOT STARTED | — | NOT RUN | NOT RUN |
 | M4 Policies/storage | NOT STARTED | — | NOT RUN | NOT RUN |
@@ -13,9 +13,9 @@ Initial state: specifications only; no application source generated or runtime t
 | M6 Acceptance | NOT STARTED | — | NOT RUN | NOT RUN |
 
 ## Next step (2026-12-02)
-M0 gate passed on Android (emulator) and committed. Next: system engineer review of the M0 report below, then M1.1–M1.6 per that review (react-native-webview via `npx expo install`, load `https://m.youtube.com`, etc.). No Shorts/ad/well-being work.
+M1 in progress, checkpoints in order: M1.1 browser foundation → M1.2 video playback → M1.3 navigation → M1.4 authentication feasibility → M1.5 session persistence (only if login succeeds) → M1.6 verification (Android emulator dev build; physical iPhone via Expo Go, preliminary). After M1, stop and submit the milestone report for system engineer review before M2. No Shorts filtering, ad blocking, background playback or well-being work in M1.
 
-To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; needs CMake 4.1.2 via the user-level Gradle property, see Environment), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
+To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
 ## Environment
 Recorded 2026-12-02 by implementation engineer. No credentials or account identifiers.
@@ -52,6 +52,11 @@ Recorded 2026-12-02 by implementation engineer. No credentials or account identi
 - No LICENSE (system engineer: do not add yet).
 - Proposed defaults in requirements/ADRs await product owner changes if needed.
 
+## System engineer M0 approval and M1 authorization (2026-12-02)
+M0 formally approved as reported, including the Windows CMake workaround (user-level `android.cmakeVersion`, documented in README.md). Administrative corrections requested and done: M0 marked approved, commit hash recorded, `START_PROMPT.md` references removed, CMake workaround documented in README.md, state description updated.
+M1 authorized with these rules: install `react-native-webview` with Expo's compatible install command; modular browser feature under `src/features/browser/` with browser UI separated from browser logic; load `https://m.youtube.com`; loading, error and retry states; minimal UI with maximum viewing space; Android hardware back and appropriate iOS back navigation; safe external-link handling; network-interruption recovery; website-based Google login only, no bypass of Google security restrictions, no YouTube API, report an authentication blocker instead of insecure workarounds; never log credentials, cookies or tokens; tests for new logic; lint, typecheck, format, tests and Expo Doctor at checkpoints; commit at verified checkpoints; ask the owner for physical-device steps. If authentication fails, continue unrelated browser validation and report the blocker.
+Still open: final app identifier (owner) before any signing.
+
 ## Approved decisions (system engineer M0 review, 2026-12-02)
 Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve the nested Git repository; keep strict TypeScript; monitor dev-dependency vulnerabilities without forced incompatible upgrades; no paid Apple services yet; no open-source license yet.
 
@@ -68,13 +73,13 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 - **RESOLVED — Windows path length, second occurrence (after move to `C:\dev\GooDTubeV2`).** `npx expo run:android --device emulator-5554 --no-bundler` exit 1, BUILD FAILED in 3m 35s: `:app:buildCMakeDebug[x86_64]` → `ninja: error: Stat(rngesturehandler_codegen_autolinked_build/CMakeFiles/react_codegen_rngesturehandler_codegen.dir/C_/dev/GooDTubeV2/node_modules/react-native-gesture-handler/shared/shadowNodes/react/renderer/components/rngesturehandler_codegen/RNGestureHandlerDetectorShadowNode.cpp.o): Filename longer than 260 characters`. The worklets step that failed before now passes. Full path is 323 characters. The part below `.cxx\..._64\` alone is 266, and the project path appears twice, so no shorter folder fixes it. Root cause: AGP default CMake 3.22.1 bundles Ninja 1.10.2, which is not long-path aware. `LongPathsEnabled=1` is already set. Fix per Expo docs (docs.expo.dev/troubleshooting/windows-long-paths): Android SDK CMake 3.31.6 (bundles Ninja 1.12.1) plus `android.cmakeVersion=3.31.6` in the user-level Gradle properties; Expo SDK 57+ reads it from there for prebuild projects. Project-level alternatives (`expo-build-properties` or `android/gradle.properties`) would break EAS Linux builds unless limited to `win32`. Resolution (owner-approved): CMake 4.1.2 (Ninja 1.12.1) installed by owner in Android Studio; `android.cmakeVersion=4.1.2` set in the user-level Gradle properties; generated `android/app/.cxx`, `android/app/build` and library `node_modules/*/android/.cxx` deleted; rebuild passed (see M0 report). Residual risk: other Windows machines building this project need the same setup; NDK toolchain deprecation warnings under CMake 4 could become errors in a future CMake.
 - `npm audit`: 3 moderate advisories (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c) in `glob`/`minimatch` from Jest 30.5 dev tooling only; not shipped. Update 2026-12-02 (session 2): with the unchanged lockfile, `npm audit` now reports 20 moderate findings (affected-package count), from four advisories: the two above plus newly published minimatch GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4. Paths are via Jest 30.5 and `@expo/fingerprint` (build-host tooling, not in the app bundle). `npm audit fix --force` would downgrade Jest to 30.4.2 outside the SDK pin; not applied, per the approved monitor-only decision. `npm audit fix --force` would move Jest outside the SDK-pinned range; not applied (approved).
 - Expo Go on iOS requires the user to be signed in to an Expo account on device and CLI.
-- `START_PROMPT.md` (first-session prompt) was deleted by the owner on 2026-12-02 and is intentionally not committed. `README.md` and `docs/02-architecture.md` still mention it; clean up in a later docs change.
+- `START_PROMPT.md` (first-session prompt) was deleted by the owner on 2026-12-02 and is intentionally not committed. References in `README.md` and `docs/02-architecture.md` removed 2026-12-02.
 - Repository hygiene: `.idea/` (Android Studio per-machine settings and caches) added to `.gitignore` on 2026-12-02; the two `.idea` files Android Studio had staged were unstaged (kept on disk).
 
 ## Milestone reports
 
-### 2026-12-02 — M0 Setup (complete; awaiting system engineer review)
-Commit: initial commit `chore: initialize cross-platform Expo project` (hash recorded in the next status update; see `git log`).
+### 2026-12-02 — M0 Setup (complete — approved by system engineer 2026-12-02)
+Commit: `2d46c04` `chore: initialize cross-platform Expo project`.
 
 Commands and results (run in `C:\Users\ashis\Desktop\Coding\My_projects\GooDTubeV2` unless noted):
 | Command | Exit | Result |
