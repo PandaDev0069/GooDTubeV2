@@ -6,7 +6,7 @@ Current state (2026-12-02): M0 and M1 complete and approved by the system engine
 |---|---|---|---|---|
 | M0 Setup | COMPLETE — APPROVED (system engineer, 2026-12-02); iOS preliminary only (Expo Go) | `2d46c04` | PASS (emulator `Pixel_10_Pro_XL`, API 37; dev build) | PRELIMINARY PASS (Expo Go, not authoritative) |
 | M1 Browser/login | COMPLETE — APPROVED (system engineer, 2026-12-02); Y04 clear site data deferred to M4 | `25713b2`, `c1c45fd`, `e5fe750`, `1cad562`, `a0d3b96` | PASS (emulator, dev build) | PRELIMINARY PASS (physical iPhone, Expo Go) |
-| M2 Shorts | IN PROGRESS (authorized 2026-12-02; checkpoints M2.1–M2.7) | — | NOT RUN | NOT RUN |
+| M2 Shorts | IN PROGRESS (authorized 2026-12-02; M2.1–M2.5 implemented; M2.6 runtime testing in progress) | `63057bd`, `22776d8`, `6a886dd` | PARTIAL (signed out EN/JA pass on emulator; signed in not yet run) | NOT RUN |
 | M3 Content filter | NOT STARTED | — | NOT RUN | NOT RUN |
 | M4 Policies/storage | NOT STARTED | — | NOT RUN | NOT RUN |
 | M5 Enforcement | NOT STARTED | — | NOT RUN | NOT RUN |
@@ -105,6 +105,66 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 - Repository hygiene: `.idea/` (Android Studio per-machine settings and caches) added to `.gitignore` on 2026-12-02; the two `.idea` files Android Studio had staged were unstaged (kept on disk).
 
 ## Milestone reports
+
+### 2026-12-02 — M2 Shorts-free browser (in progress; working record, not the completion report)
+
+Checkpoints:
+- M2.1: investigation committed in `63057bd` (`docs/research/m2-shorts-investigation.md`).
+- M2.2–M2.5: implementation committed in `22776d8`.
+- Runtime fix committed in `6a886dd`. After a WebView remount, the document-start script ran before `<html>` existed. The install threw, but the broken instance stayed registered, so later re-injection reported healthy while nothing was filtering. Regression tests added.
+
+Automated checks at `6a886dd`: lint, typecheck and `npm test` (12 suites, 317 tests) all exit 0.
+
+#### Android runtime evidence (emulator `Pixel_10_Pro_XL`, API 37, WebView 145, dev build, signed out)
+Inspected over the debug WebView's DevTools protocol. The inspection helper refuses any page that is not a YouTube content host, so no sign-in pages were inspected.
+
+Surfaces (English and Japanese per-app locale; home with scroll, search with scroll, watch, channel):
+- 0 visible Shorts elements on every surface.
+- Flash probe (`Page.addScriptToEvaluateOnNewDocument`, per animation frame): the hiding style is present from frame 1. Shorts markup first appears at frames 28–114, and Shorts were visible in 0 frames.
+- After scrolling search: 181 (EN) and 388 (JA) Shorts elements in the page, all hidden.
+- Ordinary videos are visible. On channel pages the Shorts tab is hidden in EN and JA; the other tabs stay visible.
+
+Routes:
+- Full loads are vetoed (navigation-veto): `/shorts/<id>`, the shared `www` link, `/SHORTS/<id>` and `/@x/shorts`.
+- Tapping a Shorts card is cancelled (blocked=click).
+- `pushState`/`replaceState` to a Shorts route: detected, then the app goes back (or home without history) and recovers.
+- `window.open` with a user gesture is vetoed.
+- `history.forward()` into a Shorts entry is detected and the app goes back.
+- Page script disposed, then the Shorts tab clicked so the website's own router navigates: native detection, then go-home in about 0.4 s.
+
+Busy JS thread (temporary 1 s busy wait inserted into the navigation decision, removed afterwards and not committed):
+- Android fail-open confirmed: the Shorts document started loading.
+- The page script blocked the page at 102 ms. One play attempt was paused before `playing`; one frame was unpaused, and no Shorts frame was visible.
+- Native recovery went back; the document ended at 680 ms.
+
+Lifecycle:
+- Reload, Home (WebView remount; 3 remounts) and 20 s in the background followed by resume: the filter is active and nothing is visible after scrolling.
+
+Performance (health reports):
+- Scrolled home: 417 batches, maxMs 3, totalMs 35.
+- Typical batch maxMs is about 0.7 ms.
+
+M1 regression after `6a886dd` (signed out):
+- Search: results visible (34; 32 on recheck).
+- Playback: unmuted, playing, advanced 3 s.
+- Fullscreen enter/exit: true/true.
+- Hardware back returned to `/results`.
+- External page: the "Open in your browser?" prompt appeared. CANCEL (located by label) dismissed it, the app stayed in front on `/results`, and the filter was still installed.
+- Sign-in and session persistence are not yet rechecked (needs the signed-in run).
+
+Native enforcement evaluation: no native patch is needed. Even when the JS-thread decision fails open, the page script and native recovery prevent visible Shorts and playback.
+- All enforcement uses WebView props and JS, so it also runs in Expo Go.
+- A native change to the 250 ms fail-open would require a development build, would be Android-only, and is unnecessary on iOS, which waits for the decision (fails closed).
+
+Not yet run:
+- Android signed in: subscriptions, You/history, playlists, signed-in home/search/watch, sign-in and sign-out transitions with the filter, session persistence.
+- iPhone (Expo Go), signed out and signed in.
+
+Limitations found so far:
+- Android `onCreateWindow` keeps a temporary WebView alive after a vetoed popup (library behaviour since M1.3).
+- `/watch?v=<shortId>` plays a Short as an ordinary watch page; it is not treated as a Shorts route (open question).
+- The platform evaluates the document-start script in every top-level document, including sign-in pages. The script returns immediately unless the page is a top-level HTTPS document on an allowed YouTube host. Tests show it changes nothing on other pages. Decision requested: is this an acceptable reading of "never inject on login pages"?
+- After a per-app locale change, Android relaunches the activity, and Metro warns "app mounted a second time" (development only).
 
 ### 2026-12-02 — M1 Browser/login (complete — approved by system engineer 2026-12-02)
 
