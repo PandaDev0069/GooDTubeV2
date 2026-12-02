@@ -11,6 +11,7 @@ import {
   ordinaryHomeItem,
   searchPage,
   watchPage,
+  youPage,
 } from '../../fixtures/shortsMarkup';
 import { loadPage, type Page } from '../../support/pageHarness';
 
@@ -82,6 +83,17 @@ describe('selector matching on observed surfaces', () => {
     expect(page.isHidden(page.byTest('reel-shelf'))).toBe(true);
     expect(page.isHidden(page.byTest('card-wwwwwwwww01'))).toBe(false);
     expect(page.isHidden(page.byTest('card-wwwwwwwww02'))).toBe(false);
+  });
+
+  it('signed-in You page: hides Shorts history cards whole (with their menu), keeps the row', async () => {
+    const page = open('https://m.youtube.com/feed/you', youPage);
+    page.inject();
+    await page.settle();
+    expect(page.isHidden(page.byTest('you-card-yyyyyyyyy02'))).toBe(true);
+    expect(page.isHidden(page.byTest('you-card-yyyyyyyyy01'))).toBe(false);
+    expect(page.isHidden(page.byTest('you-card-yyyyyyyyy03'))).toBe(false);
+    expect(page.isHidden(page.byTest('you-history-row'))).toBe(false);
+    expect(page.isHidden(page.byTest('you-history-section'))).toBe(false);
   });
 
   it.each([

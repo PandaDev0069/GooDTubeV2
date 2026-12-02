@@ -2,7 +2,7 @@ import { JSDOM } from 'jsdom';
 
 import { buildStylesheet, cssHideSelectors, SHORTS_RULES } from '@/features/filtering/shorts/rules';
 
-import { homePage, searchPage, watchPage } from '../../fixtures/shortsMarkup';
+import { homePage, searchPage, watchPage, youPage } from '../../fixtures/shortsMarkup';
 
 describe('Shorts rule set', () => {
   it('has a version', () => {
@@ -26,6 +26,7 @@ describe('Shorts rule set', () => {
     ['home', homePage, ['home-shelf', 'pivot-shorts']],
     ['search', searchPage, ['search-shelf', 'card-sssssssss02', 'pivot-shorts']],
     ['watch', watchPage, ['reel-shelf']],
+    ['signed-in You', youPage, ['you-card-yyyyyyyyy02']],
   ])(
     'stylesheet selectors match the observed %s Shorts containers and nothing else',
     (_n, html, ids) => {

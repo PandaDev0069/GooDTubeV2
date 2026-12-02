@@ -138,3 +138,30 @@ export const channelTabData = (titles: readonly string[], paths: readonly string
 
 export const channelShortsGalleryItem = (id: string) => `
   <ytm-rich-item-renderer class="is-shorts" data-test="gallery-${id}">${lockup(id)}</ytm-rich-item-renderer>`;
+
+const historyCard = (id: string, href: string) => `
+  <ytm-video-card-renderer class="horizontal-card-list-card" data-test="you-card-${id}">
+    <a class="video-card-image" href="${href}"><ytm-compact-thumbnail></ytm-compact-thumbnail></a>
+    <div class="video-card-metadata">
+      <a class="video-card-title-container" href="${href}"><h4 class="video-card-title">Video ${id}</h4></a>
+      <ytm-bottom-sheet-renderer class="video-card-menu"><button aria-label="Action menu"></button></ytm-bottom-sheet-renderer>
+    </div>
+  </ytm-video-card-renderer>`;
+
+/** Signed-in You page: the history row mixes ordinary and Shorts cards (observed 2026-12-02). */
+export const youPage = `
+  <ytm-app>
+    <ytm-browse>
+      <lazy-list>
+        <ytm-item-section-renderer data-test="you-history-section">
+          <lazy-list>
+            <ytm-horizontal-card-list-renderer data-test="you-history-row">
+              ${historyCard('yyyyyyyyy01', '/watch?v=yyyyyyyyy01')}
+              ${historyCard('yyyyyyyyy02', '/shorts/yyyyyyyyy02')}
+              ${historyCard('yyyyyyyyy03', '/watch?v=yyyyyyyyy03')}
+            </ytm-horizontal-card-list-renderer>
+          </lazy-list>
+        </ytm-item-section-renderer>
+      </lazy-list>
+    </ytm-browse>
+  </ytm-app>`;

@@ -36,7 +36,7 @@ export interface ShortsRuleSet {
 }
 
 export const SHORTS_RULES: ShortsRuleSet = {
-  version: '2026.12.02-1',
+  version: '2026.12.02-2',
   itemSelectors: ['ytm-shorts-lockup-view-model', 'ytm-reel-shelf-renderer'],
   linkSelector: 'a[href*="/shorts"]',
   containerSelectors: [
@@ -44,10 +44,12 @@ export const SHORTS_RULES: ShortsRuleSet = {
     'ytm-rich-section-renderer',
     'ytm-reel-shelf-renderer',
     'grid-shelf-view-model',
-    // Single cards: channel Shorts gallery item, search result card, channel list card.
+    // Single cards: channel Shorts gallery item, search result card, channel list card,
+    // signed-in You page history row card (its menu button sits outside the links).
     'ytm-rich-item-renderer',
     'ytm-video-with-context-renderer',
     'ytm-compact-video-renderer',
+    'ytm-video-card-renderer',
     'ytm-shorts-lockup-view-model',
   ],
   navigationTab: {
