@@ -18,14 +18,24 @@ interface Props {
   readonly source: WebViewSource;
   readonly webViewRef: React.RefObject<WebViewInstance | null>;
   readonly handlers: BrowserHandlers;
+  /** Shorts filter page script (src/features/filtering); it exits at once outside YouTube pages. */
+  readonly injectedScript: string;
   readonly backgroundColor: string;
 }
 
 /**
- * The unmodified official mobile website. No user-agent override, no injected scripts, no cookie
- * access. Only sanctioned platform settings are used.
+ * The official mobile website. No user-agent override and no cookie access. The only injected
+ * script is the Shorts filter: the platforms add it to every top-level document (iOS document-start
+ * user script, Android at page start), and it exits at its first statement unless the document is
+ * an approved YouTube host, so it does nothing on sign-in or other pages.
  */
-export function YouTubeWebView({ source, webViewRef, handlers, backgroundColor }: Props) {
+export function YouTubeWebView({
+  source,
+  webViewRef,
+  handlers,
+  injectedScript,
+  backgroundColor,
+}: Props) {
   return (
     <WebView<object>
       ref={webViewRef}
@@ -33,6 +43,8 @@ export function YouTubeWebView({ source, webViewRef, handlers, backgroundColor }
       originWhitelist={ALL_ORIGINS}
       style={[styles.webView, { backgroundColor }]}
       webviewDebuggingEnabled={__DEV__}
+      injectedJavaScriptBeforeContentLoaded={injectedScript}
+      injectedJavaScriptBeforeContentLoadedForMainFrameOnly
       // Media, matching the system browsers: inline playback on iPhone, website full screen on
       // Android, no autoplay before a user gesture. Picture-in-picture is off because it would
       // continue playback outside the app (background playback is out of MVP scope).

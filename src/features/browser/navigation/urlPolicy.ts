@@ -13,8 +13,10 @@ export const YOUTUBE_HOSTS: readonly string[] = ['m.youtube.com', 'www.youtube.c
 
 /**
  * Hosts of the website's own Google sign-in flow (M1.4). They load in-app so the official website
- * sign-in can be tested; the app never injects scripts or reads data on them. Additional hosts are
- * added only after they are observed in the real flow.
+ * sign-in can be tested. The app reads no data there and never re-injects scripts there; the
+ * platform evaluates the document-start Shorts script on every top-level page, and that script
+ * exits at its first statement on these hosts. Additional hosts are added only after they are
+ * observed in the real flow.
  */
 export const AUTH_HOSTS: readonly string[] = ['accounts.google.com', 'accounts.youtube.com'];
 

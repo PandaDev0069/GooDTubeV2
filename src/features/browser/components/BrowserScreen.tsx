@@ -1,6 +1,7 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ShortsOverlays } from '@/features/filtering/components/ShortsOverlays';
 import { usePalette } from '@/shared/theme/usePalette';
 
 import { useBrowserController } from '../hooks/useBrowserController';
@@ -18,8 +19,18 @@ export function BrowserScreen() {
   const palette = usePalette();
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
-  const { state, source, webViewRef, handlers, goBack, reload, goHome, retry } =
-    useBrowserController();
+  const {
+    state,
+    source,
+    webViewRef,
+    handlers,
+    injectedScript,
+    shorts,
+    goBack,
+    reload,
+    goHome,
+    retry,
+  } = useBrowserController();
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: palette.background }]}>
       <View style={styles.content}>
@@ -28,11 +39,18 @@ export function BrowserScreen() {
           source={source}
           webViewRef={webViewRef}
           handlers={handlers}
+          injectedScript={injectedScript}
           backgroundColor={palette.background}
         />
         {isInitialLoadVisible(state) ? <InitialLoadOverlay /> : null}
         {isProgressVisible(state) ? <ProgressBar progress={state.progress} /> : null}
-        {state.error === null ? null : (
+        {state.error === null ? (
+          <ShortsOverlays
+            status={shorts.status}
+            onContinueHome={shorts.continueHome}
+            onRetryFilter={shorts.retryFilter}
+          />
+        ) : (
           <BrowserErrorView error={state.error} onRetry={retry} onGoHome={goHome} />
         )}
       </View>

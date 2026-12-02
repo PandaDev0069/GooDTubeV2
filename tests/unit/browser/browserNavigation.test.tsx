@@ -6,13 +6,20 @@ import WatchScreen from '@/app/index';
 
 const mockReload = jest.fn();
 const mockGoBack = jest.fn();
+const mockInject = jest.fn();
+const mockStopLoading = jest.fn();
 let mockMountCount = 0;
 
 jest.mock('react-native-webview', () => {
   const React = require('react');
   const { View } = require('react-native');
   function WebView({ ref, ...props }: { ref?: unknown } & Record<string, unknown>) {
-    React.useImperativeHandle(ref, () => ({ reload: mockReload, goBack: mockGoBack }));
+    React.useImperativeHandle(ref, () => ({
+      reload: mockReload,
+      goBack: mockGoBack,
+      injectJavaScript: mockInject,
+      stopLoading: mockStopLoading,
+    }));
     React.useEffect(() => {
       mockMountCount += 1;
     }, []);

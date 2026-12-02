@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import WatchScreen from '@/app/index';
 
 const mockReload = jest.fn();
+const mockInject = jest.fn();
 let mockMountCount = 0;
 
 // The native WebView cannot run under Jest; this stand-in exposes the props the screen passes.
@@ -11,7 +12,11 @@ jest.mock('react-native-webview', () => {
   const React = require('react');
   const { View } = require('react-native');
   function WebView({ ref, ...props }: { ref?: unknown } & Record<string, unknown>) {
-    React.useImperativeHandle(ref, () => ({ reload: mockReload }));
+    React.useImperativeHandle(ref, () => ({
+      reload: mockReload,
+      injectJavaScript: mockInject,
+      stopLoading: jest.fn(),
+    }));
     React.useEffect(() => {
       mockMountCount += 1;
     }, []);

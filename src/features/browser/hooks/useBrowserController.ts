@@ -3,6 +3,11 @@ import { BackHandler, Linking } from 'react-native';
 import type { WebView, WebViewProps } from 'react-native-webview';
 
 import {
+  useShortsGuard,
+  type ShortsGuardStatus,
+} from '@/features/filtering/integration/useShortsGuard';
+
+import {
   confirmWithAlert,
   type ConfirmExternalOpen,
   type OpenExternalUrl,
@@ -29,6 +34,7 @@ export interface BrowserHandlers {
   readonly onOpenWindow: Handler<'onOpenWindow'>;
   readonly onLoadProgress: Handler<'onLoadProgress'>;
   readonly onLoad: Handler<'onLoad'>;
+  readonly onMessage: Handler<'onMessage'>;
   readonly onError: Handler<'onError'>;
   readonly onHttpError: Handler<'onHttpError'>;
   readonly onNavigationStateChange: Handler<'onNavigationStateChange'>;
@@ -46,6 +52,13 @@ export interface BrowserController {
   readonly source: WebViewSource;
   readonly webViewRef: React.RefObject<WebViewInstance | null>;
   readonly handlers: BrowserHandlers;
+  /** Shorts filter script for `injectedJavaScriptBeforeContentLoaded` (stable across renders). */
+  readonly injectedScript: string;
+  readonly shorts: {
+    readonly status: ShortsGuardStatus;
+    readonly continueHome: () => void;
+    readonly retryFilter: () => void;
+  };
   readonly goBack: () => void;
   readonly reload: () => void;
   readonly goHome: () => void;
@@ -86,6 +99,21 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
     return () => subscription.remove();
   }, [state.canGoBack]);
 
+  // Recreates the WebView at the home page. Setting `source` to an equal URL would be ignored
+  // (iOS compares with the previous source, Android with the current URL). Cookies and website
+  // storage are shared by WebView instances and are not affected.
+  const goHome = () => {
+    setSource(HOME_SOURCE);
+    dispatch({ type: 'remount' });
+  };
+
+  const shorts = useShortsGuard({
+    injectJavaScript: (script) => webViewRef.current?.injectJavaScript(script),
+    stopLoading: () => webViewRef.current?.stopLoading(),
+    goBack: () => webViewRef.current?.goBack(),
+    goHome,
+  });
+
   const offerExternal = (url: string, host: string) => {
     if (externalPromptOpen.current) {
       return; // One prompt at a time; redirect chains must not stack dialogs.
@@ -119,6 +147,9 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
       const decision = decideNavigation(request.url, isTopFrame);
       if (isTopFrame) {
         applyExternal(decision, request.url);
+        if (decision.action === 'allow' && shorts.vetoNavigation(request.url)) {
+          return false;
+        }
       }
       return decision.action === 'allow';
     },
@@ -128,13 +159,19 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
       const url = event.nativeEvent.targetUrl;
       const decision = decideNavigation(url, true);
       if (decision.action === 'allow') {
-        setSource({ uri: url });
+        if (!shorts.vetoNavigation(url)) {
+          setSource({ uri: url });
+        }
       } else {
         applyExternal(decision, url);
       }
     },
     onLoadProgress: (event) => dispatch({ type: 'progress', value: event.nativeEvent.progress }),
-    onLoad: () => dispatch({ type: 'loadFinished' }),
+    onLoad: (event) => {
+      dispatch({ type: 'loadFinished' });
+      shorts.onPageLoaded(event.nativeEvent.url);
+    },
+    onMessage: (event) => shorts.onMessage(event.nativeEvent.data, event.nativeEvent.url),
     onError: (event) => {
       const { code, domain } = event.nativeEvent;
       const kind = classifyLoadError({ code, domain });
@@ -148,8 +185,12 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
         dispatch({ type: 'failed', error: { kind: 'http', status } });
       }
     },
-    onNavigationStateChange: (navigation) =>
-      dispatch({ type: 'navigationChanged', canGoBack: navigation.canGoBack }),
+    // Reported for load start, same-document history changes and load end on both platforms;
+    // the Shorts guard checks every reported URL (layer 3, independent of the veto above).
+    onNavigationStateChange: (navigation) => {
+      dispatch({ type: 'navigationChanged', canGoBack: navigation.canGoBack });
+      shorts.onNavigation(navigation.url, navigation.canGoBack);
+    },
     onRenderProcessGone: () => dispatch({ type: 'failed', error: { kind: 'renderer' } }),
     onContentProcessDidTerminate: () => dispatch({ type: 'failed', error: { kind: 'renderer' } }),
   };
@@ -176,13 +217,20 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
     }
   };
 
-  // Recreates the WebView at the home page. Setting `source` to an equal URL would be ignored
-  // (iOS compares with the previous source, Android with the current URL). Cookies and website
-  // storage are shared by WebView instances and are not affected.
-  const goHome = () => {
-    setSource(HOME_SOURCE);
-    dispatch({ type: 'remount' });
+  return {
+    state,
+    source,
+    webViewRef,
+    handlers,
+    injectedScript: shorts.injectedScript,
+    shorts: {
+      status: shorts.status,
+      continueHome: shorts.continueHome,
+      retryFilter: shorts.retryFilter,
+    },
+    goBack,
+    reload,
+    goHome,
+    retry,
   };
-
-  return { state, source, webViewRef, handlers, goBack, reload, goHome, retry };
 }
