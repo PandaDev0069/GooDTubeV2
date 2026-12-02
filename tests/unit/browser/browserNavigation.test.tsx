@@ -1,0 +1,252 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert, BackHandler, Linking, type AlertButton } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import WatchScreen from '@/app/index';
+
+const mockReload = jest.fn();
+const mockGoBack = jest.fn();
+let mockMountCount = 0;
+
+jest.mock('react-native-webview', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  function WebView({ ref, ...props }: { ref?: unknown } & Record<string, unknown>) {
+    React.useImperativeHandle(ref, () => ({ reload: mockReload, goBack: mockGoBack }));
+    React.useEffect(() => {
+      mockMountCount += 1;
+    }, []);
+    return React.createElement(View, { testID: 'webview', ...props });
+  }
+  return { WebView };
+});
+
+let mockWindow = { width: 390, height: 844 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ ...mockWindow, scale: 3, fontScale: 1 }),
+}));
+
+type BackPressHandler = Parameters<typeof BackHandler.addEventListener>[1];
+let backHandlers: BackPressHandler[] = [];
+let alertSpy: jest.SpyInstance;
+let openUrlSpy: jest.SpyInstance;
+
+beforeEach(() => {
+  mockReload.mockClear();
+  mockGoBack.mockClear();
+  mockMountCount = 0;
+  mockWindow = { width: 390, height: 844 };
+  backHandlers = [];
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+    backHandlers.push(handler);
+    return {
+      remove: () => {
+        backHandlers = backHandlers.filter((h) => h !== handler);
+      },
+    };
+  });
+  alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  openUrlSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  // React Native's Jest setup already mocks Linking.openURL; spyOn returns that same mock, whose
+  // calls survive restoreAllMocks, so clear it explicitly.
+  openUrlSpy.mockClear();
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+async function renderWatch() {
+  await render(
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, ...mockWindow },
+        insets: { top: 47, left: 0, right: 0, bottom: 34 },
+      }}
+    >
+      <WatchScreen />
+    </SafeAreaProvider>,
+  );
+}
+
+/** onNavigationStateChange receives the navigation object itself, not a synthetic event. */
+async function navigationChanged(navigation: Record<string, unknown>) {
+  await act(async () => {
+    (webView().props.onNavigationStateChange as (n: unknown) => void)(navigation);
+  });
+}
+
+function webView() {
+  return screen.getByTestId('webview');
+}
+
+async function emit(prop: string, nativeEvent: Record<string, unknown> = {}) {
+  await act(async () => {
+    (webView().props[prop] as (event: unknown) => void)({ nativeEvent });
+  });
+}
+
+async function shouldStart(url: string, isTopFrame = true): Promise<boolean> {
+  let result = false;
+  await act(async () => {
+    result = (webView().props.onShouldStartLoadWithRequest as (r: unknown) => boolean)({
+      url,
+      isTopFrame,
+    });
+  });
+  return result;
+}
+
+/** Presses a button of the most recent Alert.alert call. */
+async function pressAlertButton(text: string) {
+  const buttons = alertSpy.mock.calls.at(-1)?.[2] as AlertButton[] | undefined;
+  const button = buttons?.find((b) => b.text === text);
+  if (button?.onPress === undefined) {
+    throw new Error(`No alert button ${text}`);
+  }
+  await act(async () => {
+    button.onPress?.();
+  });
+}
+
+async function pressBack(): Promise<boolean> {
+  const results: (boolean | undefined)[] = [];
+  await act(async () => {
+    results.push(backHandlers.at(-1)?.({ type: 'hardwareBackPress', timeStamp: Date.now() }));
+  });
+  return results[0] === true;
+}
+
+describe('external links', () => {
+  const external = 'https://shop.example/item?ref=yt#top';
+
+  it('denies the navigation and asks before opening the system browser, naming only the host', async () => {
+    await renderWatch();
+    expect(await shouldStart(external)).toBe(false);
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    const [title, message] = alertSpy.mock.calls[0] as [string, string];
+    expect(title).toBe('Open in your browser?');
+    expect(message).toContain('shop.example');
+    expect(message).not.toContain('ref=yt');
+    expect(openUrlSpy).not.toHaveBeenCalled();
+    await pressAlertButton('Open');
+    expect(openUrlSpy).toHaveBeenCalledWith(external);
+  });
+
+  it('opens nothing when the user cancels', async () => {
+    await renderWatch();
+    await shouldStart(external);
+    await pressAlertButton('Cancel');
+    expect(openUrlSpy).not.toHaveBeenCalled();
+  });
+
+  it('shows one prompt at a time for redirect chains', async () => {
+    await renderWatch();
+    await shouldStart('https://a.example/');
+    await shouldStart('https://b.example/');
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    await pressAlertButton('Cancel');
+    await shouldStart('https://c.example/');
+    expect(alertSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('never prompts for denied schemes or sub-frames', async () => {
+    await renderWatch();
+    expect(await shouldStart('intent://watch#Intent;scheme=vnd.youtube;end')).toBe(false);
+    expect(await shouldStart('http://insecure.example/')).toBe(false);
+    expect(await shouldStart('https://ads.example/frame', false)).toBe(true);
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('new windows', () => {
+  it('loads allowed hosts in the same WebView', async () => {
+    await renderWatch();
+    await emit('onOpenWindow', { targetUrl: 'https://www.youtube.com/watch?v=abc' });
+    expect(webView().props.source).toEqual({ uri: 'https://www.youtube.com/watch?v=abc' });
+    expect(mockMountCount).toBe(1);
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it('asks before opening external hosts', async () => {
+    await renderWatch();
+    await emit('onOpenWindow', { targetUrl: 'https://advertiser.example/landing' });
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(webView().props.source).toEqual({ uri: 'https://m.youtube.com/' });
+    await pressAlertButton('Open');
+    expect(openUrlSpy).toHaveBeenCalledWith('https://advertiser.example/landing');
+  });
+
+  it('ignores denied schemes', async () => {
+    await renderWatch();
+    await emit('onOpenWindow', { targetUrl: 'javascript:alert(1)' });
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(webView().props.source).toEqual({ uri: 'https://m.youtube.com/' });
+  });
+});
+
+describe('back navigation', () => {
+  it('leaves hardware back to the system when there is no page history', async () => {
+    await renderWatch();
+    expect(await pressBack()).toBe(false);
+    expect(mockGoBack).not.toHaveBeenCalled();
+  });
+
+  it('goes back in page history with hardware back', async () => {
+    await renderWatch();
+    await navigationChanged({ canGoBack: true, url: 'https://m.youtube.com/x' });
+    expect(await pressBack()).toBe(true);
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('enables the toolbar Back button only with page history', async () => {
+    await renderWatch();
+    const back = () => screen.getByRole('button', { name: 'Back' });
+    expect(back()).toBeDisabled();
+    await navigationChanged({ canGoBack: true });
+    expect(back()).toBeEnabled();
+    await act(async () => {
+      fireEvent.press(back());
+    });
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('toolbar', () => {
+  it('reloads the current page', async () => {
+    await renderWatch();
+    await emit('onLoad');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Reload' }));
+    });
+    expect(mockReload).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries through the error flow when the page has failed', async () => {
+    await renderWatch();
+    await emit('onError', { code: -2 });
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Reload' }));
+    });
+    expect(mockMountCount).toBe(2);
+    expect(mockReload).not.toHaveBeenCalled();
+  });
+
+  it('returns to a fresh home page', async () => {
+    await renderWatch();
+    await emit('onLoad');
+    await emit('onOpenWindow', { targetUrl: 'https://www.youtube.com/watch?v=abc' });
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Home' }));
+    });
+    expect(webView().props.source).toEqual({ uri: 'https://m.youtube.com/' });
+    expect(mockMountCount).toBe(2);
+  });
+
+  it('is hidden in landscape to leave the height to the video', async () => {
+    mockWindow = { width: 844, height: 390 };
+    await renderWatch();
+    expect(screen.queryByRole('button', { name: 'Reload' })).not.toBeOnTheScreen();
+  });
+});

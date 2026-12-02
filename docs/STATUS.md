@@ -80,8 +80,30 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 
 ### 2026-12-02 — M1 Browser/login (in progress)
 
+#### M1.3 Navigation — Android PASS (emulator); iOS NOT RUN (planned in M1.6)
+Commit: see `git log` (`feat(browser): add back navigation, toolbar and confirmed external links`).
+
+Changes:
+- `navigation/externalLinks.ts`: confirmation prompt ("Open in your browser?") naming only the host (no path or query); "Open" hands the validated HTTPS URL to the system (`Linking.openURL`), "Cancel"/dismiss opens nothing. One prompt at a time (redirect chains do not stack dialogs).
+- `useBrowserController`: external top-frame navigations are denied in the WebView and offered through the prompt; `onOpenWindow` handles new windows (`target=_blank`, `window.open`) with the same policy (allowed hosts load in the same WebView via `source`, external hosts get the prompt, other schemes are ignored). **Found while reading the library:** without `onOpenWindow`, Android hands new-window URLs to a WebView without a client, which lets the system open them without any app check. Android hardware back goes back in page history, otherwise falls through to the system (leave the app). Actions `goBack`, `reload` (falls back to the retry flow while an error is shown) and `goHome` (recreates the WebView at the home page: iOS ignores a `source` equal to the previous one; cookies and website storage are shared and unaffected; page history restarts).
+- `components/BrowserToolbar.tsx`: compact 44 pt Back / Home / Reload bar with accessibility roles, hints and disabled state; hidden in landscape to leave the height to the video. iOS: `allowsBackForwardNavigationGestures` (edge swipes).
+- Tests: `tests/unit/browser/browserNavigation.test.tsx` (14 tests: prompt naming host only, open/cancel, single prompt, denied schemes and sub-frames never prompt, new-window allow/external/deny, hardware back with/without history, toolbar back/reload/retry/home, landscape hides toolbar).
+
+Commands: `npm run check` exit 0 (6 suites, 144 tests); `npm run doctor` exit 0 (20/20). No native rebuild needed (JS only).
+
+Android evidence (same emulator and build as M1.1/M1.2, signed out):
+- Y03 hardware back PASS: home → video (toolbar Back enabled) → hardware back → home (Back disabled) → hardware back at the start of history → launcher in front (system default).
+- Y03 back in full screen PASS: video in website full screen → hardware back → leaves full screen and stays on the same video (no page navigation).
+- Y03 toolbar PASS: Back (video → channel page), Home (fresh home page, Back disabled), Reload.
+- Y01 channel PASS: channel page from a video description (tabs Home/Videos/Shorts/Playlists/Posts/Search render). Search and watch page were verified in M1.2.
+- B02 external links PASS: description link `amzn.to` → prompt shows only "amzn.to"; Cancel → nothing opens, app stays in front; another external description link → prompt → Open → Chrome in front (first-run screen, not continued). Website "Open App" button (YouTube app `intent:`) → nothing happens, no prompt, app stays in front.
+- B02 network interruption PASS: on a channel page, airplane mode → toolbar Reload → "Can't connect" view → airplane mode off → Try again → same channel page reloaded in place (history kept).
+- Q01 (part) PASS: `ReactNativeJS` logcat has no URL, cookie or token; no new Metro errors.
+- Limitation (Android): tapping the **same** external description link a second time after Cancel did not show the prompt again (a different link did). Likely the website reuses the named window that the first tap opened; navigations of that reused window do not reach `onOpenWindow` in react-native-webview 14.0.1. Workaround for the user: reload the page. Not fixable without patching the library; recorded for review.
+- Not tested: iOS (gesture back, prompts), deceptive-host links from the website (covered by unit tests only), HTTP 5xx.
+
 #### M1.2 Video playback — Android PASS (emulator); iOS NOT RUN (planned in M1.6)
-Commit: see `git log` (`feat(browser): enable website full screen and inline media`).
+Commit: `c1c45fd` `feat(browser): enable website full screen and inline media`.
 
 Change: `YouTubeWebView` media settings: `allowsFullscreenVideo` (Android; the library default is off), `allowsInlineMediaPlayback` (iOS, like Safari on iPhone), `mediaPlaybackRequiresUserAction` (no autoplay before a user gesture), `allowsPictureInPictureMediaPlayback={false}` (library default is on for iOS; PiP would continue playback outside the app), `allowsAirPlayForMediaPlayback={false}`. Unit test asserts these props.
 

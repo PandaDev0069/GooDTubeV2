@@ -1,8 +1,11 @@
 import { StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
 
-import type { BrowserHandlers, WebViewInstance } from '../hooks/useBrowserController';
-import { HOME_URL } from '../navigation/urlPolicy';
+import type {
+  BrowserHandlers,
+  WebViewInstance,
+  WebViewSource,
+} from '../hooks/useBrowserController';
 
 /**
  * Every navigation must reach the app's policy. With the library default (`http://*`, `https://*`)
@@ -12,6 +15,7 @@ import { HOME_URL } from '../navigation/urlPolicy';
 const ALL_ORIGINS: string[] = ['*'];
 
 interface Props {
+  readonly source: WebViewSource;
   readonly webViewRef: React.RefObject<WebViewInstance | null>;
   readonly handlers: BrowserHandlers;
   readonly backgroundColor: string;
@@ -21,11 +25,11 @@ interface Props {
  * The unmodified official mobile website. No user-agent override, no injected scripts, no cookie
  * access. Only sanctioned platform settings are used.
  */
-export function YouTubeWebView({ webViewRef, handlers, backgroundColor }: Props) {
+export function YouTubeWebView({ source, webViewRef, handlers, backgroundColor }: Props) {
   return (
     <WebView<object>
       ref={webViewRef}
-      source={{ uri: HOME_URL }}
+      source={source}
       originWhitelist={ALL_ORIGINS}
       style={[styles.webView, { backgroundColor }]}
       webviewDebuggingEnabled={__DEV__}
@@ -37,6 +41,8 @@ export function YouTubeWebView({ webViewRef, handlers, backgroundColor }: Props)
       mediaPlaybackRequiresUserAction
       allowsPictureInPictureMediaPlayback={false}
       allowsAirPlayForMediaPlayback={false}
+      // iOS: edge swipes navigate page history (Android uses the hardware back button).
+      allowsBackForwardNavigationGestures
       {...handlers}
     />
   );
