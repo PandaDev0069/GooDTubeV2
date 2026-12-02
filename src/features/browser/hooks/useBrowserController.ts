@@ -12,6 +12,7 @@ import {
   type ConfirmExternalOpen,
   type OpenExternalUrl,
 } from '../navigation/externalLinks';
+import { PAUSE_MEDIA_SCRIPT } from '../navigation/pauseMediaScript';
 import { decideNavigation, HOME_URL, type NavigationDecision } from '../navigation/urlPolicy';
 import {
   browserReducer,
@@ -68,6 +69,11 @@ export interface BrowserController {
 export interface BrowserControllerOptions {
   readonly confirmExternalOpen?: ConfirmExternalOpen;
   readonly openExternalUrl?: OpenExternalUrl;
+  /**
+   * Whether the Watch screen is focused. The WebView stays mounted while another screen is shown;
+   * while inactive, hardware back belongs to the navigator and website media is paused.
+   */
+  readonly active?: boolean;
 }
 
 const HOME_SOURCE: WebViewSource = { uri: HOME_URL };
@@ -81,14 +87,19 @@ const openWithLinking: OpenExternalUrl = (url) => Linking.openURL(url);
 export function useBrowserController(options: BrowserControllerOptions = {}): BrowserController {
   const confirmExternalOpen = options.confirmExternalOpen ?? confirmWithAlert;
   const openExternalUrl = options.openExternalUrl ?? openWithLinking;
+  const active = options.active ?? true;
 
   const [state, dispatch] = useReducer(browserReducer, initialBrowserState);
   const [source, setSource] = useState<WebViewSource>(HOME_SOURCE);
   const webViewRef = useRef<WebViewInstance | null>(null);
   const externalPromptOpen = useRef(false);
 
-  // Android hardware back: page history first, then the system default (leave the app).
+  // Android hardware back while Watch is focused: page history first, then the navigator and
+  // system default (leave the app). Registered on focus so it runs before the navigator's handler.
   useEffect(() => {
+    if (!active) {
+      return undefined;
+    }
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (!state.canGoBack) {
         return false;
@@ -97,7 +108,16 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
       return true;
     });
     return () => subscription.remove();
-  }, [state.canGoBack]);
+  }, [active, state.canGoBack]);
+
+  // Leaving Watch keeps the page but stops its media (best effort; see PAUSE_MEDIA_SCRIPT).
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (wasActive.current && !active) {
+      webViewRef.current?.injectJavaScript(PAUSE_MEDIA_SCRIPT);
+    }
+    wasActive.current = active;
+  }, [active]);
 
   // Recreates the WebView at the home page. Setting `source` to an equal URL would be ignored
   // (iOS compares with the previous source, Android with the current URL). Cookies and website

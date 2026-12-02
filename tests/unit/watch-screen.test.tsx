@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import WatchScreen from '@/app/index';
+import { BrowserScreen as WatchScreen } from '@/features/browser/components/BrowserScreen';
 
 const mockReload = jest.fn();
 const mockInject = jest.fn();

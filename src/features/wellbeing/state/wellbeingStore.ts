@@ -1,0 +1,191 @@
+import { createStore, type StoreApi } from 'zustand/vanilla';
+
+import type { Clock } from '@/platform/clock';
+import { toStorageError, type StorageErrorCode } from '@/storage/storageError';
+
+import type { TimeZoneCalendar } from '../domain/calendar';
+import { DEFAULT_DAILY_LIMIT, type DailyLimitSettings } from '../domain/dailyLimit';
+import { addDays, formatLocalDate } from '../domain/localDate';
+import type { BlockedWindow, BlockedWindowInput } from '../domain/schedule';
+import { usageSeries, type DailyUsage } from '../domain/usage';
+import type { WellbeingRepositories } from '../repositories';
+
+/** An open database with its repositories. */
+export interface StorageSession {
+  readonly repositories: WellbeingRepositories;
+  close(): Promise<void>;
+}
+
+export interface WellbeingDeps {
+  open(): Promise<StorageSession>;
+  /** Deletes the database file (recovery). Called only while no session is open. */
+  deleteStorage(): Promise<void>;
+  readonly clock: Clock;
+  /** Calendar of the current time zone; called for every evaluation so zone changes apply. */
+  calendar(): TimeZoneCalendar;
+}
+
+export type WriteResult =
+  { readonly ok: true } | { readonly ok: false; readonly code: StorageErrorCode };
+
+export const HISTORY_DAYS = 7;
+
+export interface WellbeingState {
+  readonly status: 'loading' | 'ready' | 'error';
+  /** Why loading failed (status `error`). */
+  readonly errorCode: StorageErrorCode | null;
+  readonly dailyLimit: DailyLimitSettings;
+  readonly windows: readonly BlockedWindow[];
+  /** `HISTORY_DAYS` days ending with `usageDate`, oldest first, zero-filled. */
+  readonly recentUsage: readonly DailyUsage[];
+  /** Local date (`YYYY-MM-DD`) that was "today" when usage was read. */
+  readonly usageDate: string | null;
+
+  load(): Promise<void>;
+  refreshUsage(): Promise<void>;
+  saveDailyLimit(limit: DailyLimitSettings): Promise<WriteResult>;
+  createWindow(input: BlockedWindowInput): Promise<WriteResult>;
+  updateWindow(id: number, input: BlockedWindowInput): Promise<WriteResult>;
+  setWindowEnabled(id: number, enabled: boolean): Promise<WriteResult>;
+  deleteWindow(id: number): Promise<WriteResult>;
+  clearUsage(): Promise<WriteResult>;
+  /** Closes and deletes the database, then loads a new empty one (after user confirmation). */
+  resetStorage(): Promise<WriteResult>;
+}
+
+export type WellbeingStore = StoreApi<WellbeingState>;
+
+/**
+ * Shared well-being data for the Usage and Settings screens (and M5's access controller). SQLite
+ * stays canonical: every write goes to the database first and the state is updated only from what
+ * was stored, so a failed write never shows unsaved values.
+ */
+export function createWellbeingStore(deps: WellbeingDeps): WellbeingStore {
+  let session: StorageSession | null = null;
+  // Results of an older load (for example, before a reset) must not overwrite newer state.
+  let generation = 0;
+
+  return createStore<WellbeingState>()((set, get) => {
+    const readUsage = async (repositories: WellbeingRepositories) => {
+      const today = deps.calendar().toLocal(deps.clock.now()).date;
+      const from = addDays(today, -(HISTORY_DAYS - 1));
+      const records = await repositories.usage.getDailyUsage(
+        formatLocalDate(from),
+        formatLocalDate(today),
+      );
+      return {
+        recentUsage: usageSeries(records, today, HISTORY_DAYS),
+        usageDate: formatLocalDate(today),
+      };
+    };
+
+    /** Runs a write, then re-reads what it changed. */
+    const write = async (
+      work: (repositories: WellbeingRepositories) => Promise<Partial<WellbeingState>>,
+    ): Promise<WriteResult> => {
+      if (session === null || get().status !== 'ready') {
+        return { ok: false, code: 'unavailable' };
+      }
+      const current = generation;
+      try {
+        const changes = await work(session.repositories);
+        if (current === generation) {
+          set(changes);
+        }
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, code: toStorageError(error, 'query-failed').code };
+      }
+    };
+
+    const load = async () => {
+      generation += 1;
+      const current = generation;
+      set({ status: 'loading', errorCode: null });
+      try {
+        session ??= await deps.open();
+        const { repositories } = session;
+        const [dailyLimit, windows, usage] = await Promise.all([
+          repositories.settings.getDailyLimit(),
+          repositories.schedules.list(),
+          readUsage(repositories),
+        ]);
+        if (current === generation) {
+          set({ status: 'ready', errorCode: null, dailyLimit, windows, ...usage });
+        }
+      } catch (error) {
+        if (current === generation) {
+          set({ status: 'error', errorCode: toStorageError(error, 'unavailable').code });
+        }
+      }
+    };
+
+    return {
+      status: 'loading',
+      errorCode: null,
+      dailyLimit: DEFAULT_DAILY_LIMIT,
+      windows: [],
+      recentUsage: [],
+      usageDate: null,
+
+      load,
+
+      refreshUsage: async () => {
+        await write(readUsage);
+      },
+
+      saveDailyLimit: (limit) =>
+        write(async (repositories) => {
+          await repositories.settings.saveDailyLimit(limit);
+          return { dailyLimit: await repositories.settings.getDailyLimit() };
+        }),
+
+      createWindow: (input) =>
+        write(async (repositories) => {
+          await repositories.schedules.create(input);
+          return { windows: await repositories.schedules.list() };
+        }),
+
+      updateWindow: (id, input) =>
+        write(async (repositories) => {
+          await repositories.schedules.update(id, input);
+          return { windows: await repositories.schedules.list() };
+        }),
+
+      setWindowEnabled: (id, enabled) =>
+        write(async (repositories) => {
+          await repositories.schedules.setEnabled(id, enabled);
+          return { windows: await repositories.schedules.list() };
+        }),
+
+      deleteWindow: (id) =>
+        write(async (repositories) => {
+          await repositories.schedules.remove(id);
+          return { windows: await repositories.schedules.list() };
+        }),
+
+      clearUsage: () =>
+        write(async (repositories) => {
+          await repositories.usage.clearUsage();
+          return readUsage(repositories);
+        }),
+
+      resetStorage: async () => {
+        generation += 1;
+        set({ status: 'loading', errorCode: null });
+        try {
+          const closing = session;
+          session = null;
+          await closing?.close().catch(() => undefined);
+          await deps.deleteStorage();
+        } catch (error) {
+          set({ status: 'error', errorCode: toStorageError(error, 'unavailable').code });
+          return { ok: false, code: toStorageError(error, 'unavailable').code };
+        }
+        await load();
+        const { status, errorCode } = get();
+        return status === 'ready' ? { ok: true } : { ok: false, code: errorCode ?? 'unavailable' };
+      },
+    };
+  });
+}

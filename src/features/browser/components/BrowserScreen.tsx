@@ -14,8 +14,13 @@ import { YouTubeWebView } from './YouTubeWebView';
 /**
  * Full-screen website view with a compact native toolbar. In landscape the toolbar is hidden to
  * leave the height to the video; Android hardware back and iOS edge swipes still navigate back.
+ *
+ * `active` is false while another tab is shown: the WebView stays mounted (no reload, session and
+ * page kept), hardware back is left to the navigator and website media is paused. In portrait the
+ * tab bar below handles the bottom safe area; in landscape the tab bar is hidden, so this screen
+ * does.
  */
-export function BrowserScreen() {
+export function BrowserScreen({ active = true }: { readonly active?: boolean } = {}) {
   const palette = usePalette();
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
@@ -30,9 +35,12 @@ export function BrowserScreen() {
     reload,
     goHome,
     retry,
-  } = useBrowserController();
+  } = useBrowserController({ active });
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: palette.background }]}>
+    <SafeAreaView
+      edges={isLandscape ? ['top', 'right', 'bottom', 'left'] : ['top', 'right', 'left']}
+      style={[styles.container, { backgroundColor: palette.background }]}
+    >
       <View style={styles.content}>
         <YouTubeWebView
           key={state.generation}

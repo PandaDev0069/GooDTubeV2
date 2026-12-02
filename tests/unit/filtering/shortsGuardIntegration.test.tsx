@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import WatchScreen from '@/app/index';
+import { BrowserScreen as WatchScreen } from '@/features/browser/components/BrowserScreen';
 import { HEALTH_TIMEOUT_MS } from '@/features/filtering/integration/health';
 import { NOTICE_MS, RECOVERY_WATCHDOG_MS } from '@/features/filtering/integration/useShortsGuard';
 import { SHORTS_RULES } from '@/features/filtering/shorts/rules';

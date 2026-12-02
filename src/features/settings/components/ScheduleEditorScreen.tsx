@@ -1,0 +1,293 @@
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+
+import {
+  isOvernight,
+  overlappingWindowIds,
+  toggleWeekday,
+  validateWindowInput,
+  hasWeekday,
+  type BlockedWindowInput,
+  type WindowInputError,
+} from '@/features/wellbeing/domain/schedule';
+import type { Weekday } from '@/features/wellbeing/domain/localDate';
+import {
+  describeWindow,
+  WEEKDAY_LONG,
+  WEEKDAY_SHORT,
+} from '@/features/wellbeing/presentation/format';
+import { StorageErrorView } from '@/features/wellbeing/components/StorageErrorView';
+import { useWellbeing } from '@/features/wellbeing/state/WellbeingProvider';
+import { ActionButton, BodyText, Section, StateMessage } from '@/shared/components/ui';
+import { usePalette } from '@/shared/theme/usePalette';
+
+import { writeErrorMessage } from './writeErrors';
+import { TimeField } from './TimeField';
+
+const ERROR_TEXT: Readonly<Record<WindowInputError, string>> = {
+  'no-weekdays': 'Choose at least one day.',
+  'invalid-weekdays': 'The selected days are not valid.',
+  'invalid-start': 'The start time is not valid.',
+  'invalid-end': 'The end time is not valid.',
+  'same-start-end': 'Start and end must differ. For a whole day, use the daily limit instead.',
+};
+
+const NEW_PERIOD: BlockedWindowInput = {
+  enabled: true,
+  weekdayMask: 0b001_1111,
+  startMinute: 22 * 60,
+  endMinute: 7 * 60,
+};
+
+/**
+ * Adds or edits one blocked period. `windowId` is `null` for a new period. Saving writes to the
+ * database first; the screen closes only after the write succeeded.
+ */
+export function ScheduleEditorScreen({
+  windowId,
+  onDone,
+}: {
+  readonly windowId: number | null;
+  readonly onDone: () => void;
+}) {
+  const status = useWellbeing((state) => state.status);
+  const windows = useWellbeing((state) => state.windows);
+  const existing = windowId === null ? undefined : windows.find((w) => w.id === windowId);
+
+  if (status === 'loading') {
+    return <StateMessage title="Loading" loading />;
+  }
+  if (status === 'error') {
+    return <StorageErrorView />;
+  }
+  if (windowId !== null && existing === undefined) {
+    return (
+      <StateMessage title="Blocked time not found" message="It may have been deleted.">
+        <ActionButton label="Close" onPress={onDone} />
+      </StateMessage>
+    );
+  }
+  const initial: BlockedWindowInput =
+    existing === undefined
+      ? NEW_PERIOD
+      : {
+          enabled: existing.enabled,
+          weekdayMask: existing.weekdayMask,
+          startMinute: existing.startMinute,
+          endMinute: existing.endMinute,
+        };
+  return <EditorForm windowId={windowId} initial={initial} onDone={onDone} />;
+}
+
+function EditorForm({
+  windowId,
+  initial,
+  onDone,
+}: {
+  readonly windowId: number | null;
+  readonly initial: BlockedWindowInput;
+  readonly onDone: () => void;
+}) {
+  const palette = usePalette();
+  const windows = useWellbeing((state) => state.windows);
+  const createWindow = useWellbeing((state) => state.createWindow);
+  const updateWindow = useWellbeing((state) => state.updateWindow);
+  const deleteWindow = useWellbeing((state) => state.deleteWindow);
+  const [draft, setDraft] = useState<BlockedWindowInput>(initial);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const errors = validateWindowInput(draft);
+  const overlaps = windows.filter((w) =>
+    overlappingWindowIds(
+      draft,
+      windows.filter((other) => other.id !== windowId),
+    ).includes(w.id),
+  );
+
+  const save = async () => {
+    setSaving(true);
+    setMessage(null);
+    const result =
+      windowId === null ? await createWindow(draft) : await updateWindow(windowId, draft);
+    setSaving(false);
+    if (result.ok) {
+      onDone();
+    } else {
+      setMessage(writeErrorMessage(result.code));
+    }
+  };
+
+  const confirmDelete = () => {
+    if (windowId === null) {
+      return;
+    }
+    Alert.alert('Delete this blocked time?', describeWindow(draft), [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          void deleteWindow(windowId).then((result) => {
+            if (result.ok) {
+              onDone();
+            } else {
+              setMessage(writeErrorMessage(result.code));
+            }
+          });
+        },
+      },
+    ]);
+  };
+
+  return (
+    <ScrollView
+      style={{ backgroundColor: palette.background }}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
+      <Section title="Days" footer="The period repeats every week on the days it starts.">
+        <View style={styles.days}>
+          {([0, 1, 2, 3, 4, 5, 6] as const).map((weekday: Weekday) => {
+            const selected = hasWeekday(draft.weekdayMask, weekday);
+            return (
+              <Pressable
+                key={weekday}
+                accessibilityRole="checkbox"
+                accessibilityLabel={WEEKDAY_LONG[weekday]}
+                accessibilityState={{ checked: selected }}
+                onPress={() =>
+                  setDraft((current) => ({
+                    ...current,
+                    weekdayMask: toggleWeekday(current.weekdayMask, weekday),
+                  }))
+                }
+                style={[
+                  styles.day,
+                  {
+                    backgroundColor: selected ? palette.accent : palette.background,
+                  },
+                ]}
+              >
+                <Text
+                  style={[styles.dayText, { color: selected ? palette.onAccent : palette.text }]}
+                >
+                  {WEEKDAY_SHORT[weekday]}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Section>
+
+      <Section
+        title="Time"
+        footer={
+          isOvernight(draft)
+            ? 'Ends the next day. A period that crosses midnight belongs to the day it starts.'
+            : 'Blocked from the start time until just before the end time.'
+        }
+      >
+        <TimeField
+          label="Start"
+          minuteOfDay={draft.startMinute}
+          onChange={(startMinute) => setDraft((current) => ({ ...current, startMinute }))}
+        />
+        <TimeField
+          label="End"
+          minuteOfDay={draft.endMinute}
+          onChange={(endMinute) => setDraft((current) => ({ ...current, endMinute }))}
+        />
+      </Section>
+
+      <Section title="Status">
+        <View style={styles.switchRow}>
+          <Text style={[styles.switchLabel, { color: palette.text }]}>On</Text>
+          <Switch
+            accessibilityLabel="Blocked time on"
+            value={draft.enabled}
+            onValueChange={(enabled) => setDraft((current) => ({ ...current, enabled }))}
+          />
+        </View>
+      </Section>
+
+      {errors.length === 0 ? null : (
+        <View style={styles.messages} accessibilityLiveRegion="polite">
+          {errors.map((error) => (
+            <Text key={error} style={[styles.error, { color: palette.danger }]}>
+              {ERROR_TEXT[error]}
+            </Text>
+          ))}
+        </View>
+      )}
+      {overlaps.length === 0 ? null : (
+        <Section title="Overlaps">
+          <BodyText secondary>
+            Overlaps with {overlaps.map(describeWindow).join('; ')}. Overlapping times are combined.
+          </BodyText>
+        </Section>
+      )}
+      {message === null ? null : (
+        <Text
+          accessibilityRole="alert"
+          style={[styles.error, styles.messages, { color: palette.danger }]}
+        >
+          {message}
+        </Text>
+      )}
+
+      <Section title="Actions">
+        <ActionButton
+          label={windowId === null ? 'Add blocked time' : 'Save changes'}
+          disabled={errors.length > 0}
+          busy={saving}
+          onPress={() => void save()}
+        />
+        <ActionButton label="Cancel" onPress={onDone} />
+        {windowId === null ? null : (
+          <ActionButton label="Delete blocked time" destructive onPress={confirmDelete} />
+        )}
+      </Section>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: {
+    paddingBottom: 32,
+  },
+  days: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingVertical: 10,
+  },
+  day: {
+    minWidth: 48,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  dayText: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  switchRow: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  switchLabel: {
+    fontSize: 16,
+  },
+  messages: {
+    marginHorizontal: 20,
+    marginTop: 12,
+  },
+  error: {
+    fontSize: 15,
+  },
+});

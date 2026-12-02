@@ -9,6 +9,8 @@ export interface Palette {
   readonly accent: string;
   /** Text on an accent background. */
   readonly onAccent: string;
+  /** Destructive actions and errors. */
+  readonly danger: string;
 }
 
 export const palettes: Readonly<Record<ColorSchemeName, Palette>> = {
@@ -19,6 +21,7 @@ export const palettes: Readonly<Record<ColorSchemeName, Palette>> = {
     textSecondary: '#60646C',
     accent: '#0B6BCB',
     onAccent: '#ffffff',
+    danger: '#CE2C31',
   },
   dark: {
     background: '#000000',
@@ -27,6 +30,7 @@ export const palettes: Readonly<Record<ColorSchemeName, Palette>> = {
     textSecondary: '#B0B4BA',
     accent: '#5EB1FF',
     onAccent: '#000000',
+    danger: '#FF9592',
   },
 };
 
