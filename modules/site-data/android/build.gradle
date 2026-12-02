@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'goodtube.local'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.goodtubesitedata"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
+
+dependencies {
+  // Same version react-native-webview resolves (its gradle.properties: webkitVersion).
+  implementation 'androidx.webkit:webkit:1.14.0'
+}

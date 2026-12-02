@@ -13,6 +13,7 @@ import {
   type OpenExternalUrl,
 } from '../navigation/externalLinks';
 import { PAUSE_MEDIA_SCRIPT } from '../navigation/pauseMediaScript';
+import { useBrowserSession } from '../session/browserSession';
 import { decideNavigation, HOME_URL, type NavigationDecision } from '../navigation/urlPolicy';
 import {
   browserReducer,
@@ -126,6 +127,17 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
     setSource(HOME_SOURCE);
     dispatch({ type: 'remount' });
   };
+
+  // After website data is cleared, the open page still has its old in-memory state: start again.
+  const resetCount = useBrowserSession((session) => session.resetCount);
+  const handledResets = useRef(resetCount);
+  useEffect(() => {
+    if (resetCount !== handledResets.current) {
+      handledResets.current = resetCount;
+      setSource(HOME_SOURCE);
+      dispatch({ type: 'remount' });
+    }
+  }, [resetCount]);
 
   const shorts = useShortsGuard({
     injectJavaScript: (script) => webViewRef.current?.injectJavaScript(script),
