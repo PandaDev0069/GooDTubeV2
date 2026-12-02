@@ -6,7 +6,7 @@ Current state (2026-12-02): M0 and M1 complete and approved by the system engine
 |---|---|---|---|---|
 | M0 Setup | COMPLETE — APPROVED (system engineer, 2026-12-02); iOS preliminary only (Expo Go) | `2d46c04` | PASS (emulator `Pixel_10_Pro_XL`, API 37; dev build) | PRELIMINARY PASS (Expo Go, not authoritative) |
 | M1 Browser/login | COMPLETE — APPROVED (system engineer, 2026-12-02); Y04 clear site data deferred to M4 | `25713b2`, `c1c45fd`, `e5fe750`, `1cad562`, `a0d3b96` | PASS (emulator, dev build) | PRELIMINARY PASS (physical iPhone, Expo Go) |
-| M2 Shorts | IN PROGRESS (authorized 2026-12-02; M2.1–M2.5 implemented; M2.6 runtime testing in progress) | `63057bd`, `22776d8`, `6a886dd` | PARTIAL (signed out EN/JA pass on emulator; signed in not yet run) | NOT RUN |
+| M2 Shorts | IN PROGRESS (authorized 2026-12-02; M2.1–M2.5 implemented; M2.6 runtime testing in progress) | `63057bd`, `22776d8`, `6a886dd`, `b5cc5bc` | PARTIAL (signed out EN/JA and signed in EN pass on emulator; sign-in transition pending) | NOT RUN |
 | M3 Content filter | NOT STARTED | — | NOT RUN | NOT RUN |
 | M4 Policies/storage | NOT STARTED | — | NOT RUN | NOT RUN |
 | M5 Enforcement | NOT STARTED | — | NOT RUN | NOT RUN |
@@ -156,8 +156,30 @@ Native enforcement evaluation: no native patch is needed. Even when the JS-threa
 - All enforcement uses WebView props and JS, so it also runs in Expo Go.
 - A native change to the 250 ms fail-open would require a development build, would be Android-only, and is unnecessary on iOS, which waits for the decision (fails closed).
 
+#### Android runtime evidence, signed in (same emulator and build; owner signed in, nothing account-specific recorded)
+Probes returned only counts, paths without IDs and yes/no values. The sign-in state came from the page's own `LOGGED_IN` flag.
+
+Surfaces, with scrolling: home, Subscriptions, You, History, Playlists, Watch later, Liked videos, search, a watch page and a public channel (`/@YouTube`, `/@YouTube/videos`).
+- 0 visible Shorts on every surface, and none visible at any point while scrolling. Ordinary videos are visible.
+- History: hides the Shorts shelves (`ytm-reel-shelf-renderer`) and single Shorts cards (`ytm-compact-video-renderer`).
+- Channel: the Shorts tab is hidden; Home, Videos, Live, Podcasts, Playlists, Posts and Search are visible.
+- The watch page plays (advanced to 25 s).
+
+Defect found and fixed (`b5cc5bc`, rule version `2026.12.02-2`):
+- On the You page, the history row (`ytm-horizontal-card-list-renderer`) holds `ytm-video-card-renderer` cards. That card type was not in the rule set, so only the Shorts links were hidden and each Short left an empty 160×48 box with its menu button.
+- Fix: the card is now a container and is hidden whole, and the row stays visible.
+- Fixture and tests added; both new tests fail with the old rules.
+- Rechecked on the device: 0 of 11 Shorts cards visible, 5 of 5 ordinary cards and the row visible.
+- A scan for link-only hiding on all the surfaces above found no other unmatched card type.
+
+Other checks:
+- Route: a direct `/shorts/<id>` load while signed in was vetoed, and the page stayed on home.
+- Session persistence (M1.5 regression): after force-stop and relaunch the app is still signed in, the filter is `2026.12.02-2`, and nothing is visible after scrolling.
+- Sign-out transition: signing out through the website's account switcher returned to home signed out. The filter stayed active and healthy (no degraded cover), and nothing was visible after scrolling.
+- Japanese while signed in: NOT TESTED. Signed in, the website language follows the Google account setting, not the app locale. The page stayed English with the app locale set to `ja-JP`, and the owner's account settings were not changed. Japanese was verified signed out.
+
 Not yet run:
-- Android signed in: subscriptions, You/history, playlists, signed-in home/search/watch, sign-in and sign-out transitions with the filter, session persistence.
+- Android sign-in transition with the filter (owner signs in again; filter health afterwards).
 - iPhone (Expo Go), signed out and signed in.
 
 Limitations found so far:
