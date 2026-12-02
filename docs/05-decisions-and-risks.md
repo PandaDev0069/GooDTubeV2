@@ -26,13 +26,19 @@
 
 ## Decisions from the M3 authorization (system engineer and owner, 2026-12-02)
 - ADR-019: ad filtering is optional and user-controlled, with an ON/OFF toggle in a minimal settings interface (moved into the full settings screen in M4). The preference is stored locally and applied immediately where possible; turning it off restores normal website behavior; switching never resets the sign-in session. Ad rules are separate from Shorts rules and versioned independently. An ad-filter failure must never disable Shorts protection.
+- ADR-020 (owner, 2026-12-02, after the M3.1 review; supersedes the implementation part of ADR-019, pending system engineer review): no ad filter and no ad-filter toggle are built.
+  - The M3.1 survey found no display ads on the tested surfaces, and one in-stream ad that did not play (`docs/research/m3-ads-investigation.md`).
+  - YouTube's help text says blocking its ads violates its Terms.
+  - The owner states that GooDTube is for development and single-user use with no publishing, and keeps the website as it is.
+  - If ads appear later, ad filtering is a new owner request; the design notes in the M3.1 document apply.
 
 ## Risks
 | Risk | Severity | Mitigation / fallback |
 |---|---|---|
 | Google embedded sign-in rejection | Critical | M1 real-device spike. Google disallows OAuth in embedded user agents. Website sign-in is not guaranteed; system browser session may be separate. Do not spoof, copy cookies, or assume OAuth solves WebView session. If blocked, choose guest-only revised scope, external browser mode with reduced app control, or redesign only with owner approval. |
 | YouTube site changes | High | Versioned local rules, fixtures, SPA tests, filter status and maintenance workflow. No promise of zero Shorts forever. |
-| Ad removal unsupported or conflicting with terms | High | M3 approved capabilities only; evaluate policy, do not bypass service controls; owner approves reduced scope or alternative such as Premium where website supports it. |
+| Ad removal unsupported or conflicting with terms | High | M3.1 (2026-12-02): YouTube help says blocking its ads violates its Terms; Google Play and Apple tie apps to the service's terms. Owner decision ADR-020: no ad filter. The website is shown unchanged apart from Shorts filtering. |
+| Distribution of a WebView app of a third-party website | High | Google Play's spam policy forbids a webview of a website without the owner's permission; Apple 4.2 and 5.2.2 apply. Owner: no publishing (2026-12-02). Revisit before any distribution. |
 | Apple/Google store review | High | Private development first. Verify minimum functionality, third-party content/service terms, privacy disclosure and current Play rules before distribution. Native wellbeing adds independent functionality but does not guarantee approval. |
 | No iOS device/signing | High | Use EAS dev build and physical device; owner handles account/device setup. Record untested status. |
 | Media/fullscreen platform divergence | High | Real devices, separate adapter only where needed, no background audio/PiP bypass. |

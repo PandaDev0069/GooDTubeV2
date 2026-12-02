@@ -1,19 +1,19 @@
 # Development status — living record
 
-Current state (2026-12-02): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) in progress. M4–M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
+Current state (2026-12-02): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) complete as a feasibility record and submitted for review: no ad filter was built, by owner decision (ADR-020). M4–M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
 
 | Milestone | State | Commit | Android | iOS |
 |---|---|---|---|---|
 | M0 Setup | COMPLETE — APPROVED (system engineer, 2026-12-02); iOS preliminary only (Expo Go) | `2d46c04` | PASS (emulator `Pixel_10_Pro_XL`, API 37; dev build) | PRELIMINARY PASS (Expo Go, not authoritative) |
 | M1 Browser/login | COMPLETE — APPROVED (system engineer, 2026-12-02); Y04 clear site data deferred to M4 | `25713b2`, `c1c45fd`, `e5fe750`, `1cad562`, `a0d3b96` | PASS (emulator, dev build) | PRELIMINARY PASS (physical iPhone, Expo Go) |
 | M2 Shorts | COMPLETE — APPROVED (system engineer, 2026-12-02); signed-in JA, direct iOS Shorts URLs and the Android popup leak deferred to M6 | `63057bd`, `22776d8`, `6a886dd`, `b5cc5bc` (+ docs) | PASS (emulator, dev build; signed-in JA untested) | PRELIMINARY PASS (physical iPhone, Expo Go) |
-| M3 Content filter | IN PROGRESS (authorized 2026-12-02) | — | NOT RUN | NOT RUN |
+| M3 Content filter | COMPLETE (feasibility only) — SUBMITTED FOR REVIEW (2026-12-02); no ad filter per owner decision ADR-020 | `deef191` (+ this report) | Survey done (emulator, dev build; signed in and out, EN and JA) | Owner-reported: no ads seen (Expo Go, preliminary) |
 | M4 Policies/storage | NOT STARTED | — | NOT RUN | NOT RUN |
 | M5 Enforcement | NOT STARTED | — | NOT RUN | NOT RUN |
 | M6 Acceptance | NOT STARTED | — | NOT RUN | NOT RUN |
 
 ## Next step (2026-12-02)
-M3 in progress: M3.1 investigation of the ads on the live mobile website and of the relevant terms and store policies, then M3.2–M3.5. Stop after M3 and submit the report. No well-being work until authorized.
+M3 submitted for system engineer review (see the M3 completion report, which lists the decisions). No well-being (M4) work until authorized. The Android emulator is signed out after the M3 survey; the owner chose to sign in again later.
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
@@ -48,7 +48,7 @@ Recorded 2026-12-02 by implementation engineer. No credentials or account identi
 - Deferred to M6 (approved 2026-12-02): the Android popup WebView leak (earlier only if it causes security or stability problems), signed-in Japanese testing and direct Shorts URL testing on iOS.
 - Y04 clear site data: deferred to M4 with W06 (approved 2026-12-02); no cookie-management dependency until then.
 - Website Google login: works in the Android System WebView (emulator, dev build; M1.4). Also works on the physical iPhone in Expo Go (owner-reported, preliminary; M1.6). Not verified in an iOS native build (no Apple Developer membership).
-- Ad filtering scope and policy compatibility: under investigation in M3.1.
+- Ad filtering: not built (owner decision ADR-020, pending system engineer review). YouTube's help text says blocking its ads violates its Terms.
 - iOS: no native/dev-client build path without paid Apple Developer membership (system engineer: do not purchase yet). iOS verification is limited to Expo Go, which is preliminary only and cannot validate native-build behavior. `react-native-webview` is included in Expo Go, so M1 website smoke tests can be attempted there and must be labeled preliminary.
 - App identifier `com.placeholder.goodtube` (iOS/Android) is a placeholder; owner must choose the final ID before any signing.
 - No LICENSE (system engineer: do not add yet).
@@ -143,6 +143,70 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 - Repository hygiene: `.idea/` (Android Studio per-machine settings and caches) added to `.gitignore` on 2026-12-02; the two `.idea` files Android Studio had staged were unstaged (kept on disk).
 
 ## Milestone reports
+
+### 2026-12-02 — M3 Content/ad filtering (complete as a feasibility record — submitted for system engineer review)
+
+#### M3 completion report
+
+- **Milestone:** M3, content and ad filtering. M3.1 (investigation) is done. M3.2–M3.4 (architecture, filter, toggle and filter tests) were not built: after the M3.1 review the owner decided against an ad filter and a toggle (ADR-020). M3.5 classification is below. No well-being work has started.
+- **Commits:**
+  - `deef191` M2 approval and M3 authorization recorded
+  - this report, in a `docs:` commit (`docs: record content filtering feasibility`, the plan's name for this outcome)
+- **Files changed:** documentation only, no app code or dependencies:
+  - `docs/research/m3-ads-investigation.md` (new)
+  - `docs/STATUS.md`
+  - `docs/05-decisions-and-risks.md` (ADR-014 to ADR-020, risk register)
+  - `docs/02-architecture.md` (status of the ad-filtering boundary)
+  - `docs/research/m2-shorts-investigation.md` (one new Shorts surface)
+- **Commands and results** (2026-12-02, app code unchanged since `bea5262`):
+  - `npm run check`: exit 0. It runs lint, typecheck, Prettier check and 12 suites / 319 tests; coverage is 98.7% of statements.
+  - `npm run doctor`: exit 0 (20/20).
+- **What happened in M3.1:**
+  - **Policy research** (sources and quotations in the investigation document):
+    - YouTube's help text says "When you block YouTube ads, you violate YouTube's Terms of Service" and "If you continue to use ad blockers, we may block your video playback".
+    - The Terms (effective 2023-12-15) forbid interfering with any part of the Service.
+    - Google Play forbids apps that use a service in violation of its terms. Apple 5.2.2 requires permission under the service's terms.
+    - So no ad-hiding rule is "compliant" in YouTube's view, which conflicts with CLAUDE.md's "compliant cosmetic rules". Per the plan ("Stop if protection or policy conflict occurs"), implementation was paused and the owner was asked.
+  - **Live survey** (Android emulator, dev build, read-only DevTools probes, no titles, IDs or account data):
+    - Signed in (EN), signed out (EN) and signed out (JA): 13 watch pages, 9 search loads and 70 home-feed swipes.
+    - No display ad of any kind: no sponsored cards, sponsored results, companion content, banners or overlays.
+    - One in-stream ad loaded on 1 of 13 watch pages (signed in) and did not play: content started within 3 s of the Play tap.
+    - M1.2 had seen in-stream ads and a "Sponsored" companion earlier the same day, so ad serving varies.
+  - **Owner decision (ADR-020):**
+    - GooDTube is for development and single-user use, with no publishing.
+    - The current build shows no ads, so it stays as it is: no ad filter, and no toggle while none is needed.
+- **Android evidence:** the survey above, on emulator `Pixel_10_Pro_XL` (API 37, WebView 145) with the dev build at `deef191`. The Shorts filter `2026.12.02-2` stayed healthy throughout, with 0 visible Shorts links on every check, including a new signed-in home shelf (`ytm-rich-shelf-renderer`) that the existing rules already hide. The sign-out used the website's account switcher with the owner's permission, and the per-app locale was reset afterwards. One local screenshot was viewed to explain an empty watch page and deleted; nothing else was kept.
+- **iOS evidence:** owner-reported, preliminary (Expo Go): "No ads seen" after browsing home, a search and 2–3 videos. The account state for this check was not recorded.
+- **Acceptance (M3.5 classification; Y07 and A01):**
+
+| Ad type | Observed (Android survey) | GooDTube filter |
+|---|---|---|
+| Sponsored feed cards | Not observed (EN and JA, signed in and out) | Unsupported (not built, ADR-020) |
+| Sponsored search results | Not observed (9 search loads) | Unsupported (not built) |
+| Companion ads | Empty `ytm-companion-slot` only; content seen in M1.2 | Unsupported (not built) |
+| Promotional banners and overlays | Not observed | Unsupported (not built) |
+| In-stream ads | 1 of 13 watch pages; it did not play | Unsupported by design (no skipping or blocking) |
+| Creator-integrated sponsorships | Not measured (part of the video) | Unsupported by design (would need a third-party database) |
+
+- **Gate status:**
+  - Y07 / A01: the feasibility evaluation is done and the baseline is documented. Filtering is not implemented by owner decision, so there is no "enabled" mode to compare and no playback regression from filtering. The compliance check failed against YouTube's terms (recorded above).
+  - Shorts protection (Y05, Y06): unchanged and active. The survey found no visible Shorts.
+  - Playback restriction or anti-ad-block warning: none observed. GooDTube does not alter ads, so it should not trigger one. Recovery is the toolbar Reload.
+- **Not done, and why:**
+  - The authorized ad rule set, independent ad health, persisted toggle and minimal settings screen (M3.2, M3.3 and the requirement update) were not built, by owner decision.
+  - The M3.4 enabled/disabled, CPU and DOM-overhead tests have no subject without a filter. No app code changed, so no new M1/M2 regression run was needed; the automated suite passes.
+- **Known limitations:**
+  - The survey is a small, single-day sample on one emulator. Ads may appear later or on other accounts and regions; then the website shows them unchanged.
+  - iOS was observed by the owner only, not inspected.
+  - The Apple guideline wording came from a summary of the page (the fetch was truncated). Google Play's webview spam wording came from a search summary.
+  - The emulator is signed out until the owner signs in again.
+- **Decisions required (system engineer):**
+  1. **Accept ADR-020?** No ad filter and no toggle, superseding the M3 requirement update. The owner made this decision after the policy finding.
+  2. **Gate.** Approve M3 as a feasibility record (`docs: record content filtering feasibility`), with Y07 recorded as "not implemented: policy conflict, owner decision"?
+  3. **Future ads.** If ads appear later, treat ad filtering as a new owner request, using the design notes in the M3.1 document? Selectors must then come from live samples.
+  4. **M4.** Should the planned `app_settings.approved_content_filter_enabled` column be dropped from the M4 schema, since there is no filter?
+- **Recommended next step:** system engineer review of M3. On approval, M4 (persistence and well-being domain). No M4 work before then.
+
 
 ### 2026-12-02 — M2 Shorts-free browser (complete — approved by system engineer 2026-12-02)
 
