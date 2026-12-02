@@ -17,6 +17,16 @@
 - ADR-012: background playback enforcement (pause or unmount on background) is M5 scope; until then, pausing depends on website behavior (Premium accounts may keep playing).
 - ADR-013: Expo Go remains the preliminary iOS verification path; native-build iOS behavior stays unverified until a paid Apple Developer membership is approved.
 
+## Decisions from the M2 review (system engineer, 2026-12-02)
+- ADR-014: the filter script runs at document start in every top-level document, because the platforms cannot limit it by host. It exits at its first statements unless the document is a top-level HTTPS document on an approved YouTube host. On sign-in and other pages it makes no DOM change, registers no event and collects no data. Accepted.
+- ADR-015: a regular `/watch?v=<id>` URL is an ordinary watch page even when the video is a Short. Blocking it would need a per-video lookup. Accepted as a documented MVP limitation; Shorts links and cards are removed, so normal navigation does not reach this form.
+- ADR-016: the Android popup WebView leak (react-native-webview keeps a temporary WebView after a vetoed `onCreateWindow`) is investigated in M6, or earlier if it causes security or stability problems.
+- ADR-017: signed-in Japanese testing and direct Shorts URL testing on iOS move to M6. Expo Go runtime evidence on iOS is accepted as preliminary (see ADR-013).
+- ADR-018: Shorts filtering stays permanently enabled, with no user toggle (confirms ADR-004). It runs in every ad-filter mode.
+
+## Decisions from the M3 authorization (system engineer and owner, 2026-12-02)
+- ADR-019: ad filtering is optional and user-controlled, with an ON/OFF toggle in a minimal settings interface (moved into the full settings screen in M4). The preference is stored locally and applied immediately where possible; turning it off restores normal website behavior; switching never resets the sign-in session. Ad rules are separate from Shorts rules and versioned independently. An ad-filter failure must never disable Shorts protection.
+
 ## Risks
 | Risk | Severity | Mitigation / fallback |
 |---|---|---|

@@ -1,19 +1,19 @@
 # Development status — living record
 
-Current state (2026-12-02): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and submitted for system engineer review. M3–M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
+Current state (2026-12-02): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) in progress. M4–M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
 
 | Milestone | State | Commit | Android | iOS |
 |---|---|---|---|---|
 | M0 Setup | COMPLETE — APPROVED (system engineer, 2026-12-02); iOS preliminary only (Expo Go) | `2d46c04` | PASS (emulator `Pixel_10_Pro_XL`, API 37; dev build) | PRELIMINARY PASS (Expo Go, not authoritative) |
 | M1 Browser/login | COMPLETE — APPROVED (system engineer, 2026-12-02); Y04 clear site data deferred to M4 | `25713b2`, `c1c45fd`, `e5fe750`, `1cad562`, `a0d3b96` | PASS (emulator, dev build) | PRELIMINARY PASS (physical iPhone, Expo Go) |
-| M2 Shorts | COMPLETE — SUBMITTED FOR REVIEW (2026-12-02) | `63057bd`, `22776d8`, `6a886dd`, `b5cc5bc` (+ docs) | PASS (emulator, dev build; signed-in JA untested) | PRELIMINARY PASS (physical iPhone, Expo Go) |
-| M3 Content filter | NOT STARTED | — | NOT RUN | NOT RUN |
+| M2 Shorts | COMPLETE — APPROVED (system engineer, 2026-12-02); signed-in JA, direct iOS Shorts URLs and the Android popup leak deferred to M6 | `63057bd`, `22776d8`, `6a886dd`, `b5cc5bc` (+ docs) | PASS (emulator, dev build; signed-in JA untested) | PRELIMINARY PASS (physical iPhone, Expo Go) |
+| M3 Content filter | IN PROGRESS (authorized 2026-12-02) | — | NOT RUN | NOT RUN |
 | M4 Policies/storage | NOT STARTED | — | NOT RUN | NOT RUN |
 | M5 Enforcement | NOT STARTED | — | NOT RUN | NOT RUN |
 | M6 Acceptance | NOT STARTED | — | NOT RUN | NOT RUN |
 
 ## Next step (2026-12-02)
-M2 submitted for system engineer review (see the M2 completion report, which lists five decisions). Do not start M3 until approval.
+M3 in progress: M3.1 investigation of the ads on the live mobile website and of the relevant terms and store policies, then M3.2–M3.5. Stop after M3 and submit the report. No well-being work until authorized.
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
@@ -45,14 +45,51 @@ Recorded 2026-12-02 by implementation engineer. No credentials or account identi
 | Not used | yarn/pnpm/bun, watchman (only SDK ≤55), WSL | — |
 
 ## Current blockers / decisions
-- M2 awaits system engineer review. Five decisions are open: the document-start script on sign-in pages, `/watch?v=<Short ID>`, the Android popup WebView leak, signed-in Japanese, and the gate with preliminary iOS evidence (see the M2 completion report).
+- Deferred to M6 (approved 2026-12-02): the Android popup WebView leak (earlier only if it causes security or stability problems), signed-in Japanese testing and direct Shorts URL testing on iOS.
 - Y04 clear site data: deferred to M4 with W06 (approved 2026-12-02); no cookie-management dependency until then.
 - Website Google login: works in the Android System WebView (emulator, dev build; M1.4). Also works on the physical iPhone in Expo Go (owner-reported, preliminary; M1.6). Not verified in an iOS native build (no Apple Developer membership).
-- Custom ad filtering scope and policy compatibility remain unresolved (M3).
+- Ad filtering scope and policy compatibility: under investigation in M3.1.
 - iOS: no native/dev-client build path without paid Apple Developer membership (system engineer: do not purchase yet). iOS verification is limited to Expo Go, which is preliminary only and cannot validate native-build behavior. `react-native-webview` is included in Expo Go, so M1 website smoke tests can be attempted there and must be labeled preliminary.
 - App identifier `com.placeholder.goodtube` (iOS/Android) is a placeholder; owner must choose the final ID before any signing.
 - No LICENSE (system engineer: do not add yet).
 - Proposed defaults in requirements/ADRs await product owner changes if needed.
+
+## System engineer M2 approval and M3 authorization (2026-12-02)
+M2 formally approved with documented limitations. The product owner personally verified the iPhone behavior. Approved decisions (recorded as ADR-014 to ADR-018 in `05-decisions-and-risks.md`):
+- Document-start injection is accepted, with its immediate origin-checked exit on non-YouTube documents. On authentication pages the script makes no DOM change, registers no event and collects no data.
+- A regular watch URL that carries a Shorts video ID is a documented MVP limitation.
+- The Android popup WebView leak is deferred to M6, unless it causes security or stability problems earlier.
+- Signed-in Japanese testing and direct Shorts URL testing on iOS are deferred to M6.
+- Preliminary iOS runtime evidence from Expo Go is accepted.
+- Shorts filtering stays permanently enabled.
+
+M3 authorized in five steps:
+- **M3.1 Investigation.** Record the ad types actually present on the current mobile website, distinguishing sponsored feed cards, sponsored search results, companion ads, promotional banners and overlays, in-stream ads and creator-integrated sponsorships. Research current YouTube terms, playback restrictions and app-store policies. Document feasibility and risks before implementation.
+- **M3.2 Architecture.** Extend `src/features/filtering/`:
+  - ad rules separate from Shorts rules and versioned independently
+  - reuse the script generation and DOM monitoring where appropriate, without duplicate MutationObservers
+  - independent filter health and diagnostics
+  - ad filtering optional, and its failures never disable Shorts protection
+  - a minimal configuration mechanism, not the M4 settings screen
+- **M3.3 Content filtering.** Prioritize sponsored cards, banners and promotional elements.
+  - Preserve ordinary video cards, playlists, comments, website controls and account functions.
+  - Never hide required playback controls, and never leave an invisible ad playing.
+  - Never circumvent authentication, DRM, payment restrictions or anti-ad-block enforcement.
+  - If YouTube restricts playback, preserve normal playback and give a clear recovery option.
+  - Promise no complete ad removal.
+- **M3.4 Tests.**
+  - Signed in and signed out; home, search, Subscriptions and watch pages; English and Japanese.
+  - Infinite scroll and SPA transitions; playback, seeking and full screen; login and session persistence.
+  - Ad filter on and off, with Shorts filtering active in both modes; failure recovery; CPU and DOM-processing overhead.
+  - Android runtime tests and owner-assisted iPhone tests. Synthetic fixtures only; no personal browsing or account data stored.
+- **M3.5 Acceptance.** Classify each ad type as supported, partially supported, unsupported or untested, from actual results. Run all checks and Expo Doctor, update the documentation and Git history, then stop and submit the report. No well-being work until authorized.
+
+M3 requirement update (same day): ad filtering is implemented in M3 with a working ON/OFF toggle in a minimal settings interface.
+- The preference is stored locally and applied immediately where technically possible.
+- Turning it off restores normal website behavior.
+- Shorts blocking stays on in both modes, and ad filtering can fail without affecting Shorts protection.
+- Switching modes must not remove or reset the sign-in session.
+- The temporary settings interface moves into the full settings screen in M4.
 
 ## System engineer M1 approval and M2 authorization (2026-12-02)
 M1 formally approved on the submitted report. Approved decisions:
@@ -107,7 +144,7 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 
 ## Milestone reports
 
-### 2026-12-02 — M2 Shorts-free browser (complete — submitted for system engineer review)
+### 2026-12-02 — M2 Shorts-free browser (complete — approved by system engineer 2026-12-02)
 
 #### M2 completion report
 
