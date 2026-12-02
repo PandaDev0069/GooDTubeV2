@@ -57,6 +57,17 @@ describe('WatchScreen browser', () => {
     expect(webView().props.injectedJavaScript).toBeUndefined();
   });
 
+  it('uses browser-like media settings without picture-in-picture', async () => {
+    await renderWatch();
+    expect(webView().props).toMatchObject({
+      allowsInlineMediaPlayback: true,
+      allowsFullscreenVideo: true,
+      mediaPlaybackRequiresUserAction: true,
+      allowsPictureInPictureMediaPlayback: false,
+      allowsAirPlayForMediaPlayback: false,
+    });
+  });
+
   it('applies the navigation policy synchronously', async () => {
     await renderWatch();
     const decide = webView().props.onShouldStartLoadWithRequest as (r: unknown) => boolean;

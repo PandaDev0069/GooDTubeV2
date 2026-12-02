@@ -80,8 +80,24 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 
 ### 2026-12-02 — M1 Browser/login (in progress)
 
+#### M1.2 Video playback — Android PASS (emulator); iOS NOT RUN (planned in M1.6)
+Commit: see `git log` (`feat(browser): enable website full screen and inline media`).
+
+Change: `YouTubeWebView` media settings: `allowsFullscreenVideo` (Android; the library default is off), `allowsInlineMediaPlayback` (iOS, like Safari on iPhone), `mediaPlaybackRequiresUserAction` (no autoplay before a user gesture), `allowsPictureInPictureMediaPlayback={false}` (library default is on for iOS; PiP would continue playback outside the app), `allowsAirPlayForMediaPlayback={false}`. Unit test asserts these props.
+
+Android evidence (emulator `Pixel_10_Pro_XL`, API 37, WebView 145.0.7632.218, signed out, Wi-Fi). Test video: public "Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film", found through website search. Input via `adb shell input` taps and swipes; observation via screenshots and `dumpsys audio` (no audio output device on the host was checked by ear):
+- Y01 search PASS: website search field, query submitted, results listed.
+- Y02 playback and audio PASS: watch page plays; `dumpsys audio` shows a `USAGE_MEDIA` AAudio player in state `started` owned by the app process (`com.placeholder.goodtube`).
+- Y02 pause/resume PASS: website play/pause control → paused at 0:22–0:24 with play icon; play → 0:24 advanced to 0:30. (The AAudio stream stays `started` while paused, so time display is the evidence, not audio state.)
+- Y02 seek PASS: website double-tap seek on the right half → 0:11 to 0:25 within about 4 s. A single tap on the progress bar only shows a preview on the mobile site; an `adb` swipe on the bar scrolled the page instead of dragging the scrubber (automation limitation; finger drag left to owner testing).
+- Y02 full screen PASS: website full-screen button → video fills the display (Android shows its "Viewing full screen" hint); rotation to landscape inside full screen fills the landscape display; website exit button → back to the portrait watch page with status bar, video still playing.
+- Orientation PASS: watch page rotated to landscape (website wide layout, left safe-area inset for the camera cutout) and back; same page, no reload or WebView remount.
+- Ads observed (baseline only, M3 scope): two in-stream ads before a video (one with a website Skip button) and a "Sponsored" companion with "Visit site". No filtering was attempted.
+- Background (B04 preview, not an M1.2 requirement): video playing at 1:58 → Home → 10 s → app resumed: paused at 2:01; during background no audio player was registered for the app process. The pause comes from the website (it pauses when the page is hidden for a signed-out user); `RNCWebView.onHostPause()` does nothing. **Risk:** a signed-in account with background play (for example YouTube Premium on the mobile website) may keep playing. Decision for review: add a native-side background guard (M5/B04 scope) rather than rely on website behavior.
+- During this run the website navigated once to a Shorts player (an automation tap after a swipe landed on a Shorts item); Shorts are not filtered before M2.
+
 #### M1.1 Browser foundation — Android PASS (emulator); iOS NOT RUN (planned in M1.6)
-Commit: see `git log` (`feat(browser): load official mobile website with load and error states`).
+Commit: `25713b2` `feat(browser): load official mobile website with load and error states`.
 
 Implementation (`src/features/browser/`, UI separated from logic):
 - `navigation/urlPolicy.ts` (pure): top-level navigation policy. Exact hosts `m.youtube.com`, `www.youtube.com`, `youtube.com` load in-app; other HTTPS hosts are classified `external` (only denied in M1.1; a confirmation flow follows in M1.3); non-HTTPS schemes (`http`, `intent`, `javascript`, `file`, `data`, `about`, app schemes), credentials, explicit ports and non-canonical hosts are denied. Sub-frames may load HTTPS (any host) and `about:blank`/`about:srcdoc` only. Sign-in hosts are added in M1.4 from observed flows.

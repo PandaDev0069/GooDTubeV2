@@ -29,6 +29,14 @@ export function YouTubeWebView({ webViewRef, handlers, backgroundColor }: Props)
       originWhitelist={ALL_ORIGINS}
       style={[styles.webView, { backgroundColor }]}
       webviewDebuggingEnabled={__DEV__}
+      // Media, matching the system browsers: inline playback on iPhone, website full screen on
+      // Android, no autoplay before a user gesture. Picture-in-picture is off because it would
+      // continue playback outside the app (background playback is out of MVP scope).
+      allowsInlineMediaPlayback
+      allowsFullscreenVideo
+      mediaPlaybackRequiresUserAction
+      allowsPictureInPictureMediaPlayback={false}
+      allowsAirPlayForMediaPlayback={false}
       {...handlers}
     />
   );
