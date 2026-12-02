@@ -78,6 +78,41 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 
 ## Milestone reports
 
+### 2026-12-02 — M1 Browser/login (in progress)
+
+#### M1.1 Browser foundation — Android PASS (emulator); iOS NOT RUN (planned in M1.6)
+Commit: see `git log` (`feat(browser): load official mobile website with load and error states`).
+
+Implementation (`src/features/browser/`, UI separated from logic):
+- `navigation/urlPolicy.ts` (pure): top-level navigation policy. Exact hosts `m.youtube.com`, `www.youtube.com`, `youtube.com` load in-app; other HTTPS hosts are classified `external` (only denied in M1.1; a confirmation flow follows in M1.3); non-HTTPS schemes (`http`, `intent`, `javascript`, `file`, `data`, `about`, app schemes), credentials, explicit ports and non-canonical hosts are denied. Sub-frames may load HTTPS (any host) and `about:blank`/`about:srcdoc` only. Sign-in hosts are added in M1.4 from observed flows.
+- `state/browserState.ts` (pure reducer): first-load overlay, progress, `canGoBack`, error, retry strategy (reload in place after a successful load; recreate the WebView before the first load or after a renderer crash), generation for remounts. Holds no URL or title.
+- `state/loadErrors.ts` (pure): Android `WebViewClient.ERROR_*` and iOS `NSURLErrorDomain`/`WebKitErrorDomain` codes → network / timeout / secure-connection / unknown; ignores iOS -999 (cancelled) and WebKit 102/204 (interrupted by policy / media). Main-frame HTTP 5xx shows the native error view; the website renders its own 4xx pages.
+- `hooks/useBrowserController.ts`: connects events to state; drops URLs, titles and descriptions. `components/`: `YouTubeWebView` (unmodified site: no user agent override, no injected scripts, `webviewDebuggingEnabled` only in dev), `BrowserScreen` (safe area, overlays), `BrowserErrorView` (Try again / Go to home page, no URL shown, no certificate bypass), `LoadIndicators` (2 pt progress bar with accessibility role, first-load spinner).
+- `src/app/index.tsx` is now a thin composition of `BrowserScreen`. Theme gained `accent`/`onAccent`.
+- Dependency: `react-native-webview@14.0.1` via `npx expo install` (matches `expo/bundledNativeModules.json`).
+
+Commands and results:
+| Command | Exit | Result |
+|---|---|---|
+| `npx expo install react-native-webview` | 0 | 14.0.1 |
+| `npm run check` | 0 | lint, typecheck, format clean; 5 suites, 129 tests passed (browser `navigation` and `state`: 100% statements/branches) |
+| `npm run doctor` | 0 | 20/20 checks passed |
+| `npx expo run:android --device emulator-5554 --no-bundler` | 0 | BUILD SUCCESSFUL in 1m 38s, installed |
+
+Android evidence (emulator `Pixel_10_Pro_XL`, API 37, Android System WebView 145.0.7632.218, debug dev build, Wi-Fi via emulator, signed out, device locale default):
+- B01 (part) PASS: cold launch shows the first-load spinner, then the official mobile home page (`m.youtube.com`) renders inside the safe area.
+- B02 (part) PASS: airplane mode on, cold launch → "Can't connect" view (Try again / Go to home page, no URL). Try again while offline → error view again. Airplane mode off, Try again → home page loads.
+- Q01 (part) PASS: `adb logcat` `ReactNativeJS` contains no URL, cookie or token (0 matches; only `Running "main"` lines). Metro log: no errors from the new build (earlier `RNCWebViewModule could not be found` errors came from the previous build without the native module while code was edited).
+- NOT RUN yet: failure after a successful load (needs the reload control from M1.3), HTTP 5xx (not reproducible on demand), renderer crash (unit-tested only), dark theme, landscape.
+
+Limitations and findings for review:
+- **URL parsing deviation.** React Native 0.88's `URL` is regex based (`Libraries/Blob/URL.js`) and reports host `m.youtube.com` for `https://evil.example#@m.youtube.com` (WHATWG: `evil.example`). The policy therefore uses a strict parser that accepts only the canonical HTTPS serialization the WebView produces (lowercase ASCII/punycode host, no credentials, port, backslash, whitespace or control characters) and denies everything else. Unit tests compare every accepted host with Node's WHATWG `URL`. This replaces "standards-based URL parser" in 02-architecture.md with a fail-closed subset; decision for the system engineer: accept, or add a WHATWG polyfill dependency.
+- **Android policy timeout (fails open).** react-native-webview 14.0.1 `RNCWebViewClient.shouldOverrideUrlLoading` waits at most 250 ms for the JS decision and then allows the load. If the JS thread is busy, a denied top-level navigation can load. The handler is synchronous and cheap. Relevant for the M2 Shorts route guard, which must not rely on this callback alone (DOM/SPA layers, URL re-check on navigation state change).
+- **Library defaults overridden.** With the default `originWhitelist`, URLs outside the list are opened via `Linking.openURL` without confirmation and logged with `console.warn` (full URL). The app sets `originWhitelist={['*']}` so every navigation reaches the app policy.
+- **Android SPA events.** `doUpdateVisitedHistory` (pushState navigation) emits load-start without load-end, so loading UI is driven by progress events, not start/end.
+- **Typing bug.** `react-native-webview` 14.0.1 declares `class WebView<P = undefined>` with props `WebViewProps & P` (`never` by default); the code uses `WebView<object>` instead of casts.
+
+
 ### 2026-12-02 — M0 Setup (complete — approved by system engineer 2026-12-02)
 Commit: `2d46c04` `chore: initialize cross-platform Expo project`.
 

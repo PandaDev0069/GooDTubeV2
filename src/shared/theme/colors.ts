@@ -5,6 +5,10 @@ export interface Palette {
   readonly surface: string;
   readonly text: string;
   readonly textSecondary: string;
+  /** Interactive elements and the page-load progress bar. */
+  readonly accent: string;
+  /** Text on an accent background. */
+  readonly onAccent: string;
 }
 
 export const palettes: Readonly<Record<ColorSchemeName, Palette>> = {
@@ -13,12 +17,16 @@ export const palettes: Readonly<Record<ColorSchemeName, Palette>> = {
     surface: '#F0F0F3',
     text: '#000000',
     textSecondary: '#60646C',
+    accent: '#0B6BCB',
+    onAccent: '#ffffff',
   },
   dark: {
     background: '#000000',
     surface: '#212225',
     text: '#ffffff',
     textSecondary: '#B0B4BA',
+    accent: '#5EB1FF',
+    onAccent: '#000000',
   },
 };
 
