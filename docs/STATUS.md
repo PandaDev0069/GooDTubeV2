@@ -6,7 +6,7 @@ Current state (2026-12-02): M0 and M1 complete and approved by the system engine
 |---|---|---|---|---|
 | M0 Setup | COMPLETE — APPROVED (system engineer, 2026-12-02); iOS preliminary only (Expo Go) | `2d46c04` | PASS (emulator `Pixel_10_Pro_XL`, API 37; dev build) | PRELIMINARY PASS (Expo Go, not authoritative) |
 | M1 Browser/login | COMPLETE — APPROVED (system engineer, 2026-12-02); Y04 clear site data deferred to M4 | `25713b2`, `c1c45fd`, `e5fe750`, `1cad562`, `a0d3b96` | PASS (emulator, dev build) | PRELIMINARY PASS (physical iPhone, Expo Go) |
-| M2 Shorts | IN PROGRESS (authorized 2026-12-02; M2.1–M2.5 implemented; M2.6 runtime testing in progress) | `63057bd`, `22776d8`, `6a886dd`, `b5cc5bc` | PARTIAL (signed out EN/JA and signed in EN pass on emulator; sign-in transition pending) | NOT RUN |
+| M2 Shorts | IN PROGRESS (authorized 2026-12-02; M2.1–M2.5 implemented; M2.6 runtime testing in progress) | `63057bd`, `22776d8`, `6a886dd`, `b5cc5bc` | PASS so far (signed out EN/JA, signed in EN, sign-in/out transitions on emulator) | PENDING (owner reported pass; run on current code not yet confirmed) |
 | M3 Content filter | NOT STARTED | — | NOT RUN | NOT RUN |
 | M4 Policies/storage | NOT STARTED | — | NOT RUN | NOT RUN |
 | M5 Enforcement | NOT STARTED | — | NOT RUN | NOT RUN |
@@ -178,9 +178,13 @@ Other checks:
 - Sign-out transition: signing out through the website's account switcher returned to home signed out. The filter stayed active and healthy (no degraded cover), and nothing was visible after scrolling.
 - Japanese while signed in: NOT TESTED. Signed in, the website language follows the Google account setting, not the app locale. The page stayed English with the app locale set to `ja-JP`, and the owner's account settings were not changed. Japanese was verified signed out.
 
-Not yet run:
-- Android sign-in transition with the filter (owner signs in again; filter health afterwards).
-- iPhone (Expo Go), signed out and signed in.
+- Sign-in transition: the owner signed in again through the website. Afterwards the page was signed in on home and the filter `2026.12.02-2` was healthy and not blocking. No degraded cover was logged, and nothing was visible after scrolling.
+
+iPhone (Expo Go): VERIFICATION PENDING.
+- The owner reported that all iPhone checks passed. The development server log does not show which code ran.
+- The only full iOS bundle was served at the start of the `--dev-client` server, followed by "`RNCWebViewModule` could not be found" errors. Later iOS entries are hot updates only, and none came after rule version `2026.12.02-2`.
+- A dedicated Expo Go server (`npx expo start --go --port 8082`) was started, so the iPhone's filter health reports can be attributed to iOS.
+- Not recorded as a pass until a run on the current code is confirmed.
 
 Limitations found so far:
 - Android `onCreateWindow` keeps a temporary WebView alive after a vetoed popup (library behaviour since M1.3).
