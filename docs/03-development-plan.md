@@ -28,8 +28,19 @@ Implement URL policy, SPA handling, cosmetic rule engine, fixture tests and filt
 ## M3 — content/ad filter feasibility
 Review current service terms and store policy, inspect supported platform capabilities and owner-approved rules, test only allowed filtering behavior. Keep rules separate and revertible. Compare playback against baseline; document ads observed and limitations, not guaranteed elimination. Stop if protection or policy conflict occurs. Gate Y07 or obtain explicit scope revision. Commit `feat: add approved content filtering` or `docs: record content filtering feasibility`.
 
+Outcome (approved 2026-12-02): `docs: record content filtering feasibility`. No ad filter and no toggle (ADR-020, ADR-021).
+
 ## M4 — persistence and well-being domain
 Implement SQLite migrations, settings repository, usage repository, schedule/limit pure functions with injected clocks and comprehensive tests. Add settings and dashboard UI backed by real data. No enforcement claims yet. Gate storage roundtrip, migration, boundary tests, all type/lint/unit checks. Commit `feat: add local wellbeing data and policies`.
+
+Authorized scope (system engineer, 2026-12-02), in checkpoints:
+- M4.1 database and persistence: SDK-compatible expo-sqlite and Zustand; versioned migrations, repository interfaces, transactional writes, validated settings, usage session persistence, daily aggregation, safe initialization, error handling and recovery. No Google credentials, tokens, video IDs, search terms or browsing history.
+- M4.2 pure policy domain: daily limit (on/off, duration), multiple recurring blocked periods with weekday selection, overnight periods (recurrence by the start day), overlaps evaluated as a union, exact start/end boundaries, reset at local midnight, time-zone and DST changes, remaining usage, current access decision and next permitted time. Background time and time in the native Usage/Settings screens never count.
+- M4.3 navigation: Watch, Usage and Settings sections; browser and sign-in session preserved; no unnecessary WebView remount; navigation must not interfere with full screen; WebView lifecycle defined for M5.
+- M4.4 settings: daily limit, schedule list and editor (add, edit, delete, enable, weekdays, start and end, validation and overlap information), clear usage data and clear browser site data with separate confirmations. No Shorts-filter or ad-filter toggle. Site-data clearing only through supported platform APIs; an incomplete reset is never reported as successful, and Expo Go limits are documented.
+- M4.5 dashboard from persisted data: today, limit, remaining, progress, seven days, upcoming blocked periods, current policy status; honest empty state until M5 tracks usage.
+- M4.6 tests (listed in the authorization) and Android plus iPhone (Expo Go) checks, with M1/M2 regression.
+- M4.7 checks, checkpoint commits, documentation and a report with schema, modules, screenshots of native screens, results, limitations and decisions. No M5 tracking or enforcement before approval.
 
 ## M5 — enforcement integration
 Implement lifecycle tracker, serialized flush, midnight splits, gate controller, blocked screen and browser unmount. Wire dashboard and settings changes. Test background/resume, foreground active playback at limit, overnight, settings edits, force-kill, DB failure. Gate W01–W06. Commit `feat: enforce local viewing limits and schedules`.

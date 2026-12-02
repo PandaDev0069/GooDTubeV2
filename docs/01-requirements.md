@@ -12,7 +12,7 @@ Give the user normal YouTube viewing with fewer distractions and user-configured
 | Y04 | P0 | Website login | User can sign in through the official website when permitted, complete MFA and see subscriptions; session survives app restart; sign out and clear site data work. If Google refuses WebView login, mark blocked rather than bypass or silently replace with OAuth. |
 | Y05 | P0 | Shorts routes blocked | Direct URL, homepage, search, subscriptions, channel tab, in-page SPA navigation, shared link and back navigation cannot intentionally enter a known Shorts route. |
 | Y06 | P0 | Shorts UI hidden | No visible Shorts shelf, known Shorts card, navigation tab or Shorts recommendation on the tested surfaces in EN and JA. Ordinary videos remain playable. Unknown or changed markup is a documented limitation; never promise perfect identification. |
-| Y07 | P0 feasibility | Custom ad/content filtering | Evaluate permitted platform capabilities and content rules, measure visible ad reduction and playback regressions using a documented baseline. Full in-stream removal is not an acceptance claim. If compliance or feasibility fails, owner must approve scope revision before release. |
+| Y07 | P0 feasibility | Custom ad/content filtering | Evaluate permitted platform capabilities and content rules, measure visible ad reduction and playback regressions using a documented baseline. Full in-stream removal is not an acceptance claim. If compliance or feasibility fails, owner must approve scope revision before release. **Status (approved 2026-12-02): not implemented, by owner decision after the policy investigation (ADR-020). No ad filter and no ad-filter toggle.** |
 | W01 | P1 | Daily limit | User may enable/disable and choose 1–1440 minutes; remaining time shown, browser inaccessible at exhaustion, reset on next local day. Default disabled. |
 | W02 | P1 | Multiple blocked windows | Create/edit/delete/enable windows, select weekdays; support overnight windows, overlap and adjacent ranges. Block exactly at start, allow at end unless another restriction applies. |
 | W03 | P1 | Usage tracking | Count foreground access to browser screen, not video watch time; pause on background/settings/dashboard/blocked screen; aggregate daily totals locally; never count twice. |
@@ -23,12 +23,12 @@ Give the user normal YouTube viewing with fewer distractions and user-configured
 | Q02 | P0 | Native UX | Responsive phone layouts, accessible text/buttons, loading and offline states, light/dark theme, full-screen transitions and platform safe areas. |
 | Q03 | P0 | Maintainability | Documented rule versions, test fixtures, strict TypeScript, lint/tests, reproducible builds and milestone commits. |
 
-P0 = browser-first; P1 = required second-stage well-being. Y07 remains a product requirement subject to feasibility and compliance; passing a cosmetic experiment alone does not imply all ads removed.
+P0 = browser-first; P1 = required second-stage well-being. Y07 was evaluated in M3 and closed as "not implemented: policy conflict, owner decision" (ADR-020, approved by the system engineer 2026-12-02); the investigation is kept in `docs/research/m3-ads-investigation.md` for any later request.
 
 ## Screens
 - Watch: persistent WebView while allowed, compact native home/back/reload and settings access. Website handles search, subscriptions, channel views and playback. Keep branding distinct from official YouTube.
 - Dashboard: usage today, daily limit, remaining time, seven-day chart, upcoming restrictions. Native UI, no website dependency.
-- Settings: daily limit, schedule list/editor, content filtering status, theme/system default, site data reset, app data reset, privacy and version information.
+- Settings: daily limit, schedule list/editor, Shorts filtering status (always on, no toggle; no ad-filter toggle, ADR-020), theme/system default, site data reset, app data reset, privacy and version information.
 - Blocked: reason (schedule, daily limit or storage unavailable), remaining time or next eligible time, access to settings/dashboard; no active website playback.
 - Error: offline/load failure, unsupported sign-in, filter degraded; retry or return home. External browser fallback is clearly outside app controls.
 
@@ -36,4 +36,4 @@ P0 = browser-first; P1 = required second-stage well-being. Y07 remains a product
 Background playback, PiP as a bypass, video download, alternate video backends, API-driven native feed, scraping at scale, subscription sync, parental PIN, tamper resistance, device-wide controls, cross-device sync, monetization, app store publication guarantee. Native website features such as comments or account pages are not independently rebuilt. No daily limit or blocked hours applied to Safari/Chrome or the official YouTube app.
 
 ## Default choices requiring owner review
-Use system locale/time zone, automatic light/dark theme, seven-day dashboard, weekday-selectable recurring blocks, editable limits without a PIN, local-only data. Default all well-being limits off; Shorts filtering on; ad/content filtering enabled only for approved and verified rules. No user account for GooDTube itself. Use official `https://www.youtube.com/` or `https://m.youtube.com/` based on device behavior; regional alternatives require an explicitly verified allowlist entry, not arbitrary domains.
+Use system locale/time zone, automatic light/dark theme, seven-day dashboard, weekday-selectable recurring blocks, editable limits without a PIN, local-only data. Default all well-being limits off; Shorts filtering always on; no ad/content filtering (ADR-020). No user account for GooDTube itself. Use official `https://www.youtube.com/` or `https://m.youtube.com/` based on device behavior; regional alternatives require an explicitly verified allowlist entry, not arbitrary domains.

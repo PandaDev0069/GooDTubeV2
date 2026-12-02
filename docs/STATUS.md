@@ -1,19 +1,19 @@
 # Development status — living record
 
-Current state (2026-12-02): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) complete as a feasibility record and submitted for review: no ad filter was built, by owner decision (ADR-020). M4–M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
+Current state (2026-12-02): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) approved as a completed feasibility investigation: no ad filter and no toggle (ADR-020, ADR-021). M4 (well-being foundation) authorized and in progress. M5–M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
 
 | Milestone | State | Commit | Android | iOS |
 |---|---|---|---|---|
 | M0 Setup | COMPLETE — APPROVED (system engineer, 2026-12-02); iOS preliminary only (Expo Go) | `2d46c04` | PASS (emulator `Pixel_10_Pro_XL`, API 37; dev build) | PRELIMINARY PASS (Expo Go, not authoritative) |
 | M1 Browser/login | COMPLETE — APPROVED (system engineer, 2026-12-02); Y04 clear site data deferred to M4 | `25713b2`, `c1c45fd`, `e5fe750`, `1cad562`, `a0d3b96` | PASS (emulator, dev build) | PRELIMINARY PASS (physical iPhone, Expo Go) |
 | M2 Shorts | COMPLETE — APPROVED (system engineer, 2026-12-02); signed-in JA, direct iOS Shorts URLs and the Android popup leak deferred to M6 | `63057bd`, `22776d8`, `6a886dd`, `b5cc5bc` (+ docs) | PASS (emulator, dev build; signed-in JA untested) | PRELIMINARY PASS (physical iPhone, Expo Go) |
-| M3 Content filter | COMPLETE (feasibility only) — SUBMITTED FOR REVIEW (2026-12-02); no ad filter per owner decision ADR-020 | `deef191` (+ this report) | Survey done (emulator, dev build; signed in and out, EN and JA) | Owner-reported: no ads seen (Expo Go, preliminary) |
-| M4 Policies/storage | NOT STARTED | — | NOT RUN | NOT RUN |
+| M3 Content filter | COMPLETE (feasibility only) — APPROVED (system engineer, 2026-12-02); Y07 not implemented by owner decision (ADR-020) | `deef191`, `73abe06` | Survey done (emulator, dev build; signed in and out, EN and JA) | Owner-reported: no ads seen (Expo Go, preliminary) |
+| M4 Policies/storage | IN PROGRESS (authorized 2026-12-02) | — | NOT RUN | NOT RUN |
 | M5 Enforcement | NOT STARTED | — | NOT RUN | NOT RUN |
 | M6 Acceptance | NOT STARTED | — | NOT RUN | NOT RUN |
 
 ## Next step (2026-12-02)
-M3 submitted for system engineer review (see the M3 completion report, which lists the decisions). No well-being (M4) work until authorized. The Android emulator is signed out after the M3 survey; the owner chose to sign in again later.
+M3 approved; M4 authorized (see "System engineer M3 approval and M4 authorization"). M4 work proceeds in checkpoints M4.1–M4.7. No M5 usage tracking or access enforcement until approved. The Android emulator is signed out after the M3 survey; the owner chose to sign in again later.
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
@@ -48,11 +48,31 @@ Recorded 2026-12-02 by implementation engineer. No credentials or account identi
 - Deferred to M6 (approved 2026-12-02): the Android popup WebView leak (earlier only if it causes security or stability problems), signed-in Japanese testing and direct Shorts URL testing on iOS.
 - Y04 clear site data: deferred to M4 with W06 (approved 2026-12-02); no cookie-management dependency until then.
 - Website Google login: works in the Android System WebView (emulator, dev build; M1.4). Also works on the physical iPhone in Expo Go (owner-reported, preliminary; M1.6). Not verified in an iOS native build (no Apple Developer membership).
-- Ad filtering: not built (owner decision ADR-020, pending system engineer review). YouTube's help text says blocking its ads violates its Terms.
+- Ad filtering: not built (owner decision ADR-020, accepted by the system engineer 2026-12-02). YouTube's help text says blocking its ads violates its Terms.
 - iOS: no native/dev-client build path without paid Apple Developer membership (system engineer: do not purchase yet). iOS verification is limited to Expo Go, which is preliminary only and cannot validate native-build behavior. `react-native-webview` is included in Expo Go, so M1 website smoke tests can be attempted there and must be labeled preliminary.
 - App identifier `com.placeholder.goodtube` (iOS/Android) is a placeholder; owner must choose the final ID before any signing.
 - No LICENSE (system engineer: do not add yet).
 - Proposed defaults in requirements/ADRs await product owner changes if needed.
+
+## System engineer M3 approval and M4 authorization (2026-12-02)
+M3 formally approved as a completed feasibility investigation. Approved decisions (ADR-020 accepted, ADR-021 recorded):
+- ADR-020 accepted; it supersedes the earlier ad-filtering requirement. No ad filtering and no ad-filter toggle.
+- Y07 is recorded as not implemented, by owner decision following the policy investigation.
+- `approved_content_filter_enabled` is removed from the planned database schema.
+- The investigation document is kept for future development.
+- Shorts filtering remains permanently enabled.
+
+M4 authorized: the complete digital well-being foundation (persistent storage, policy evaluation, usage statistics infrastructure and native settings screens). Automatic usage enforcement belongs to M5. Checkpoints:
+- **M4.1 Database and persistence.** SDK-compatible expo-sqlite and Zustand. Versioned migrations, repository interfaces, transactional writes, validated settings, usage session persistence, daily aggregation, safe initialization, error handling and recovery. Never store Google credentials, tokens, video IDs, search terms or browsing history.
+- **M4.2 Policy domain** (pure TypeScript): daily limits (enabled or disabled, configurable), multiple recurring blocked periods, weekday selection, overnight and overlapping periods, exact start and end boundaries, reset at local midnight, time-zone and DST changes, remaining usage, whether access is permitted now, next permitted time.
+  - Overnight recurrence is determined by the day on which the period begins.
+  - Overlapping periods are evaluated as a union.
+  - Background time and time in the native settings and usage screens never count toward the daily limit.
+- **M4.3 Navigation.** Watch, Usage and Settings sections. Preserve the browser implementation and the sign-in session; no unnecessary WebView remounting between native screens; define the WebView lifecycle for M5; never interfere with full-screen playback.
+- **M4.4 Settings.** Daily limit on/off and duration; blocked schedule list with add, edit, delete, per-schedule enable, weekdays, start and end; validation and overlap information; clear usage data (confirmation); clear browser site data (separate confirmation). No Shorts-filter or ad-filter toggle. Investigate safe native cookie and website-data clearing (Y04) with supported platform APIs only. If complete clearing needs a custom native build, document the Expo Go limitation and implement only verified capabilities; never present an incomplete reset as successful.
+- **M4.5 Usage dashboard** from persisted data: today's usage, configured limit, remaining time, progress, seven-day history, upcoming blocked periods, current policy status. Honest empty state until M5 tracks usage; synthetic data only in tests.
+- **M4.6 Testing.** Database creation and migrations, settings persistence, repositories, schedule CRUD, overlapping and overnight schedules, weekday recurrence, midnight, time-zone and DST changes, daily limit calculations, invalid input, data clearing, database failures, navigation and browser session preservation. Android and the physical iPhone (Expo Go) where supported; M1 and M2 regression.
+- **M4.7 Completion.** Lint, typecheck, formatting, tests and Expo Doctor; commit each verified checkpoint; update STATUS, architecture, requirements and ADRs; report with database schema, module structure, screenshots of native screens without private information, test results, limitations and decisions. No M5 work until approved.
 
 ## System engineer M2 approval and M3 authorization (2026-12-02)
 M2 formally approved with documented limitations. The product owner personally verified the iPhone behavior. Approved decisions (recorded as ADR-014 to ADR-018 in `05-decisions-and-risks.md`):
@@ -144,7 +164,7 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 
 ## Milestone reports
 
-### 2026-12-02 — M3 Content/ad filtering (complete as a feasibility record — submitted for system engineer review)
+### 2026-12-02 — M3 Content/ad filtering (complete as a feasibility record — approved by system engineer 2026-12-02)
 
 #### M3 completion report
 

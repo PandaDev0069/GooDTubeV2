@@ -91,7 +91,7 @@ Use a single persistent WebView instance on the Watch route while access is gran
 Shorts filtering is always on; there is no user-facing toggle (system engineer, 2026-12-02). Layer 1: native policy rejects confirmed `/shorts` and `/shorts/<id>` navigation on approved hosts, including safe decoded canonical path variants. Do not rely on arbitrary substring matching. Layer 2: idempotent cosmetic rules on known Shorts shelves/cards/tabs and links, not ordinary video duration or localized text alone. Layer 3: monitor dynamic DOM changes and SPA navigation with bounded, debounced MutationObserver; restore last allowed page or stop navigation on known Shorts routes; avoid full DOM scans on every mutation. Install only on verified YouTube content pages, never auth. Use fixture tests for desktop/mobile markup variants, localization, late inserts, duplicate injection, mixed shelves, and route transitions. Rule engine is versioned and independently replaceable. Never access media manifests or intercept auth. Filter statuses: initializing / active (rules installed, not guarantee of completeness) / degraded / unsupported. If filter installation fails or confirmed Shorts access cannot be prevented, block affected browsing and display recovery. Unknown classification cannot prove that every Short is removed; log only sanitized diagnostic counts. No remote script updates.
 
 ## Ad/content filtering boundary
-Status (2026-12-02, ADR-020): not implemented. The M3.1 survey found no display ads on the tested surfaces. YouTube's help text says blocking its ads violates its Terms, and the owner decided to show the website unchanged apart from Shorts filtering. Design notes for a later request are in `docs/research/m3-ads-investigation.md`. The text below remains the boundary for any future work.
+Status (2026-12-02, ADR-020, approved by the system engineer): not implemented, and no ad-filter setting exists; the planned `approved_content_filter_enabled` column was removed from the schema. The M3.1 survey found no display ads on the tested surfaces. YouTube's help text says blocking its ads violates its Terms, and the owner decided to show the website unchanged apart from Shorts filtering. Design notes for a later request are in `docs/research/m3-ads-investigation.md`. The text below remains the boundary for any future work.
 
 Separate from Shorts rules. Start with a capability spike, recording what platform-supported content filtering and user-controlled cosmetic rules can do without breaking the website. Keep rules local, typed, versioned and reversible independently of Shorts. No DRM manipulation, anti-adblock evasion, spoofing, media manifest rewrites, private APIs or automatic ad-skipping mechanisms that circumvent service controls. In-stream ad removal is not guaranteed and may not be permissible. Do not develop or ship beyond the approved policy scope. If the requested ad experience cannot be achieved, mark Y07 blocked and propose an owner decision; Premium playback via ordinary website may be an alternative if supported. Preserve playback and do not alter billing.
 
@@ -102,8 +102,7 @@ CREATE TABLE app_settings (
   id INTEGER PRIMARY KEY CHECK(id = 1),
   daily_limit_enabled INTEGER NOT NULL DEFAULT 0 CHECK(daily_limit_enabled IN (0,1)),
   daily_limit_minutes INTEGER NOT NULL DEFAULT 60 CHECK(daily_limit_minutes BETWEEN 1 AND 1440),
-  theme TEXT NOT NULL DEFAULT 'system' CHECK(theme IN ('system','light','dark')),
-  approved_content_filter_enabled INTEGER NOT NULL DEFAULT 0 CHECK(approved_content_filter_enabled IN (0,1))
+  theme TEXT NOT NULL DEFAULT 'system' CHECK(theme IN ('system','light','dark'))
 );
 CREATE TABLE blocked_windows (
   id TEXT PRIMARY KEY,

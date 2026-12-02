@@ -26,11 +26,14 @@
 
 ## Decisions from the M3 authorization (system engineer and owner, 2026-12-02)
 - ADR-019: ad filtering is optional and user-controlled, with an ON/OFF toggle in a minimal settings interface (moved into the full settings screen in M4). The preference is stored locally and applied immediately where possible; turning it off restores normal website behavior; switching never resets the sign-in session. Ad rules are separate from Shorts rules and versioned independently. An ad-filter failure must never disable Shorts protection.
-- ADR-020 (owner, 2026-12-02, after the M3.1 review; supersedes the implementation part of ADR-019, pending system engineer review): no ad filter and no ad-filter toggle are built.
+- ADR-020 (owner, 2026-12-02, after the M3.1 review; supersedes the implementation part of ADR-019; **accepted by the system engineer 2026-12-02**): no ad filter and no ad-filter toggle are built.
   - The M3.1 survey found no display ads on the tested surfaces, and one in-stream ad that did not play (`docs/research/m3-ads-investigation.md`).
   - YouTube's help text says blocking its ads violates its Terms.
   - The owner states that GooDTube is for development and single-user use with no publishing, and keeps the website as it is.
   - If ads appear later, ad filtering is a new owner request; the design notes in the M3.1 document apply.
+
+## Decisions from the M3 review (system engineer, 2026-12-02)
+- ADR-021: M3 is approved as a completed feasibility investigation. Y07 is recorded as "not implemented by owner decision following the policy investigation". The `approved_content_filter_enabled` column is removed from the planned database schema. The investigation document is kept for future development. Shorts filtering remains permanently enabled (ADR-018).
 
 ## Risks
 | Risk | Severity | Mitigation / fallback |
