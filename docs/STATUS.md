@@ -13,7 +13,7 @@ Current state (2026-12-03): M0 and M1 complete and approved by the system engine
 | M6 Acceptance | NOT STARTED | — | NOT RUN | NOT RUN |
 
 ## Next step (2026-12-03)
-M4 report below, for system engineer review. Owner-assisted iPhone check (Expo Go) still to do; steps are in the report. No M5 usage tracking or access enforcement until approved. The Android emulator is signed out (website data was cleared in the M4 test); the owner chose to sign in again later.
+M4 report below, for system engineer review. The owner will do the iPhone check (Expo Go) later (owner, 2026-12-03); steps are in the report, and iOS stays NOT RUN until then. No M5 usage tracking or access enforcement until approved. The Android emulator is signed out (website data was cleared in the M4 test); the owner chose to sign in again later.
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
