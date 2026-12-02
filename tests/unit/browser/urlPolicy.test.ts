@@ -1,4 +1,5 @@
 import {
+  AUTH_HOSTS,
   decideNavigation,
   HOME_URL,
   parseHttpsUrl,
@@ -64,13 +65,29 @@ describe('parseHttpsUrl', () => {
 
 describe('decideNavigation (top frame)', () => {
   it('allows the home URL', () => {
-    expect(decideNavigation(HOME_URL, true)).toEqual({ action: 'allow' });
+    expect(decideNavigation(HOME_URL, true)).toEqual({ action: 'allow', area: 'youtube' });
   });
 
-  it.each(YOUTUBE_HOSTS)('allows exact host %s', (host) => {
+  it.each(YOUTUBE_HOSTS)('allows exact host %s as content', (host) => {
     expect(decideNavigation(`https://${host}/results?search_query=x`, true)).toEqual({
       action: 'allow',
+      area: 'youtube',
     });
+  });
+
+  it.each(AUTH_HOSTS)('allows sign-in host %s as auth', (host) => {
+    expect(decideNavigation(`https://${host}/ServiceLogin?service=youtube`, true)).toEqual({
+      action: 'allow',
+      area: 'auth',
+    });
+  });
+
+  it.each([
+    ['https://accounts.google.com.evil.example/', 'accounts.google.com.evil.example'],
+    ['https://myaccount.google.com/', 'myaccount.google.com'],
+    ['https://google.com/', 'google.com'],
+  ])('keeps other Google hosts external: %s', (url, host) => {
+    expect(decideNavigation(url, true)).toEqual({ action: 'external', host });
   });
 
   it.each([
@@ -78,7 +95,6 @@ describe('decideNavigation (top frame)', () => {
     ['https://evil.example/?next=youtube.com', 'evil.example'],
     ['https://evil.example#@m.youtube.com', 'evil.example'],
     ['https://music.youtube.com/', 'music.youtube.com'],
-    ['https://accounts.google.com/', 'accounts.google.com'],
   ])('treats %s as external (%s)', (url, host) => {
     expect(decideNavigation(url, true)).toEqual({ action: 'external', host });
   });

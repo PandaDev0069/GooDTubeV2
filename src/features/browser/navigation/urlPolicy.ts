@@ -11,6 +11,16 @@
 /** Hosts whose pages load inside the app. Exact, lowercase matches only; no wildcards. */
 export const YOUTUBE_HOSTS: readonly string[] = ['m.youtube.com', 'www.youtube.com', 'youtube.com'];
 
+/**
+ * Hosts of the website's own Google sign-in flow (M1.4). They load in-app so the official website
+ * sign-in can be tested; the app never injects scripts or reads data on them. Additional hosts are
+ * added only after they are observed in the real flow.
+ */
+export const AUTH_HOSTS: readonly string[] = ['accounts.google.com', 'accounts.youtube.com'];
+
+/** Content pages vs. sign-in pages; later layers (filtering) must never touch 'auth'. */
+export type AllowedArea = 'youtube' | 'auth';
+
 export const HOME_URL = 'https://m.youtube.com/';
 
 export type ParseFailure = 'not-https' | 'malformed' | 'credentials' | 'port';
@@ -22,7 +32,8 @@ export type ParsedHttpsUrl =
 export type DenyReason = ParseFailure | 'scheme';
 
 export type NavigationDecision =
-  | { readonly action: 'allow' }
+  /** `area` is set for top-frame pages only; sub-frames are page resources without an area. */
+  | { readonly action: 'allow'; readonly area?: AllowedArea }
   /** HTTPS page on a host outside the allowlist: never loaded in-app; may be offered externally. */
   | { readonly action: 'external'; readonly host: string }
   | { readonly action: 'deny'; readonly reason: DenyReason };
@@ -86,7 +97,10 @@ export function decideNavigation(url: string, isTopFrame: boolean): NavigationDe
     return { action: 'deny', reason: parsed.reason };
   }
   if (YOUTUBE_HOSTS.includes(parsed.host)) {
-    return { action: 'allow' };
+    return { action: 'allow', area: 'youtube' };
+  }
+  if (AUTH_HOSTS.includes(parsed.host)) {
+    return { action: 'allow', area: 'auth' };
   }
   return { action: 'external', host: parsed.host };
 }
