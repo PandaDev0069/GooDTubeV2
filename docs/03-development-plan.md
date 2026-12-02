@@ -42,6 +42,8 @@ Authorized scope (system engineer, 2026-12-02), in checkpoints:
 - M4.6 tests (listed in the authorization) and Android plus iPhone (Expo Go) checks, with M1/M2 regression.
 - M4.7 checks, checkpoint commits, documentation and a report with schema, modules, screenshots of native screens, results, limitations and decisions. No M5 tracking or enforcement before approval.
 
+Outcome (2026-12-03): implemented and verified on Android in four commits (fd93284, f341f7d, 9c465cb, dc93cc4); the iPhone check is pending; the report in STATUS.md awaits review. Y04 is available on Android development builds only (ADR-024).
+
 ## M5 — enforcement integration
 Implement lifecycle tracker, serialized flush, midnight splits, gate controller, blocked screen and browser unmount. Wire dashboard and settings changes. Test background/resume, foreground active playback at limit, overnight, settings edits, force-kill, DB failure. Gate W01–W06. Commit `feat: enforce local viewing limits and schedules`.
 

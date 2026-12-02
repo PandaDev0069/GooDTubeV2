@@ -3,72 +3,45 @@
 ## Stack and boundaries
 Expo-managed React Native + TypeScript strict, Expo Router, react-native-webview (WKWebView on iOS, Android System WebView on Android), expo-sqlite, Zustand for ephemeral shared UI state only, Jest/jest-expo and React Native Testing Library, Maestro for native flows where supported. Expo dev client and EAS for iOS cloud builds from Windows. Prefer built-in primitives over a large UI kit. No Redux, server, API client or web browser extension required. Validate versions during M0 rather than inventing a version combination. Expo Go is a preliminary smoke tool; native build is authoritative. React Native web preview can render mock shell only; it cannot establish native WebView behavior.
 
-## Suggested repository tree
+## Repository tree
+Actual layout after M4 (the original proposal used `app/` at the root and different well-being file names; Expo Router's `src/app` convention is used instead):
 ```text
-GooDTube/
-  CLAUDE.md
-  README.md
-  docs/
-  app/                         # Expo Router routes, thin composition
-    _layout.tsx
-    (tabs)/
-      _layout.tsx
-      index.tsx                # watch
-      dashboard.tsx
-      settings.tsx
-    schedule-editor.tsx
+GooDTubeV2/
+  CLAUDE.md, README.md, app.config.ts, eas.json, package.json, package-lock.json, tsconfig.json
+  docs/                          # requirements, architecture, plan, testing, ADRs, STATUS, evidence/
+  modules/
+    site-data/                   # local Expo module, Android only: website data reset (Y04, ADR-024)
   src/
+    app/                         # Expo Router routes, thin composition
+      _layout.tsx                # providers (safe area, theme, well-being store) + root stack
+      (tabs)/_layout.tsx         # Watch / Usage / Settings tabs
+      (tabs)/index.tsx           # Watch (the browser)
+      (tabs)/usage.tsx
+      (tabs)/settings.tsx
+      schedule-editor.tsx        # add/edit a blocked time (stack screen above the tabs)
     features/
-      browser/
-        components/YouTubeWebView.tsx
-        components/BrowserToolbar.tsx
-        navigation/urlPolicy.ts
-        navigation/navigationController.ts
-        bridge/messageSchema.ts
-        session/sessionService.ts
-        hooks/useBrowserController.ts
-      filtering/                 # M2: independent of React components (approved 2026-12-02)
-        shorts/                  # URL classification, versioned rules, selector registry
-        script/                  # page script generation, DOM/SPA observation
-        integration/             # browser hooks, recovery, health status
-        content/                 # M3 only, separate from Shorts
+      browser/                   # components, hooks/useBrowserController, navigation (URL policy,
+                                 # external links, pause script), session (site data reset), state
+      filtering/                 # Shorts only: shorts/ rules, script/ page script, bridge/,
+                                 # integration/ guard and health, components/ overlays
       wellbeing/
-        domain/types.ts
-        domain/schedulePolicy.ts
-        domain/usagePolicy.ts
-        domain/accessPolicy.ts
-        services/usageTracker.ts
-        services/accessController.ts
-        repositories/settingsRepository.ts
-        repositories/usageRepository.ts
-        components/BlockedScreen.tsx
-      dashboard/
-      settings/
-    platform/
-      clock.ts
-      lifecycle.ts
-      webviewSession.ios.ts
-      webviewSession.android.ts
-    storage/
-      database.ts
-      migrations/
-    shared/
-      components/
-      theme/
-      logging/
+        domain/                  # pure: localDate, calendar, schedule, dailyLimit, access, usage
+        repositories/            # settings, schedules, usage (SQLite)
+        state/                   # Zustand store, provider, production dependencies
+        presentation/format.ts   # user-facing text for durations, times and decisions
+        components/              # storage error view
+        trackingStatus.ts        # USAGE_TRACKING_ACTIVE = false until M5
+      dashboard/components/      # Usage screen
+      settings/components/       # Settings screen, blocked time editor, time field
+    platform/clock.ts
+    storage/                     # SQLite connection, queue, transactions, migrations, row parsing
+    shared/                      # ui components, theme, logging
   tests/
-    unit/
-    integration/
-    fixtures/                  # synthetic/local HTML; no account data
-  .maestro/
-  .github/workflows/ci.yml
-  app.config.ts
-  eas.json
-  package.json
-  package-lock.json
-  tsconfig.json
+    unit/                        # browser, filtering, storage, wellbeing, navigation, theme
+    support/                     # node:sqlite connection, IANA-zone calendars, test dependencies
+    fixtures/                    # synthetic HTML; no account data
 ```
-Adjust to actual Expo template conventions; record path changes. No native ios/android folders committed unless a documented reason requires prebuild/native modules. Prefer config plugins for reproducible native configuration.
+The `android/` folder is generated by `expo prebuild`/`expo run:android` and ignored by Git; native code lives only in the local module, autolinked from `modules/`. No config plugin is needed for it.
 
 ## Data flow
 ```text
@@ -83,9 +56,24 @@ AppState / clock / settings events -> access controller -> allow / block / unmou
 The browser never grants itself access. Native policy uses persisted data and local clock. Store hydration precedes first WebView mount. Components consume a discriminated union `AccessDecision = {allowed:true} | {allowed:false; reason:'schedule'|'limit'|'storage'; nextAllowedAt?:number}`. On simultaneous reasons, show both in UI or use schedule first and calculate next eligible time using both constraints. Do not guess next eligibility if no finite date is known.
 
 ## Browser subsystem
-Use a single persistent WebView instance on the Watch route while access is granted. Define ordinary navigation, blocked Shorts, supported website auth transitions, external user-confirmed browser links, and deny states. Parse URLs with a strict, fail-closed parser that accepts only the canonical HTTPS form the WebView reports (provisionally approved 2026-12-02 instead of a WHATWG polyfill, because React Native's `URL` is regex based; differential tests against WHATWG `URL` are kept as regression tests). Allow only HTTPS, exact documented hosts, and intended navigation; reject lookalike domains, credentials in URLs, file/data/javascript schemes and unapproved popups. Explicitly separate top-level navigation policy from subresource loading: blocking YouTube's CDN indiscriminately breaks playback. Auth host transitions only through documented website flows where supported; do not inject scripts there. Account sign-in fallback opens system browser on explicit user request, not an invisible browser or session bridge. External browser login does not guarantee WebView session transfer. Test persistent WebView storage without reading authentication cookies; provide supported session reset with platform APIs (deferred to M4 with W06; no cookie-management dependency until approved). Verify all cookies/site data targeted by reset; don't promise deletion of external browser data. No incognito for default persistent browsing.
+Use a single persistent WebView instance on the Watch route while access is granted. Define ordinary navigation, blocked Shorts, supported website auth transitions, external user-confirmed browser links, and deny states. Parse URLs with a strict, fail-closed parser that accepts only the canonical HTTPS form the WebView reports (provisionally approved 2026-12-02 instead of a WHATWG polyfill, because React Native's `URL` is regex based; differential tests against WHATWG `URL` are kept as regression tests). Allow only HTTPS, exact documented hosts, and intended navigation; reject lookalike domains, credentials in URLs, file/data/javascript schemes and unapproved popups. Explicitly separate top-level navigation policy from subresource loading: blocking YouTube's CDN indiscriminately breaks playback. Auth host transitions only through documented website flows where supported; do not inject scripts there. Account sign-in fallback opens system browser on explicit user request, not an invisible browser or session bridge. External browser login does not guarantee WebView session transfer. Test persistent WebView storage without reading authentication cookies; provide supported session reset with platform APIs (implemented in M4 for Android, see "Website data reset" below). Verify all cookies/site data targeted by reset; don't promise deletion of external browser data. No incognito for default persistent browsing.
 
 `BrowserController` tracks URL, canGoBack, loading, error and filter status; use native navigation callbacks and SPA observation, not just initial page load. Handle new windows, hardware back, renderer process termination, retries and full screen on both platforms. Avoid automatic redirects that loop. No forced desktop user agent, credential interception, private endpoints or download handling. Browser error screen must not display raw sensitive query strings.
+
+### WebView lifecycle (M4, ADR-025)
+- The Watch tab keeps one `BrowserScreen` mounted while Usage, Settings or the blocked time editor are shown (tabs are not detached or lazily unmounted after the first visit), so the page, its scroll position and the sign-in session survive. Measured on Android: a value set in the page survived switches to Usage, Settings, the editor, hardware back and rotation.
+- `active` is true only while Watch is focused. The hardware back handler is registered only then, so back on Usage or Settings returns to Watch (`backBehavior="firstRoute"`) instead of navigating the hidden page.
+- Leaving Watch injects a fixed pause script (`PAUSE_MEDIA_SCRIPT`, approved YouTube hosts only) that pauses `video` and `audio`. This is a courtesy, not enforcement. Measured on Android: the pause event fired while the page was still visible, and the website then released the media itself when the WebView became hidden.
+- The tab bar is hidden in landscape; website full screen covers the tab bar on Android (measured in portrait). Nothing in M4 intercepts full screen.
+- The WebView is recreated at the home page only after a website data reset, or by the existing recovery actions.
+- M5 (not implemented): the access controller decides before the Watch screen renders. When access is not allowed it renders a native blocked screen instead of `BrowserScreen`, which unmounts the WebView; the pause script plays no part in enforcement. When access returns, a new WebView starts at the home page.
+
+### Website data reset (Y04, M4, ADR-024)
+- `modules/site-data` (Android) calls `WebStorageCompat.deleteBrowsingData(WebStorage.getInstance())` from AndroidX WebKit 1.14.0, documented to delete "network cache, cookies, and any JavaScript-readable storage", then flushes the cookie store. It is offered only when `WebViewFeature.DELETE_BROWSING_DATA` is supported. Nothing is read or returned: no cookie names or values, origins or URLs.
+- Not used: `WebStorage.deleteAllData` + `CookieManager.removeAllCookies` + `WebView.clearCache`. Measured on the emulator, this combination left Cache Storage entries in place, so it would be an incomplete reset.
+- Settings shows "Clear website data and sign out" behind its own confirmation, separate from clearing usage. Success is reported only after the native callback. The Watch WebView is then recreated at the home page because the open page still holds in-memory state.
+- Where the module or the WebView feature is missing (iOS, Expo Go, older Android System WebView) the section says that clearing is unavailable and how to sign out on the website; no partial reset is offered. iOS would use `WKWebsiteDataStore.removeData(ofTypes:modifiedSince:)`, which needs a native iOS build (ADR-013).
+- Data of other browsers and the Google account itself are not affected; the confirmation says so.
 
 ## Shorts filtering
 Shorts filtering is always on; there is no user-facing toggle (system engineer, 2026-12-02). Layer 1: native policy rejects confirmed `/shorts` and `/shorts/<id>` navigation on approved hosts, including safe decoded canonical path variants. Do not rely on arbitrary substring matching. Layer 2: idempotent cosmetic rules on known Shorts shelves/cards/tabs and links, not ordinary video duration or localized text alone. Layer 3: monitor dynamic DOM changes and SPA navigation with bounded, debounced MutationObserver; restore last allowed page or stop navigation on known Shorts routes; avoid full DOM scans on every mutation. Install only on verified YouTube content pages, never auth. Use fixture tests for desktop/mobile markup variants, localization, late inserts, duplicate injection, mixed shelves, and route transitions. Rule engine is versioned and independently replaceable. Never access media manifests or intercept auth. Filter statuses: initializing / active (rules installed, not guarantee of completeness) / degraded / unsupported. If filter installation fails or confirmed Shorts access cannot be prevented, block affected browsing and display recovery. Unknown classification cannot prove that every Short is removed; log only sanitized diagnostic counts. No remote script updates.
@@ -96,31 +84,62 @@ Status (2026-12-02, ADR-020, approved by the system engineer): not implemented, 
 Separate from Shorts rules. Start with a capability spike, recording what platform-supported content filtering and user-controlled cosmetic rules can do without breaking the website. Keep rules local, typed, versioned and reversible independently of Shorts. No DRM manipulation, anti-adblock evasion, spoofing, media manifest rewrites, private APIs or automatic ad-skipping mechanisms that circumvent service controls. In-stream ad removal is not guaranteed and may not be permissible. Do not develop or ship beyond the approved policy scope. If the requested ad experience cannot be achieved, mark Y07 blocked and propose an owner decision; Premium playback via ordinary website may be an alternative if supported. Preserve playback and do not alter billing.
 
 ## Persistence
-SQLite is canonical for local configuration and usage. Use transactions, schema versioning, prepared statements and migration tests. No account identifiers or URLs stored. Proposed schema:
+SQLite (expo-sqlite, included in Expo Go) is canonical for local configuration and usage. No account identifiers, URLs, video IDs, search terms or browsing history are stored; a test checks the column names.
+
+Implemented in M4 (schema version 1, `src/storage/migrations.ts`):
 ```sql
 CREATE TABLE app_settings (
-  id INTEGER PRIMARY KEY CHECK(id = 1),
-  daily_limit_enabled INTEGER NOT NULL DEFAULT 0 CHECK(daily_limit_enabled IN (0,1)),
-  daily_limit_minutes INTEGER NOT NULL DEFAULT 60 CHECK(daily_limit_minutes BETWEEN 1 AND 1440),
-  theme TEXT NOT NULL DEFAULT 'system' CHECK(theme IN ('system','light','dark'))
-);
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  daily_limit_enabled INTEGER NOT NULL DEFAULT 0 CHECK (daily_limit_enabled IN (0, 1)),
+  daily_limit_minutes INTEGER NOT NULL DEFAULT 60 CHECK (daily_limit_minutes BETWEEN 1 AND 1440)
+) STRICT;                                   -- one row, inserted by the migration
 CREATE TABLE blocked_windows (
-  id TEXT PRIMARY KEY,
-  enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),
-  weekday_mask INTEGER NOT NULL CHECK(weekday_mask BETWEEN 1 AND 127),
-  start_minute INTEGER NOT NULL CHECK(start_minute BETWEEN 0 AND 1439),
-  end_minute INTEGER NOT NULL CHECK(end_minute BETWEEN 0 AND 1439),
-  CHECK(start_minute <> end_minute)
-);
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
+  weekday_mask INTEGER NOT NULL CHECK (weekday_mask BETWEEN 1 AND 127),
+  start_minute INTEGER NOT NULL CHECK (start_minute BETWEEN 0 AND 1439),
+  end_minute INTEGER NOT NULL CHECK (end_minute BETWEEN 0 AND 1439),
+  CHECK (start_minute <> end_minute)
+) STRICT;
 CREATE TABLE daily_usage (
-  local_date TEXT PRIMARY KEY,
-  used_ms INTEGER NOT NULL CHECK(used_ms >= 0)
-);
+  local_date TEXT PRIMARY KEY CHECK (local_date GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+  used_ms INTEGER NOT NULL CHECK (used_ms >= 0)
+) STRICT;
+CREATE TABLE usage_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  started_at INTEGER NOT NULL CHECK (started_at >= 0),
+  last_checkpoint_at INTEGER NOT NULL CHECK (last_checkpoint_at >= started_at),
+  ended_at INTEGER CHECK (ended_at IS NULL OR ended_at >= started_at),
+  counted_ms INTEGER NOT NULL DEFAULT 0 CHECK (counted_ms >= 0),
+  last_sequence INTEGER NOT NULL DEFAULT 0 CHECK (last_sequence >= 0)
+) STRICT;
+CREATE INDEX usage_sessions_open ON usage_sessions (ended_at) WHERE ended_at IS NULL;
 ```
-Weekday mask bit 0 = Monday through bit 6 = Sunday. Local date ISO YYYY-MM-DD; midnight is minute 0. Equal start/end rejected (not ambiguous all-day rule). Represent all-day restriction as a future explicit feature or use full daily restriction through daily limits; do not approximate 24h silently. `UsageRepository.addDelta(date, deltaMs)` atomic upsert; never overwrite newer totals with stale snapshots. Keep canonical time in milliseconds. For reset, transactionally clear settings and usage; separately offer site reset and explain failure if browser data reset unsupported. Avoid silent destructive migration.
+Changes from the proposal, recorded as ADR-022: the `theme` column is not created (the app follows the system theme; a later migration can add it), `approved_content_filter_enabled` is removed (ADR-021), blocked periods use database-assigned integer IDs instead of text IDs, and `usage_sessions` was added for idempotent checkpoints.
+
+Weekday mask bit 0 = Monday through bit 6 = Sunday. Local date ISO YYYY-MM-DD; midnight is minute 0. Equal start/end rejected (not an ambiguous all-day rule); a whole-day restriction uses the daily limit. Times are epoch milliseconds.
+
+Storage layer (`src/storage/`):
+- `sqlDatabase.ts`: one connection with a serialized operation queue. `transaction()` uses `BEGIN IMMEDIATE`/`COMMIT`/`ROLLBACK` and holds the queue, so no statement interleaves with a transaction.
+- `migrations.ts`: `PRAGMA user_version`, one transaction per migration (statements and version together). A database from a newer app version is refused and left untouched (`schema-too-new`); nothing is dropped to repair a schema.
+- `appDatabase.ts`: opens the connection, sets WAL and foreign keys, migrates; on failure closes the connection and reports a `StorageError`.
+- `rows.ts`: typed column parsing of `unknown` rows; mismatches are `invalid-data`.
+- `storageError.ts`: codes `unavailable`, `schema-too-new`, `migration-failed`, `invalid-data`, `invalid-input`, `not-found`, `query-failed`; fixed messages without stored values.
+- `expoConnection.ts`: the expo-sqlite binding (file `goodtube.db` in the app's private storage) and file deletion for recovery.
+
+Repositories (`src/features/wellbeing/repositories/`): settings (daily limit), schedules (list, create, update, enable, delete) and usage. Inputs are validated before any write. `UsageRepository.recordCheckpoint` adds midnight-split allocations to `daily_usage` with an atomic upsert and updates the session in the same transaction; a checkpoint whose sequence is not above the stored one is a duplicate and ignored, so a retried write never counts twice. `closeInterruptedSessions` ends sessions left open by a killed process at their last checkpoint (lost time is not invented). `clearUsage` deletes totals and sessions together and keeps settings and schedules.
+
+Recovery: the Usage and Settings screens show a storage error with "Try again" and, after a confirmation, "Delete local data and start over" (closes and deletes the file, then opens a new database). Site data reset is separate (see Browser subsystem). Tests run the repositories against a real SQLite engine (Node's built-in `node:sqlite`, `tests/support/nodeSqlite.ts`), including constraint, rollback and failure-injection cases.
 
 ## Well-being policy
 Pure schedule functions take local weekday/time and windows. Same-day windows [start,end); overnight applies on selected start day after start and following day before end. Union of enabled windows; adjacent intervals contiguous. Use a timezone-aware date calculation, not fixed 24h UTC offsets. For DST, use actual local wall time for schedule matches, actual elapsed time for usage. Midnight splits usage; do not add an entire spanning interval to one day. On clock/time-zone change recompute access; acknowledge users can evade local limits by changing device clock or data.
+
+Implemented in M4 (`src/features/wellbeing/domain/`, pure and independent of React and storage):
+- `calendar.ts`: a `TimeZoneCalendar` built from an offset function. The device calendar uses `Date#getTimezoneOffset`; tests use IANA zones through `Intl` (New York, Tokyo, Lord Howe, Santiago). A wall time skipped by a DST change maps to the transition instant; a repeated wall time maps to its earlier occurrence. A calendar is taken for every evaluation, so a time-zone change applies at the next evaluation.
+- `schedule.ts`: each occurrence of a blocked period becomes a real-time interval `[start, end)`. Recurrence is decided by the start day; overlapping and touching intervals are merged. Consequences on DST days (ADR-023): a period ends at the first time the clock shows its end (on the long day, the repeated hour is not blocked again), and a period lying entirely inside a skipped hour does not occur that day. Overlap information for the editor compares weekly wall-clock spans and ignores disabled periods.
+- `dailyLimit.ts`: 1–1440 minutes; the limit is reached exactly at equality; remaining time never negative.
+- `access.ts`: `evaluateAccess` returns `{allowed:true, remainingMs, nextScheduleStart}` or `{allowed:false, reasons, nextAllowedAt}` with every applying reason (schedule first). `nextAllowedTime` steps through blocked intervals and local midnights (later days start with no usage) and returns `null` when nothing is free within eight days. `STORAGE_UNAVAILABLE` is the fail-closed decision for M5.
+- `usage.ts`: `allocateUsage` splits an elapsed span at local midnights (23:59:58–00:00:03 gives 2 s and 3 s); `isCountingUsage` is the counting definition used by M5 (foreground, Watch focused, access allowed, browser mounted).
 
 Track only when app is active, Watch is focused, browser access is granted and WebView is present. Foreground reading/search/loading counts intentionally; settings/dashboard/background/blocked screen do not. Use monotonic elapsed time via an injected Clock; local wall clock determines day and schedule. Flush every ~5 seconds (configurable), and on blur/background/unmount/limit/boundary. Check access using persisted + pending usage every second and at exact scheduled boundaries; flush before opening a new session. Serialize tracker operations; protect against duplicate start/stop and asynchronous lifecycle races. Use generation tokens for stale async work. If process dies unexpectedly, up to checkpoint interval may be lost; record measured behavior, no claims of tamper resistance. If database unavailable fail closed for browser; settings/help remain usable. Re-evaluate whenever settings change, app resumes, midnight crosses, navigation changes, or a timer fires. Stop and unmount WebView at restriction; verify no lingering audio. No background usage or playback in MVP. Do not enable native background audio or PiP bypasses.
 

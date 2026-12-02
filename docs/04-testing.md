@@ -31,5 +31,11 @@ Automated checks: strict TypeScript, lint, Jest with jest-expo and React Native 
 - Tracker: fake monotonic and wall clocks, duplicate AppState events, navigation blur, midnight, clock rollback, storage failures and concurrent flushes. Verify no negative usage, no duplicate count, no stale state granting access.
 - Filtering: synthetic fixtures containing mixed normal videos and Shorts, dynamic inserts, locale variation, duplicate installation, navigation, cleanup and rule failure. No scraping real accounts into fixtures.
 
+## M4 test notes (2026-12-03)
+- Repositories, migrations and failure handling run against Node's built-in `node:sqlite` (`tests/support/nodeSqlite.ts`), a real SQLite engine with failure injection; expo-sqlite itself is checked on devices.
+- Time zone and DST cases use IANA zones through `Intl` (`tests/support/zoneCalendar.ts`): New York, Tokyo, Lord Howe (30-minute DST) and Santiago (midnight DST).
+- Screens and navigation use React Native Testing Library and `renderRouter` from `expo-router/testing-library` with test dependencies (`tests/support/wellbeingDeps.ts`). Synthetic usage appears only in tests.
+- Website data reset on a device: plant a sentinel cookie, localStorage key, IndexedDB database and Cache Storage entry, clear through the Settings UI, and check that each sentinel is gone and that the page was recreated. Output contains booleans and counts only, never cookie values or URLs.
+
 ## CI and evidence
 Require passing lint, typecheck and tests for milestone completion. Target >=90% branch coverage for pure access/schedule/usage/URL policy modules, not a vanity whole-app percentage. Add regression tests for every reproduced defect. E2E for native settings and restrictions should use deterministic local test configuration; test-only controls must not ship in production. Evidence: test ID, build/commit, device, OS, locale, result PASS/FAIL/BLOCKED/NOT RUN, steps, sanitized screenshot/log reference. Never count blocked or untested as passed. Release requires both devices and owner-approved exceptions. Performance goal: no persistent UI jank during mutation bursts, no repeated WebView remount in ordinary navigation; measure rather than assume. External website startup depends on network/device; log baseline and regressions.

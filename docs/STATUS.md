@@ -1,6 +1,6 @@
 # Development status — living record
 
-Current state (2026-12-02): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) approved as a completed feasibility investigation: no ad filter and no toggle (ADR-020, ADR-021). M4 (well-being foundation) authorized and in progress. M5–M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
+Current state (2026-12-03): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) approved as a completed feasibility investigation: no ad filter and no toggle (ADR-020, ADR-021). M4 (well-being foundation) implemented and verified on Android; the iPhone (Expo Go) check is pending, and the milestone awaits system engineer review. M5–M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
 
 | Milestone | State | Commit | Android | iOS |
 |---|---|---|---|---|
@@ -8,12 +8,12 @@ Current state (2026-12-02): M0 and M1 complete and approved by the system engine
 | M1 Browser/login | COMPLETE — APPROVED (system engineer, 2026-12-02); Y04 clear site data deferred to M4 | `25713b2`, `c1c45fd`, `e5fe750`, `1cad562`, `a0d3b96` | PASS (emulator, dev build) | PRELIMINARY PASS (physical iPhone, Expo Go) |
 | M2 Shorts | COMPLETE — APPROVED (system engineer, 2026-12-02); signed-in JA, direct iOS Shorts URLs and the Android popup leak deferred to M6 | `63057bd`, `22776d8`, `6a886dd`, `b5cc5bc` (+ docs) | PASS (emulator, dev build; signed-in JA untested) | PRELIMINARY PASS (physical iPhone, Expo Go) |
 | M3 Content filter | COMPLETE (feasibility only) — APPROVED (system engineer, 2026-12-02); Y07 not implemented by owner decision (ADR-020) | `deef191`, `73abe06` | Survey done (emulator, dev build; signed in and out, EN and JA) | Owner-reported: no ads seen (Expo Go, preliminary) |
-| M4 Policies/storage | IN PROGRESS (authorized 2026-12-02) | — | NOT RUN | NOT RUN |
+| M4 Policies/storage | IMPLEMENTED — awaiting system engineer review; iPhone check pending | `fd93284`, `f341f7d`, `9c465cb`, `dc93cc4` (+ docs) | PASS (emulator, dev build, signed out) | NOT RUN (owner-assisted Expo Go check pending) |
 | M5 Enforcement | NOT STARTED | — | NOT RUN | NOT RUN |
 | M6 Acceptance | NOT STARTED | — | NOT RUN | NOT RUN |
 
-## Next step (2026-12-02)
-M3 approved; M4 authorized (see "System engineer M3 approval and M4 authorization"). M4 work proceeds in checkpoints M4.1–M4.7. No M5 usage tracking or access enforcement until approved. The Android emulator is signed out after the M3 survey; the owner chose to sign in again later.
+## Next step (2026-12-03)
+M4 report below, for system engineer review. Owner-assisted iPhone check (Expo Go) still to do; steps are in the report. No M5 usage tracking or access enforcement until approved. The Android emulator is signed out (website data was cleared in the M4 test); the owner chose to sign in again later.
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
@@ -34,6 +34,8 @@ Recorded 2026-12-02 by implementation engineer. No credentials or account identi
 | Test | jest 30.5.2, jest-expo 58.0.16, @testing-library/react-native 14.1.1 (SDK 58 requires Jest 30) | docs.expo.dev/develop/unit-testing |
 | Lint/format | eslint 9.39.5 flat config + eslint-config-expo 58.0.4 + eslint-config-prettier 10.1.9; prettier 3.10.1 | docs.expo.dev/guides/using-eslint |
 | Dev client | expo-dev-client 58.0.22 | — |
+| Storage / state (M4) | expo-sqlite 58.0.18 (`npx expo install`), zustand 5.1.0; dev: @types/node 26.6.11 (for `node:sqlite` in tests) | `package-lock.json` |
+| Local native module (M4) | `modules/site-data` (Android), depends on `androidx.webkit:webkit:1.14.0`, the version react-native-webview resolves | `modules/site-data/android/build.gradle` |
 | expo-doctor | 1.21.9 (via npx, pinned in `npm run doctor`) | — |
 | JDK | Microsoft OpenJDK 17.0.21.1 (winget `Microsoft.OpenJDK.17`, owner-approved UAC); machine JAVA_HOME + PATH set by MSI | `java -version` |
 | Android Studio | 2026.2.2.11 (winget `Google.AndroidStudio`, owner-approved UAC) | winget |
@@ -46,7 +48,8 @@ Recorded 2026-12-02 by implementation engineer. No credentials or account identi
 
 ## Current blockers / decisions
 - Deferred to M6 (approved 2026-12-02): the Android popup WebView leak (earlier only if it causes security or stability problems), signed-in Japanese testing and direct Shorts URL testing on iOS.
-- Y04 clear site data: deferred to M4 with W06 (approved 2026-12-02); no cookie-management dependency until then.
+- Y04 clear site data (M4): implemented on Android dev builds through AndroidX `deleteBrowsingData` (ADR-024, awaiting review). Not available on iOS or in Expo Go; the app says so and points to signing out on the website.
+- Expo Doctor (2026-12-03): 19/20. New patch releases appeared upstream during M4: expo 58.1.1 (installed 58.1.0) and expo-router 58.0.34 (installed 58.0.33). Not upgraded mid-milestone, so the device evidence stays valid; decision requested in the M4 report.
 - Website Google login: works in the Android System WebView (emulator, dev build; M1.4). Also works on the physical iPhone in Expo Go (owner-reported, preliminary; M1.6). Not verified in an iOS native build (no Apple Developer membership).
 - Ad filtering: not built (owner decision ADR-020, accepted by the system engineer 2026-12-02). YouTube's help text says blocking its ads violates its Terms.
 - iOS: no native/dev-client build path without paid Apple Developer membership (system engineer: do not purchase yet). iOS verification is limited to Expo Go, which is preliminary only and cannot validate native-build behavior. `react-native-webview` is included in Expo Go, so M1 website smoke tests can be attempted there and must be labeled preliminary.
@@ -163,6 +166,117 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 - Repository hygiene: `.idea/` (Android Studio per-machine settings and caches) added to `.gitignore` on 2026-12-02; the two `.idea` files Android Studio had staged were unstaged (kept on disk).
 
 ## Milestone reports
+
+### 2026-12-03 — M4 Well-being foundation (implemented — awaiting system engineer review)
+
+#### M4 completion report
+
+- **Milestone:** M4, the well-being foundation (M4.1–M4.7). Built: storage, the policy domain, navigation, Settings, the blocked time editor, the Usage dashboard and Y04 website data reset on Android. Not built (M5): usage tracking, access enforcement and the blocked screen. `USAGE_TRACKING_ACTIVE` is `false`, and the screens say that limits are "not enforced yet".
+- **Commits:**
+  - `3448e64` docs: M3 approval and M4 authorization
+  - `fd93284` feat(wellbeing): add local storage and policy domain (M4.1, M4.2)
+  - `f341f7d` feat(wellbeing): add Watch, Usage and Settings navigation and screens (M4.3–M4.5)
+  - `9c465cb` fix(usage): describe an active blocked period by its end time (found on the device)
+  - `dc93cc4` feat(browser): clear website data on Android (Y04)
+  - this report and the documentation updates, in a `docs:` commit
+- **Database schema (version 1):**
+  - `app_settings`: a single row; daily limit on/off and 1–1440 minutes.
+  - `blocked_windows`: integer ID, enabled, weekday mask, start and end minute.
+  - `daily_usage`: local date and milliseconds.
+  - `usage_sessions`: for idempotent checkpoints in M5.
+  - The full SQL is in `02-architecture.md` → Persistence; changes from the proposal are in ADR-022.
+  - No account data, URLs, video IDs, search terms or history are stored; a test checks the column names.
+- **Module structure** (`02-architecture.md` → Repository tree):
+  - `src/storage/`: connection, operation queue, transactions, migrations, row parsing, errors.
+  - `src/features/wellbeing/`: pure `domain/`, SQLite `repositories/`, Zustand `state/`, `presentation/`.
+  - `src/features/dashboard/`, `src/features/settings/`: native screens.
+  - `src/features/browser/session/` and `modules/site-data/`: website data reset.
+  - `src/app/(tabs)/`: Watch, Usage and Settings tabs; `src/app/schedule-editor.tsx`.
+- **Dependencies:** new are expo-sqlite, zustand and @types/node (dev). The Shorts filter and the URL policy are unchanged.
+- **Commands and results** (2026-12-03, at `dc93cc4`):
+  - `npm run check`: exit 0. It runs lint, typecheck, Prettier check and 22 suites / 487 tests.
+  - Coverage:
+    - all files: 96.9% statements, 90.0% branches
+    - `wellbeing/domain`: 99.0% statements, 98.3% branches
+    - `wellbeing/repositories`: 96.7% statements, 94.4% branches
+    - `src/storage`: 93.5% statements, 85.3% branches
+  - `npm run doctor`: exit 1, 19/20. Only the SDK patch check fails, because expo 58.1.1 and expo-router 58.0.34 were published during M4 (installed: 58.1.0 and 58.0.33). It passed 20/20 at `fd93284`. See the decisions below.
+  - `npx expo run:android --device emulator-5554 --no-bundler`: exit 0 (BUILD SUCCESSFUL; site-data 0.1.0 and expo-sqlite 58.0.18 linked).
+- **Automated tests (M4.6):**
+  - Database: creation, migrations, refusing a newer schema, rollback, failure injection, recovery by deleting and recreating.
+  - Repositories: settings persistence, schedule CRUD, validation, idempotent checkpoints, midnight split, clearing usage while keeping settings.
+  - Domain:
+    - weekday recurrence; overnight, overlapping and touching periods; exact boundaries
+    - midnight; DST and time-zone changes (New York, Tokyo, Lord Howe, Santiago)
+    - daily limit equality; next allowed time
+  - Store and screens: loading, error and recovery states, writes and their errors, confirmation dialogs.
+  - Navigation: the tabs keep the Watch WebView mounted; back on Usage returns to Watch.
+  - Website data: the unavailable, failure and success paths; the WebView is recreated after success.
+- **Android evidence** (emulator `Pixel_10_Pro_XL`, API 37, WebView 145, dev build, signed out, Asia/Tokyo, Thursday 2026-12-03 00:36–00:50):
+  - **Settings stored in SQLite:**
+    - Limit on, 90 minutes; blocked time Mon–Fri 22:00–07:00 added in the editor.
+    - Both survived a full JavaScript reload and a force-stop and relaunch; the switches were still on.
+  - **Usage screen:**
+    - Status: "Browsing would be blocked. A blocked period is active. Allowed again today at 07:00."
+    - Today: used 0 min, limit 1 h 30 min, remaining 1 h 30 min. All seven days show 0 min, since tracking is not active.
+    - The upcoming blocked time read "Now until Wed 22:00 – Today 07:00". Fixed to "Now, until today at 07:00" (`9c465cb`) and checked again on the device.
+  - **WebView kept:** a value set in the page survived switching to Usage and Settings, opening and closing the editor, hardware back and rotation.
+  - **Hardware back** on Usage returned to Watch.
+  - **Pause on blur:**
+    - A playing video paused when Usage opened. The pause event came while the page was still visible.
+    - The website then released the media when the view was hidden.
+    - Back on Watch, the playback position was kept.
+  - **Full screen:** website full screen covered the tab bar. Landscape hid the tab bar and the toolbar. The emulator's rotation settings were restored afterwards.
+  - **Clear usage:** a confirmation dialog, then "Usage history cleared."; the limit and blocked time were kept.
+  - **Clear website data (Y04):**
+    - Cancel in the confirmation changed nothing.
+    - The first implementation (`WebStorage.deleteAllData` + `CookieManager.removeAllCookies` + `clearCache`) removed the cookie, localStorage and IndexedDB test markers. A Cache Storage marker stayed, also after a page reload. That is an incomplete reset, so it was replaced before commit.
+    - The committed implementation (`deleteBrowsingData`) removed all four markers: cookie, localStorage, IndexedDB and Cache Storage.
+    - The page restarted at home. "Website data cleared…" appeared only after the native callback.
+    - Cookies: 8 before and 7 after; the 7 are new cookies set by the reloaded home page. In an earlier run, Google cookies went from 5 to 0.
+  - **M1/M2 regression:**
+    - Video playback works.
+    - The outside-link prompt appeared on an ad link and was cancelled.
+    - Search works. On search results: 72 Shorts elements, 0 visible, and 28 visible video links.
+    - A direct Shorts navigation was undone: back to the results, with nothing playing.
+    - The filter style was present on every check.
+  - **Screenshots** (native screens only, in `docs/evidence/m4/`):
+    - `android-schedule-editor.png`, `android-settings.png`, `android-usage.png`, `android-clear-website-data-confirm.png`
+    - No website content or account data. Page checks printed only true/false values and counts.
+- **iOS evidence:** NOT RUN. It needs the owner and the iPhone (Expo Go). Steps:
+  1. `npm run start:go`, then open the project in Expo Go.
+  2. Check that the Watch, Usage and Settings tabs appear and that the home page loads.
+  3. Set a limit and a blocked time, close Expo Go fully, reopen, and confirm both are kept.
+  4. On Usage, check the status and today's figures.
+  5. In Settings, "Website data" should say clearing is not available; no button should appear.
+  6. Switch tabs while a video plays: it should pause, and Watch should keep its page.
+  7. M1/M2 smoke: search, play a video, full screen, no visible Shorts.
+- **Acceptance:**
+
+| ID | Result | Evidence / note |
+|---|---|---|
+| W01 daily limit (settings and policy) | PASS for settings and policy; enforcement NOT RUN (M5) | Unit tests; Android Settings and Usage |
+| W02 blocked periods | PASS for the editor and policy; enforcement NOT RUN (M5) | Unit tests incl. overnight, overlap, DST; Android editor and Usage |
+| W03 usage accounting | Infrastructure PASS (repository, midnight split, idempotent checkpoints); tracking NOT RUN (M5) | Unit tests |
+| W05 dashboard | PASS (persisted data, honest empty state) | Android Usage screenshot |
+| W06 local preferences | PASS on Android (process death, recovery, clear with confirmation); iOS NOT RUN | Android relaunch; unit tests |
+| Y04 clear site data | PASS on Android (dev build); iOS unavailable by design (documented) | Clearing test above |
+| M1/M2 regression | PASS on Android; iOS NOT RUN | Above |
+
+- **Known limitations:**
+  - Nothing is tracked or enforced until M5; the screens say so.
+  - Y04 works only in the Android dev build, and only where the Android System WebView supports `DELETE_BROWSING_DATA`. iOS and Expo Go show that it is unavailable.
+  - The Y04 sign-out was verified by the removal of all cookies, on an emulator that was already signed out. No signed-in account was used.
+  - Pausing on blur is a courtesy: if the page ignores it, audio could continue until M5 enforcement.
+  - After a time-zone change, usage is assigned to days in the zone that applies at checkpoint time (M5).
+  - Users can change their own local data (ADR-007); there is no tamper resistance.
+- **Decisions required (system engineer):**
+  1. Approve ADR-022 to ADR-027 in `05-decisions-and-risks.md`: schema changes, DST semantics, Y04 through a local Android module with no partial fallback, WebView lifecycle, node:sqlite tests, stepper time editor.
+  2. Expo patch updates (expo 58.1.1, expo-router 58.0.34): upgrade at the start of M5 with a rebuild and regression run, or now?
+  3. Gate: approve M4 with the iOS evidence to follow from the owner's Expo Go check, or wait for it?
+  4. Y04 sign-out: should the owner sign in once on the emulator to confirm that the reset signs out a real session?
+- **Recommended next step:** the owner-assisted iPhone check, then system engineer review of M4. M5 (tracking and enforcement) only after approval.
+
 
 ### 2026-12-02 — M3 Content/ad filtering (complete as a feasibility record — approved by system engineer 2026-12-02)
 

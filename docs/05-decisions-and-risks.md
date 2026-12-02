@@ -35,6 +35,14 @@
 ## Decisions from the M3 review (system engineer, 2026-12-02)
 - ADR-021: M3 is approved as a completed feasibility investigation. Y07 is recorded as "not implemented by owner decision following the policy investigation". The `approved_content_filter_enabled` column is removed from the planned database schema. The investigation document is kept for future development. Shorts filtering remains permanently enabled (ADR-018).
 
+## Proposals from M4 (implementation, 2026-12-03; awaiting system engineer review)
+- ADR-022: schema version 1 differs from the proposed schema. There is no `theme` column (the app follows the system theme; a later migration can add it), and no `approved_content_filter_enabled` column (ADR-021). Blocked periods use database-assigned integer IDs instead of text IDs. `usage_sessions` was added so that a retried checkpoint is never counted twice. Tables are `STRICT` with `CHECK` constraints; migrations use `PRAGMA user_version`; a database from a newer app version is refused, not repaired.
+- ADR-023: daylight-saving semantics. Each occurrence of a blocked period becomes a real-time interval from the first instant the clock shows its start to the first instant it shows its end. A start inside a skipped hour begins at the transition. On the long day the repeated hour is not blocked a second time. A period lying entirely inside a skipped hour does not occur that day. Usage is real elapsed time split at local midnights.
+- ADR-024: Y04 website data reset uses a local Expo module (`modules/site-data`, Android only) that calls AndroidX `WebStorageCompat.deleteBrowsingData`, offered only where `WebViewFeature.DELETE_BROWSING_DATA` is supported. The older platform calls left Cache Storage behind when measured, so there is no fallback to them. iOS and Expo Go show that clearing is unavailable and how to sign out on the website; the iOS implementation (`WKWebsiteDataStore`) waits for a native iOS build (ADR-013). No cookie values are read.
+- ADR-025: WebView lifecycle. Watch stays mounted behind the Usage and Settings tabs and the blocked time editor. Leaving Watch pauses page media with a fixed script on approved hosts (courtesy only). The back handler is active only while Watch is focused. In M5, blocking replaces `BrowserScreen` with a native blocked screen, which unmounts the WebView; the page script is never part of enforcement.
+- ADR-026: tests run repositories against Node's built-in `node:sqlite` (a real SQLite engine) instead of mocking expo-sqlite, and the time zone and DST cases against IANA zones through `Intl`. Device behavior of expo-sqlite is covered by the Android and iPhone checks.
+- ADR-027: blocked times are edited with hour and 5-minute stepper buttons instead of a native time picker, which avoids a new native dependency and works the same in Expo Go. A picker can replace it later without changing the domain.
+
 ## Risks
 | Risk | Severity | Mitigation / fallback |
 |---|---|---|
@@ -46,6 +54,7 @@
 | No iOS device/signing | High | Use EAS dev build and physical device; owner handles account/device setup. Record untested status. |
 | Media/fullscreen platform divergence | High | Real devices, separate adapter only where needed, no background audio/PiP bypass. |
 | Time tracking loss on process death | Medium | Periodic atomic checkpoints; document bounded normal-case loss and local clock tampering. |
+| Incomplete website data reset | Medium | M4: only `deleteBrowsingData` is used, after a feature check; the older calls left Cache Storage behind. Verified with sentinel cookie, localStorage, IndexedDB and Cache Storage entries on the emulator. Unavailable platforms say so instead of clearing partially. |
 | WebView security/credential exposure | High | Official HTTPS, strict origin policy, no credential capture/copy, no auth injection or sensitive logs. |
 | SPA route races | High | Native guard plus bounded DOM/SPA monitoring, block known route and recover last allowed; test visible flash and regressions. |
 | Android navigation decision timeout | High | react-native-webview 14.0.1 allows a top-level load when the JS decision takes over 250 ms. Shorts enforcement must also detect and recover after navigation (M2), not only veto it. |

@@ -25,6 +25,8 @@ Give the user normal YouTube viewing with fewer distractions and user-configured
 
 P0 = browser-first; P1 = required second-stage well-being. Y07 was evaluated in M3 and closed as "not implemented: policy conflict, owner decision" (ADR-020, approved by the system engineer 2026-12-02); the investigation is kept in `docs/research/m3-ads-investigation.md` for any later request.
 
+Y04 "clear site data" (M4, 2026-12-03, ADR-024; awaiting review): implemented on Android development builds whose WebView supports complete browsing data deletion, and verified on the emulator. On iOS (Expo Go) the Settings screen says clearing is unavailable and explains how to sign out on the website; it does not offer a partial reset. Signing out through the website remains available on both platforms.
+
 ## Screens
 - Watch: persistent WebView while allowed, compact native home/back/reload and settings access. Website handles search, subscriptions, channel views and playback. Keep branding distinct from official YouTube.
 - Dashboard: usage today, daily limit, remaining time, seven-day chart, upcoming restrictions. Native UI, no website dependency.
