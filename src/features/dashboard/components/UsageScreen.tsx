@@ -8,6 +8,7 @@ import { upcomingBlocks } from '@/features/wellbeing/domain/schedule';
 import { StorageErrorView } from '@/features/wellbeing/components/StorageErrorView';
 import {
   describeDecision,
+  describeInstant,
   describeInterval,
   formatDuration,
   formatShortDuration,
@@ -156,8 +157,9 @@ export function UsageScreen({ focused }: { readonly focused: boolean }) {
         ) : (
           blocks.map((block) => (
             <BodyText key={block.start}>
-              {block.start <= now ? 'Now until ' : ''}
-              {describeInterval(block, now, calendar)}
+              {block.start <= now
+                ? `Now, until ${describeInstant(block.end, now, calendar)}`
+                : describeInterval(block, now, calendar)}
             </BodyText>
           ))
         )}

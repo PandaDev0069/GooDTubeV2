@@ -316,7 +316,7 @@ describe('Usage dashboard', () => {
     expect(
       screen.getByText(/A blocked period is active\. Allowed again today at 13:00\./),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Now until Today 11:30–13:00')).toBeOnTheScreen();
+    expect(screen.getByText('Now, until today at 13:00')).toBeOnTheScreen();
     expect(screen.getByText('Fri 23:00 – Sat 02:00')).toBeOnTheScreen();
     expect(screen.getByText(/not enforced yet/)).toBeOnTheScreen();
   });
