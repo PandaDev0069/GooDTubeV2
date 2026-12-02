@@ -4,11 +4,18 @@
 - ADR-001: Expo + React Native + TypeScript, Windows-first. Reason: shared native shell and rapid preview; cloud iOS build removes local Xcode requirement. Tradeoff: custom platform filtering may require development build/config plugin. No local iOS simulator on Windows.
 - ADR-002: official website via WebView, no API/OAuth integration or custom server. Reason: preserve site functionality and reduce infrastructure. Tradeoff: website changes and login restrictions outside our control.
 - ADR-003: local SQLite canonical storage, small UI state store. Reason: atomic daily counters and recurring schedules; no sync. Tradeoff: local reset/clock changes can evade controls.
-- ADR-004: layered Shorts filtering (navigation + DOM), default on; fail closed for known route/filter failures. Reason: native route guard survives some DOM changes. Tradeoff: unknown Shorts cannot always be classified; overblocking ordinary videos is unacceptable.
+- ADR-004: layered Shorts filtering (navigation + DOM), always on with no user toggle (confirmed 2026-12-02); fail closed for known route/filter failures. Reason: native route guard survives some DOM changes. Tradeoff: unknown Shorts cannot always be classified; overblocking ordinary videos is unacceptable.
 - ADR-005: local, approved, separable content filtering; no service-control circumvention. Reason: reliability, security and compliance. Tradeoff: requested full ad blocking may be unavailable.
 - ADR-006: foreground browser access time, not actual video play duration. Reason: captures distraction including browsing, simple platform-neutral accounting. No background playback in MVP. Owner can revise later.
 - ADR-007: editable schedules/limits with no PIN; recurring weekday windows; local calendar day. Reason: self-control product, not parental security. Tradeoff: users can change limits themselves.
 - ADR-008: staged implementation with explicit cross-platform gates and Git commits. No claim of an app-store-ready app until separate compliance review.
+
+## Decisions from the M1 review (system engineer, 2026-12-02)
+- ADR-009: keep the react-native-webview architecture; website sign-in in the WebView works on Android (dev build) and iPhone (Expo Go, preliminary).
+- ADR-010: URL parsing uses a strict, fail-closed canonical HTTPS parser instead of a WHATWG polyfill (provisional). Differential tests against WHATWG `URL` stay as regression tests. Revisit if the WebView reports non-canonical URLs that must be allowed.
+- ADR-011: Y04 "clear site data" moves to M4 together with W06; no cookie-management dependency until then.
+- ADR-012: background playback enforcement (pause or unmount on background) is M5 scope; until then, pausing depends on website behavior (Premium accounts may keep playing).
+- ADR-013: Expo Go remains the preliminary iOS verification path; native-build iOS behavior stays unverified until a paid Apple Developer membership is approved.
 
 ## Risks
 | Risk | Severity | Mitigation / fallback |
@@ -22,6 +29,7 @@
 | Time tracking loss on process death | Medium | Periodic atomic checkpoints; document bounded normal-case loss and local clock tampering. |
 | WebView security/credential exposure | High | Official HTTPS, strict origin policy, no credential capture/copy, no auth injection or sensitive logs. |
 | SPA route races | High | Native guard plus bounded DOM/SPA monitoring, block known route and recover last allowed; test visible flash and regressions. |
+| Android navigation decision timeout | High | react-native-webview 14.0.1 allows a top-level load when the JS decision takes over 250 ms. Shorts enforcement must also detect and recover after navigation (M2), not only veto it. |
 
 ## Official references (reviewed 2026-12-02 for planning; verify again at implementation)
 - Expo environment: https://docs.expo.dev/get-started/set-up-your-environment/

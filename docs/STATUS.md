@@ -1,19 +1,19 @@
 # Development status — living record
 
-Current state (2026-12-02): M0 complete and approved by the system engineer (initial commit `2d46c04`). M1 authorized and in progress (checkpoints M1.1–M1.6). M2–M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
+Current state (2026-12-02): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) authorized and in progress (checkpoints M2.1–M2.7). M3–M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
 
 | Milestone | State | Commit | Android | iOS |
 |---|---|---|---|---|
 | M0 Setup | COMPLETE — APPROVED (system engineer, 2026-12-02); iOS preliminary only (Expo Go) | `2d46c04` | PASS (emulator `Pixel_10_Pro_XL`, API 37; dev build) | PRELIMINARY PASS (Expo Go, not authoritative) |
-| M1 Browser/login | SUBMITTED FOR SYSTEM ENGINEER REVIEW (2026-12-02); Y04 "clear site data" not implemented, see report | `25713b2`, `c1c45fd`, `e5fe750`, `1cad562`; report commit see `git log` | PASS (emulator, dev build) | PRELIMINARY PASS (physical iPhone, Expo Go; owner-reported) |
-| M2 Shorts | NOT STARTED | — | NOT RUN | NOT RUN |
+| M1 Browser/login | COMPLETE — APPROVED (system engineer, 2026-12-02); Y04 clear site data deferred to M4 | `25713b2`, `c1c45fd`, `e5fe750`, `1cad562`, `a0d3b96` | PASS (emulator, dev build) | PRELIMINARY PASS (physical iPhone, Expo Go) |
+| M2 Shorts | IN PROGRESS (authorized 2026-12-02; checkpoints M2.1–M2.7) | — | NOT RUN | NOT RUN |
 | M3 Content filter | NOT STARTED | — | NOT RUN | NOT RUN |
 | M4 Policies/storage | NOT STARTED | — | NOT RUN | NOT RUN |
 | M5 Enforcement | NOT STARTED | — | NOT RUN | NOT RUN |
 | M6 Acceptance | NOT STARTED | — | NOT RUN | NOT RUN |
 
 ## Next step (2026-12-02)
-M1 is submitted for system engineer review (report below). Work is stopped until the review: no M2 work before approval. Open decisions are listed in the M1 report.
+M2 in progress: M2.1 investigation of the live mobile website → M2.2 filtering architecture (`src/features/filtering/`) → M2.3 URL and navigation enforcement → M2.4 DOM filtering → M2.5 dynamic content → M2.6 testing (Android dev build, iPhone Expo Go, signed in and out, EN/JA) → M2.7 acceptance. Stop after M2 for system engineer review. No ad filtering, well-being, background playback or unrelated UI redesign in M2.
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
@@ -45,12 +45,40 @@ Recorded 2026-12-02 by implementation engineer. No credentials or account identi
 | Not used | yarn/pnpm/bun, watchman (only SDK ≤55), WSL | — |
 
 ## Current blockers / decisions
+- Y04 clear site data: deferred to M4 with W06 (approved 2026-12-02); no cookie-management dependency until then.
 - Website Google login: works in the Android System WebView (emulator, dev build; M1.4). Also works on the physical iPhone in Expo Go (owner-reported, preliminary; M1.6). Not verified in an iOS native build (no Apple Developer membership).
 - Custom ad filtering scope and policy compatibility remain unresolved (M3).
 - iOS: no native/dev-client build path without paid Apple Developer membership (system engineer: do not purchase yet). iOS verification is limited to Expo Go, which is preliminary only and cannot validate native-build behavior. `react-native-webview` is included in Expo Go, so M1 website smoke tests can be attempted there and must be labeled preliminary.
 - App identifier `com.placeholder.goodtube` (iOS/Android) is a placeholder; owner must choose the final ID before any signing.
 - No LICENSE (system engineer: do not add yet).
 - Proposed defaults in requirements/ADRs await product owner changes if needed.
+
+## System engineer M1 approval and M2 authorization (2026-12-02)
+M1 formally approved on the submitted report. Approved decisions:
+- Y04 "clear site data" deferred to M4, together with W06 "clear all local data".
+- Strict fail-closed URL parser accepted provisionally; the differential tests against WHATWG `URL` stay as regression tests.
+- Background playback enforcement is implemented in M5.
+- React Native WebView architecture retained.
+- No cookie-management dependency for now.
+- Expo Go remains the preliminary iOS verification path.
+
+M2 authorized with these rules:
+- Shorts removal is a core requirement. There is no user-facing toggle to disable it.
+- Investigate the live mobile website first (M2.1) and record observed selectors, routes and platform differences. Do not use assumed or outdated selectors.
+- New feature `src/features/filtering/`, kept independent of React components, with separate modules for: URL classification, selector registry, script generation, DOM observation, SPA navigation monitoring, browser integration, blocked-navigation recovery and health checks. Rule definitions are versioned.
+- Navigation enforcement covers direct URLs, query strings, redirects, back/forward, new windows and client-side route changes.
+  - Reuse the strict URL policy.
+  - Do not rely only on `onShouldStartLoadWithRequest`, because of the Android 250 ms fail-open.
+  - Evaluate native enforcement and its Expo Go implications.
+  - On a Shorts route: stop interaction and playback, then recover to a safe page without loops or needless reloads.
+- DOM filtering:
+  - Use structural selectors and validated link patterns, not only English text or generated class names.
+  - Test English and Japanese layouts.
+  - Never hide videos only for short duration, vertical format or "short" in the title.
+  - Inject only into approved top-level YouTube documents; never into sign-in, external or unvalidated pages.
+- Dynamic content: infinite scroll, SPA transitions, refresh, back/forward, sign-in/out, remount and background/foreground. Use batched MutationObserver processing with idempotent initialization, and no full rescans, leaks or uncontrolled timers. Record unavoidable Shorts flashes as failed or partial acceptance.
+- Tests: automated tests for the listed areas. Runtime tests on the Android dev build and the iPhone in Expo Go, signed in and signed out. Check M1 for regressions. Test navigation while the JS thread is busy. Report performance measurements.
+- Acceptance: no Shorts on any tested surface, and no Shorts route reachable through normal navigation. Record exact steps for anything left over, and claim no more than the evidence shows.
 
 ## System engineer M0 approval and M1 authorization (2026-12-02)
 M0 formally approved as reported, including the Windows CMake workaround (user-level `android.cmakeVersion`, documented in README.md). Administrative corrections requested and done: M0 marked approved, commit hash recorded, `START_PROMPT.md` references removed, CMake workaround documented in README.md, state description updated.
@@ -78,7 +106,7 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 
 ## Milestone reports
 
-### 2026-12-02 — M1 Browser/login (submitted for system engineer review)
+### 2026-12-02 — M1 Browser/login (complete — approved by system engineer 2026-12-02)
 
 #### M1 completion report
 
