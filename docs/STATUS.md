@@ -5,7 +5,7 @@ Current state (2026-12-02): M0 complete and approved by the system engineer (ini
 | Milestone | State | Commit | Android | iOS |
 |---|---|---|---|---|
 | M0 Setup | COMPLETE — APPROVED (system engineer, 2026-12-02); iOS preliminary only (Expo Go) | `2d46c04` | PASS (emulator `Pixel_10_Pro_XL`, API 37; dev build) | PRELIMINARY PASS (Expo Go, not authoritative) |
-| M1 Browser/login | IN PROGRESS (authorized 2026-12-02; checkpoints M1.1–M1.6, see below) | checkpoints `25713b2`, `c1c45fd`, `e5fe750`, M1.4 see below | M1.1–M1.5 PASS (emulator, dev build) | NOT RUN (M1.6, Expo Go) |
+| M1 Browser/login | SUBMITTED FOR SYSTEM ENGINEER REVIEW (2026-12-02); Y04 "clear site data" not implemented, see report | `25713b2`, `c1c45fd`, `e5fe750`, `1cad562`; report commit see `git log` | PASS (emulator, dev build) | PRELIMINARY PASS (physical iPhone, Expo Go; owner-reported) |
 | M2 Shorts | NOT STARTED | — | NOT RUN | NOT RUN |
 | M3 Content filter | NOT STARTED | — | NOT RUN | NOT RUN |
 | M4 Policies/storage | NOT STARTED | — | NOT RUN | NOT RUN |
@@ -13,7 +13,7 @@ Current state (2026-12-02): M0 complete and approved by the system engineer (ini
 | M6 Acceptance | NOT STARTED | — | NOT RUN | NOT RUN |
 
 ## Next step (2026-12-02)
-M1.1–M1.5 pass on the Android emulator (website sign-in works in the WebView; session persists). Next: M1.6 on the physical iPhone in Expo Go with the owner (preliminary), then the M1 report. M1 checkpoints in order: M1.1 browser foundation → M1.2 video playback → M1.3 navigation → M1.4 authentication feasibility → M1.5 session persistence (only if login succeeds) → M1.6 verification (Android emulator dev build; physical iPhone via Expo Go, preliminary). After M1, stop and submit the milestone report for system engineer review before M2. No Shorts filtering, ad blocking, background playback or well-being work in M1.
+M1 is submitted for system engineer review (report below). Work is stopped until the review: no M2 work before approval. Open decisions are listed in the M1 report.
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
@@ -45,7 +45,7 @@ Recorded 2026-12-02 by implementation engineer. No credentials or account identi
 | Not used | yarn/pnpm/bun, watchman (only SDK ≤55), WSL | — |
 
 ## Current blockers / decisions
-- Website Google login: works in the Android System WebView (emulator, dev build; M1.4). iOS WKWebView (Expo Go) unverified (M1.6).
+- Website Google login: works in the Android System WebView (emulator, dev build; M1.4). Also works on the physical iPhone in Expo Go (owner-reported, preliminary; M1.6). Not verified in an iOS native build (no Apple Developer membership).
 - Custom ad filtering scope and policy compatibility remain unresolved (M3).
 - iOS: no native/dev-client build path without paid Apple Developer membership (system engineer: do not purchase yet). iOS verification is limited to Expo Go, which is preliminary only and cannot validate native-build behavior. `react-native-webview` is included in Expo Go, so M1 website smoke tests can be attempted there and must be labeled preliminary.
 - App identifier `com.placeholder.goodtube` (iOS/Android) is a placeholder; owner must choose the final ID before any signing.
@@ -78,10 +78,89 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 
 ## Milestone reports
 
-### 2026-12-02 — M1 Browser/login (in progress)
+### 2026-12-02 — M1 Browser/login (submitted for system engineer review)
 
-#### M1.4 Authentication feasibility and M1.5 session persistence — Android PASS (emulator); iOS NOT RUN (planned in M1.6)
-Commit: see `git log` (`feat(browser): load Google sign-in pages in-app`).
+#### M1 completion report
+
+- **Milestone:** M1, the website vertical slice and login spike. Checkpoints M1.1–M1.6 are done. M1 is submitted for review, and no M2 work has started.
+- **Commits:**
+  - `25713b2` M1.1 browser foundation
+  - `c1c45fd` M1.2 video playback
+  - `e5fe750` M1.3 navigation
+  - `1cad562` M1.4/M1.5 sign-in and session
+  - this report, in a `docs(status)` commit (see `git log`)
+
+  These verified checkpoint commits replace the single commit the plan suggested (`feat: establish YouTube browser baseline`). The M1 authorization asked for commits at verified checkpoints.
+- **Files changed** (since `8a0325e`: 21 files, +1691/−62):
+  - `src/features/browser/`:
+    - `components/`: BrowserScreen, YouTubeWebView, BrowserToolbar, BrowserErrorView, LoadIndicators, errorCopy
+    - `hooks/useBrowserController.ts`
+    - `navigation/`: urlPolicy, externalLinks
+    - `state/`: browserState, loadErrors
+  - `src/app/index.tsx`: the Watch screen renders BrowserScreen.
+  - `src/shared/theme/colors.ts`: accent colors.
+  - Tests: `tests/unit/browser/` (4 suites) and `tests/unit/watch-screen.test.tsx`.
+  - `package.json` and `package-lock.json`: `react-native-webview` 14.0.1, installed with `npx expo install`.
+  - `docs/STATUS.md`.
+
+  Browser UI (the components) is separate from browser logic, which lives in the pure `navigation/` and `state/` modules plus one controller hook.
+- **Commands and results** (last run 2026-12-02 on `1cad562`):
+  - `npm run check`: exit 0 (lint, typecheck, Prettier check, 6 suites / 148 tests).
+  - `npm run doctor`: exit 0 (20/20).
+  - Android dev build `npx expo run:android --device emulator-5554 --no-bundler`: exit 0 (M1.1). Later checkpoints changed JavaScript only.
+- **Android evidence:** emulator `Pixel_10_Pro_XL` (Android 17 / API 37, WebView 145), debug dev build. Details are in the per-checkpoint sections below. The evidence comes from `adb`: UI accessibility labels, audio player state, activity state and logcat. No screenshots are attached, and none were taken on sign-in or signed-in pages.
+- **iOS evidence:** physical iPhone (iOS 26.7.3), Expo Go SDK 58, performed and reported by the owner (M1.6). These results are preliminary because Expo Go is not the app's native build.
+- **Acceptance** (M1 gate: Y01–Y04, plus initial Q01):
+
+| ID | Android (emulator, dev build) | iOS (iPhone, Expo Go, preliminary) | Notes |
+|---|---|---|---|
+| Y01 load, search, watch page, channel | PASS | PASS | — |
+| Y02 playback | PASS: play with audio, pause/resume, seek (double tap), full screen in/out, rotation | PASS (same steps) | "Audio stops when access is blocked" is M5 scope (W04). Cellular UNTESTED. On Android, dragging the scrubber could not be automated, so double tap was used to seek. |
+| Y03 navigation | PASS: hardware back, toolbar Back/Home/Reload, external-link prompt, offline before and after load | PASS: edge-swipe back, toolbar, external-link prompt (Cancel stays, Open goes to Safari), offline and retry | HTTP 5xx recovery is covered by unit tests only (cannot be reproduced on demand). Offline during playback UNTESTED. |
+| Y04 website login | PASS: sign-in, Subscriptions tab visible, persistence (reload, new WebView, background, cold restart), sign-out persists | PASS: sign-in, persistence (Reload, Home, background, Expo Go restart), sign-out persists | **Clear site data: NOT IMPLEMENTED** (see decision 1). The owner completed sign-in; the MFA type was not recorded. The engineer did not inspect the subscription feed contents (privacy). |
+| Q01 privacy and security (initial) | PASS: no URL, cookie, token or account data in the Metro log or app logcat. No custom login form, cookie access, user-agent change or injected script. Exact host allowlist; non-HTTPS denied. | Not inspected (Expo Go gives no device logs) | — |
+| B04 background (preview, M5 scope) | Signed out: the website paused playback itself | UNTESTED | Premium risk: see limitations. |
+
+- **Known limitations:**
+  - Android: react-native-webview 14.0.1 allows a top-level load if the JS decision takes more than 250 ms (fails open). M2 route blocking must not rely on this callback alone.
+  - Android: tapping the same external link again after Cancel shows no second prompt. The website reuses the window it named, and that bypasses `onOpenWindow`. Workaround: reload the page.
+  - Pausing on background depends on the website. An account with background play (for example YouTube Premium) may keep playing. Unverified, because the test account has no Premium.
+  - iOS results come from Expo Go only. A native iOS build needs an Apple Developer membership.
+  - After website sign-out, Google's sign-in page still remembers the account. This is normal website behavior.
+  - The typing and SPA-event workarounds for react-native-webview are listed under M1.1.
+- **Decisions required:**
+  1. **Y04 "clear site data".** Not built in M1. It needs a native control: react-native-webview has no cookie-clearing API (only an Android cache clear), and a cookie module would add a dependency that Expo Go may not include. Proposal: build it in M4 together with W06 "clear all local data" (settings screen, with confirmation), or approve a dependency now.
+  2. **URL parser deviation (M1.1).** Accept the strict, fail-closed parser for canonical HTTPS URLs instead of adding a WHATWG URL polyfill.
+  3. **Background playback guard.** Add a native-side pause or unmount on background (M5/B04 scope) instead of relying on website behavior.
+  4. **Gate status.** Approve M1 with decision 1 deferred? Y04 sign-in itself passes on both platforms (iOS preliminary).
+- **Recommended next step:** system engineer review of M1. On approval, start M2 (Shorts-free browser):
+  - rule sets independent of the browser UI
+  - a URL route guard plus a DOM layer
+  - no filtering on `area: 'auth'` pages
+
+#### M1.6 Verification — Android PASS (emulator, dev build); iOS PRELIMINARY PASS (physical iPhone, Expo Go)
+
+Android: see the M1.1–M1.5 evidence below.
+
+iOS setup: physical iPhone (iOS 26.7.3), Expo Go SDK 58, connected to the PC dev server over Wi-Fi. The owner ran and reported every step on 2026-12-02, without sharing screenshots or credentials.
+
+- Y01/B01 PASS: the home page loads with the Back / Home / Reload toolbar; search works; a video plays.
+- Y02 PASS: sound, pause/resume, double-tap seek, full screen in and out, rotation.
+- Y03/B02 PASS:
+  - A channel page opens; swiping in from the left edge goes back; toolbar Back and Home work.
+  - An external description link shows a prompt naming only the site. Cancel stays in the app; Open goes to Safari.
+  - Offline: Airplane mode on, Reload shows "Can't connect"; Airplane mode off, Try again brings the page back.
+- Y04/B03 PASS:
+  - Website sign-in works inside the app's WebView.
+  - The session persists after Reload, after Home, after 30 s in another app, and after swiping Expo Go away and reopening the project.
+  - Sign-out (You → Switch account → Sign out) persists after reopening.
+- Limits:
+  - Expo Go is not the app's native build, so native-build behavior on iOS is unverified.
+  - No device logs were inspected on iOS.
+  - HTTP 5xx and WebView content-process termination were not tested on iOS.
+
+#### M1.4 Authentication feasibility and M1.5 session persistence — Android PASS (emulator); iOS PRELIMINARY PASS (see M1.6)
+Commit: `1cad562` (`feat(browser): load Google sign-in pages in-app`).
 
 Changes:
 - `navigation/urlPolicy.ts`: exact sign-in hosts `accounts.google.com` and `accounts.youtube.com` load in-app (`area: 'auth'`); every other Google host stays external (prompt). Allow decisions now carry `area` (`youtube` | `auth`) so later filtering can skip sign-in pages (CLAUDE.md: no filtering scripts on login pages). No user agent change, no script injection, no cookie access.
@@ -92,17 +171,18 @@ Commands: `npm run check` exit 0 (6 suites, 148 tests). JS only, no native rebui
 Method and privacy: the owner signed in personally on the emulator with the website's own sign-in. No credentials, codes, screenshots or auth URLs were requested or recorded. Signed-in state was checked by the implementation engineer with a script that reads the accessibility tree and prints only a fixed list of generic labels (for example "Sign in", "Switch account", "Google Account") and their positions; no account name, e-mail or video title was printed or stored.
 
 Android evidence (emulator `Pixel_10_Pro_XL`, API 37, WebView 145; dev build):
-- A02 sign-in PASS (owner-reported, then confirmed by labels): website "Sign in" → Google sign-in page in the app WebView → signed in. You tab shows "Switch account", "Google Account", "View channel"; no "Sign in". Home feed shows the signed-in tab bar (Subscriptions, avatar). The owner did not report an "Open in your browser?" prompt during sign-in, so the two sign-in hosts were sufficient for this flow (MFA type, if any, not recorded).
-- A03 persistence PASS:
+- Y04/B03 sign-in PASS (owner-reported, then confirmed by labels): website "Sign in" → Google sign-in page in the app WebView → signed in. You tab shows "Switch account", "Google Account", "View channel"; no "Sign in". Home feed shows the signed-in tab bar (Subscriptions, avatar). The owner did not report an "Open in your browser?" prompt during sign-in, so the two sign-in hosts were sufficient for this flow (MFA type, if any, not recorded).
+- Y04/B03 persistence PASS:
   - Toolbar Reload: still signed in.
   - Toolbar Home (new WebView instance): still signed in.
   - Background 30 s → launcher icon (same activity instance resumed) → reload: still signed in.
   - Cold restart: Home key, 2 s later `am force-stop` (process gone), relaunch: still signed in. Cookies were therefore persisted within 2 s of backgrounding.
-- A04 logout PASS: website You → Switch account → Sign out → signed-out tab bar (no Subscriptions, no avatar), You tab shows "Sign in". After a cold restart (Home, 2 s, force-stop, relaunch) the home page still shows the signed-out tab bar.
+- Y04/B03 sign-out PASS: website You → Switch account → Sign out → signed-out tab bar (no Subscriptions, no avatar), You tab shows "Sign in". After a cold restart (Home, 2 s, force-stop, relaunch) the home page still shows the signed-out tab bar.
 - Q01 PASS: Metro log and `ReactNativeJS` logcat contain no sign-in host, URL path, cookie, token or account detail.
-- **Incident (test procedure, not an app defect):** during the logout-restart check, an automated tap at a fixed position on the signed-out You page hit the website's "Sign in" button. Google opened its sign-in page for the account it remembers after sign-out and showed "Check your phone" (a sign-in prompt sent to the owner's phone). The implementation engineer read only that page's instruction text to identify it, pressed nothing on it, and left with the toolbar Home button; the app stayed signed out. The owner was told the prompt came from this test and not to approve it. Lesson: on signed-out pages, tap only after locating the target by label.
+- Test coordination note: during the logout-restart check the owner was also using the emulator and started a website sign-in (Google "Check your phone" step) at the same time as the engineer's automated taps. The engineer first misattributed this to its own tap and corrected the record after the owner clarified. The signed-out result above was read before that sign-in completed. Agreed procedure from 2026-12-02: the owner does not operate the emulator during automated checks unless asked, and automated taps target elements located by label, not fixed positions.
 - Observation: after website sign-out, Google still remembers the account on its sign-in page (normal website behavior; removable on that page). Relevant for shared devices; no app change proposed.
-- Not tested: iOS (M1.6); background playback while signed in (B04 risk from M1.2; the test account has no Premium, so the Premium risk is still unverified); session expiry over days; multiple accounts.
+- iOS: see M1.6.
+- Not tested: background playback while signed in (B04 risk from M1.2; the test account has no Premium, so the Premium risk is still unverified); session expiry over days; multiple accounts.
 
 #### M1.3 Navigation — Android PASS (emulator); iOS NOT RUN (planned in M1.6)
 Commit: `e5fe750` (`feat(browser): add back navigation, toolbar and confirmed external links`).
