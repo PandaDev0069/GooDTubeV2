@@ -41,3 +41,30 @@ One-time setup per Windows machine (no project files change; EAS builds are unaf
 4. Delete generated native build folders so they are reconfigured: `android/app/.cxx`, `android/app/build` and any `node_modules/*/android/.cxx`. Then run `npx expo run:android` again.
 
 Verify with `& "$env:ANDROID_HOME\cmake\4.1.2\bin\ninja.exe" --version` (expect 1.12 or later). Keep the project in a short path such as `C:\dev\GooDTubeV2` as well. Under CMake 4, the NDK 27 toolchain prints non-fatal "Compatibility with CMake < 3.10" deprecation warnings.
+
+## Standalone Android build (M6.6)
+The release variant embeds the JavaScript bundle and runs without Metro. Production behavior differs from the development build: WebView debugging is off (`webviewDebuggingEnabled={__DEV__}`), the app log (`devLog`) writes nothing, and the APK is not debuggable.
+
+Build (Windows PowerShell, after the setup above):
+
+```powershell
+npm ci
+npx expo prebuild --platform android   # only if android/ does not exist yet
+cd android
+.\gradlew.bat assembleRelease
+```
+
+The APK is written to `android/app/build/outputs/apk/release/app-release.apk` (about 96 MB, all CPU architectures). The first release build takes about 20 minutes; later ones about 3. Build outputs are not committed.
+
+Install on a device or emulator with USB debugging enabled:
+
+```powershell
+adb install -r android\app\build\outputs\apk\release\app-release.apk
+adb shell dumpsys package com.placeholder.goodtube | Select-String pkgFlags   # must not list DEBUGGABLE
+```
+
+Signing:
+- Today the release variant is signed with the Expo template's `debug.keystore`, a publicly known key. It is a **test build for your own devices only**. Because the development build uses the same key, `adb install -r` replaces one with the other and keeps usage history, settings and the website sign-in.
+- Final signing needs the owner's approval of the application identifier (still `com.placeholder.goodtube`) and the owner's own keystore. The keystore and its passwords stay outside the repository (for example in `%USERPROFILE%\.gradle\gradle.properties`). Because `android/` is generated, the signing configuration must come from `app.config.ts` or a config plugin, not from edits to `android/`.
+- Changing the identifier or the key creates a different app for Android: the old one has to be uninstalled, which deletes its usage history, settings and sign-in.
+- The app is not published to any store.
