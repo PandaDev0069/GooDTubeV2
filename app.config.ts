@@ -30,6 +30,10 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
+    // Required by @expo/vector-icons (M7.1). No fonts are embedded: the icon font loads at runtime,
+    // as in Expo Go.
+    'expo-font',
+    'expo-asset',
     [
       'expo-splash-screen',
       {

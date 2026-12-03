@@ -17,7 +17,8 @@ import {
   WEEKDAY_LONG,
 } from '@/features/wellbeing/presentation/format';
 import { useAccess, useNow, useWellbeing } from '@/features/wellbeing/state/WellbeingProvider';
-import { BodyText, Section, StateMessage } from '@/shared/components/ui';
+import { BodyText, Metric, Section, StateMessage } from '@/shared/components/ui';
+import { radius, space, type } from '@/shared/theme/tokens';
 import { usePalette } from '@/shared/theme/usePalette';
 
 const MAX_UPCOMING = 5;
@@ -190,43 +191,19 @@ export function UsageScreen({ focused }: { readonly focused: boolean }) {
   );
 }
 
-function Metric({ label, value }: { readonly label: string; readonly value: string }) {
-  const palette = usePalette();
-  return (
-    <View style={styles.metric} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Text style={[styles.metricLabel, { color: palette.textSecondary }]}>{label}</Text>
-      <Text style={[styles.metricValue, { color: palette.text }]}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   content: {
-    paddingBottom: 32,
+    paddingBottom: space.xxxl,
   },
   statusTitle: {
-    fontSize: 17,
-    fontWeight: '600',
-    paddingTop: 10,
-  },
-  metric: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  metricLabel: {
-    fontSize: 15,
-  },
-  metricValue: {
-    fontSize: 17,
-    fontWeight: '600',
+    ...type.headline,
+    paddingTop: space.md,
   },
   track: {
-    height: 8,
-    borderRadius: 4,
+    height: space.sm,
+    borderRadius: radius.sm,
     overflow: 'hidden',
-    marginVertical: 10,
+    marginVertical: space.md,
   },
   fill: {
     height: '100%',
@@ -234,16 +211,16 @@ const styles = StyleSheet.create({
   chart: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 12,
-    gap: 6,
+    paddingVertical: space.md,
+    gap: space.sm,
   },
   bar: {
     flex: 1,
     alignItems: 'center',
   },
   barValue: {
-    fontSize: 11,
-    marginBottom: 4,
+    ...type.caption,
+    marginBottom: space.xs,
   },
   barArea: {
     height: 80,
@@ -251,11 +228,11 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   barFill: {
-    borderRadius: 3,
+    borderRadius: radius.sm,
     minHeight: 2,
   },
   barLabel: {
-    fontSize: 12,
-    marginTop: 4,
+    ...type.caption,
+    marginTop: space.xs,
   },
 });

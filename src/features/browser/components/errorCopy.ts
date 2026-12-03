@@ -35,7 +35,7 @@ export function errorCopy(error: BrowserError): ErrorCopy {
     case 'renderer':
       return {
         title: 'The page stopped unexpectedly',
-        message: 'Reload the page to continue.',
+        message: 'Try again to reload the page.',
       };
     case 'unknown':
       return {

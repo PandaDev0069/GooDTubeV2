@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
   isOvernight,
@@ -18,7 +18,9 @@ import {
 } from '@/features/wellbeing/presentation/format';
 import { StorageErrorView } from '@/features/wellbeing/components/StorageErrorView';
 import { useWellbeing } from '@/features/wellbeing/state/WellbeingProvider';
+import { AppSwitch } from '@/shared/components/AppSwitch';
 import { ActionButton, BodyText, Section, StateMessage } from '@/shared/components/ui';
+import { radius, size, space, type } from '@/shared/theme/tokens';
 import { usePalette } from '@/shared/theme/usePalette';
 
 import { writeErrorMessage } from './writeErrors';
@@ -205,7 +207,7 @@ function EditorForm({
       <Section title="Status">
         <View style={styles.switchRow}>
           <Text style={[styles.switchLabel, { color: palette.text }]}>Use this blocked time</Text>
-          <Switch
+          <AppSwitch
             accessibilityLabel="Use this blocked time"
             style={styles.switch}
             value={draft.enabled}
@@ -257,47 +259,47 @@ function EditorForm({
 
 const styles = StyleSheet.create({
   content: {
-    paddingBottom: 32,
+    paddingBottom: space.xxxl,
   },
   days: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    paddingVertical: 10,
+    gap: space.sm,
+    paddingVertical: space.md,
   },
   day: {
-    minWidth: 48,
-    minHeight: 48,
-    borderRadius: 24,
+    minWidth: size.touchTarget,
+    minHeight: size.touchTarget,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 8,
+    paddingHorizontal: space.sm,
   },
   dayText: {
-    fontSize: 15,
+    ...type.body,
     fontWeight: '600',
   },
   switchRow: {
-    minHeight: 48,
+    minHeight: size.touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: space.md,
   },
   // The Android switch is 27 dp high by itself; the minimum keeps a 48 dp touch target.
   switch: {
-    minWidth: 48,
-    minHeight: 48,
+    minWidth: size.touchTarget,
+    minHeight: size.touchTarget,
   },
   switchLabel: {
     flex: 1,
-    fontSize: 16,
+    ...type.callout,
   },
   messages: {
-    marginHorizontal: 20,
-    marginTop: 12,
+    marginHorizontal: space.xl,
+    marginTop: space.md,
   },
   error: {
-    fontSize: 15,
+    ...type.body,
   },
 });

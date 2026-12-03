@@ -1,7 +1,8 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ActionButton, BodyText, Section, StateMessage } from '@/shared/components/ui';
+import { ActionButton, BodyText, Metric, Section, StateMessage } from '@/shared/components/ui';
+import { space, type } from '@/shared/theme/tokens';
 import { usePalette } from '@/shared/theme/usePalette';
 
 import {
@@ -122,52 +123,26 @@ function capitalize(text: string): string {
   return text.length === 0 ? text : `${text[0]?.toUpperCase() ?? ''}${text.slice(1)}`;
 }
 
-function Metric({ label, value }: { readonly label: string; readonly value: string }) {
-  const palette = usePalette();
-  return (
-    <View style={styles.metric} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Text style={[styles.metricLabel, { color: palette.textSecondary }]}>{label}</Text>
-      <Text style={[styles.metricValue, { color: palette.text }]}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   fill: {
     flex: 1,
   },
   content: {
-    paddingBottom: 32,
+    paddingBottom: space.xxxl,
   },
   header: {
-    paddingHorizontal: 20,
-    paddingTop: 32,
-    gap: 6,
+    paddingHorizontal: space.xl,
+    paddingTop: space.xxxl,
+    gap: space.sm,
   },
   title: {
-    fontSize: 26,
-    fontWeight: '700',
+    ...type.title1,
   },
   reason: {
-    fontSize: 17,
-    lineHeight: 23,
+    ...type.lead,
   },
   countdown: {
-    fontSize: 22,
-    fontWeight: '600',
-    paddingTop: 10,
-  },
-  metric: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  metricLabel: {
-    fontSize: 15,
-  },
-  metricValue: {
-    fontSize: 17,
-    fontWeight: '600',
+    ...type.title2,
+    paddingTop: space.md,
   },
 });

@@ -1,5 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { FilledButton } from '@/shared/components/ui';
+import { space, type } from '@/shared/theme/tokens';
 import { usePalette } from '@/shared/theme/usePalette';
 
 import type { BrowserError } from '../state/loadErrors';
@@ -11,7 +13,10 @@ interface Props {
   readonly onGoHome: () => void;
 }
 
-/** Native error state shown over the WebView. Shows no URL and offers no certificate bypass. */
+/**
+ * Native error state shown over the WebView. Shows no URL and offers no certificate bypass. With
+ * no native toolbar (M7.2), its two buttons are the way out of a failed load.
+ */
 export function BrowserErrorView({ error, onRetry, onGoHome }: Props) {
   const palette = usePalette();
   const copy = errorCopy(error);
@@ -25,26 +30,8 @@ export function BrowserErrorView({ error, onRetry, onGoHome }: Props) {
       </Text>
       <Text style={[styles.message, { color: palette.textSecondary }]}>{copy.message}</Text>
       <View style={styles.actions}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onRetry}
-          style={({ pressed }) => [
-            styles.button,
-            { backgroundColor: palette.accent, opacity: pressed ? 0.8 : 1 },
-          ]}
-        >
-          <Text style={[styles.buttonText, { color: palette.onAccent }]}>Try again</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onGoHome}
-          style={({ pressed }) => [
-            styles.button,
-            { backgroundColor: palette.surface, opacity: pressed ? 0.8 : 1 },
-          ]}
-        >
-          <Text style={[styles.buttonText, { color: palette.text }]}>Go to home page</Text>
-        </Pressable>
+        <FilledButton label="Try again" onPress={onRetry} />
+        <FilledButton label="Go to home page" variant="secondary" onPress={onGoHome} />
       </View>
     </View>
   );
@@ -52,36 +39,19 @@ export function BrowserErrorView({ error, onRetry, onGoHome }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
+    ...StyleSheet.absoluteFill,
     justifyContent: 'center',
-    padding: 24,
-    gap: 12,
+    padding: space.xxl,
+    gap: space.md,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '600',
+    ...type.title2,
   },
   message: {
-    fontSize: 16,
-    lineHeight: 22,
+    ...type.callout,
   },
   actions: {
-    marginTop: 12,
-    gap: 12,
-  },
-  button: {
-    minHeight: 48,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
-  buttonText: {
-    fontSize: 16,
-    fontWeight: '600',
+    marginTop: space.md,
+    gap: space.md,
   },
 });

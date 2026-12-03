@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MINUTES_PER_DAY } from '@/features/wellbeing/domain/localDate';
 import { formatMinuteOfDay } from '@/features/wellbeing/presentation/format';
+import { PRESSED_OPACITY, radius, size, space, type } from '@/shared/theme/tokens';
 import { usePalette } from '@/shared/theme/usePalette';
 
 export const MINUTE_STEP = 5;
@@ -12,7 +13,7 @@ function wrap(minuteOfDay: number): number {
 
 /**
  * Time of day with hour and 5-minute steppers that wrap around midnight. Every button has a
- * spoken label and a 44 pt target; the value is read as "Start 07:00".
+ * spoken label and a 48 dp target; the value is read as "Start 07:00".
  */
 export function TimeField({
   label,
@@ -69,7 +70,7 @@ function StepButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.step,
-        { backgroundColor: palette.background, opacity: pressed ? 0.6 : 1 },
+        { backgroundColor: palette.background, opacity: pressed ? PRESSED_OPACITY : 1 },
       ]}
     >
       <Text style={[styles.stepText, { color: palette.accent }]}>{text}</Text>
@@ -79,33 +80,30 @@ function StepButton({
 
 const styles = StyleSheet.create({
   row: {
-    paddingVertical: 8,
-    gap: 6,
+    paddingVertical: space.sm,
+    gap: space.sm,
   },
   label: {
-    fontSize: 15,
-    fontWeight: '400',
+    ...type.body,
   },
   value: {
-    fontSize: 22,
-    fontWeight: '600',
+    ...type.title2,
     fontVariant: ['tabular-nums'],
   },
   controls: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: space.sm,
   },
   step: {
     minWidth: 56,
-    minHeight: 48,
-    borderRadius: 24,
-    paddingHorizontal: 12,
+    minHeight: size.touchTarget,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepText: {
-    fontSize: 16,
-    fontWeight: '600',
+    ...type.button,
   },
 });

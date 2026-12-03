@@ -5,7 +5,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -20,7 +19,9 @@ import { overlappingWindowIds } from '@/features/wellbeing/domain/schedule';
 import { StorageErrorView } from '@/features/wellbeing/components/StorageErrorView';
 import { describeWindow, formatDuration } from '@/features/wellbeing/presentation/format';
 import { useWellbeing } from '@/features/wellbeing/state/WellbeingProvider';
-import { ActionButton, BodyText, Section, StateMessage } from '@/shared/components/ui';
+import { AppSwitch } from '@/shared/components/AppSwitch';
+import { ActionButton, BodyText, Section, StateMessage, StatusNote } from '@/shared/components/ui';
+import { radius, size, space, type } from '@/shared/theme/tokens';
 import { usePalette } from '@/shared/theme/usePalette';
 
 import { writeErrorMessage } from './writeErrors';
@@ -116,7 +117,7 @@ function DailyLimitSection() {
     >
       <View style={styles.row}>
         <Text style={[styles.rowLabel, { color: palette.text }]}>Limit daily use</Text>
-        <Switch
+        <AppSwitch
           accessibilityLabel="Limit daily use"
           style={styles.switch}
           value={dailyLimit.enabled}
@@ -143,18 +144,7 @@ function DailyLimitSection() {
           <ActionButton label="Save" disabled={!edited} onPress={() => void saveMinutes()} />
         </View>
       </View>
-      {message === null ? null : (
-        <Text
-          accessibilityLiveRegion="polite"
-          accessibilityRole={message.error ? 'alert' : 'text'}
-          style={[
-            styles.message,
-            { color: message.error ? palette.danger : palette.textSecondary },
-          ]}
-        >
-          {message.text}
-        </Text>
-      )}
+      {message === null ? null : <StatusNote error={message.error}>{message.text}</StatusNote>}
     </Section>
   );
 }
@@ -202,7 +192,7 @@ function BlockedTimesSection({ onEditWindow }: Pick<SettingsScreenProps, 'onEdit
                 </Text>
               ) : null}
             </Pressable>
-            <Switch
+            <AppSwitch
               // Screen readers add the state ("switch, off"), so the label names only the period.
               accessibilityLabel={`Use ${description}`}
               style={styles.switch}
@@ -212,18 +202,13 @@ function BlockedTimesSection({ onEditWindow }: Pick<SettingsScreenProps, 'onEdit
           </View>
         );
       })}
-      {message === null ? null : (
-        <Text accessibilityRole="alert" style={[styles.message, { color: palette.danger }]}>
-          {message}
-        </Text>
-      )}
+      {message === null ? null : <StatusNote error>{message}</StatusNote>}
       <ActionButton label="Add blocked time" onPress={() => onEditWindow(null)} />
     </Section>
   );
 }
 
 function UsageDataSection() {
-  const palette = usePalette();
   const clearUsage = useWellbeing((state) => state.clearUsage);
   const [message, setMessage] = useState<{ readonly error: boolean; readonly text: string } | null>(
     null,
@@ -258,66 +243,52 @@ function UsageDataSection() {
   return (
     <Section title="Usage data">
       <ActionButton label="Clear usage history" destructive onPress={confirm} />
-      {message === null ? null : (
-        <Text
-          accessibilityLiveRegion="polite"
-          accessibilityRole={message.error ? 'alert' : 'text'}
-          style={[
-            styles.message,
-            { color: message.error ? palette.danger : palette.textSecondary },
-          ]}
-        >
-          {message.text}
-        </Text>
-      )}
+      {message === null ? null : <StatusNote error={message.error}>{message.text}</StatusNote>}
     </Section>
   );
 }
 
 const styles = StyleSheet.create({
   content: {
-    paddingBottom: 32,
+    paddingBottom: space.xxxl,
   },
   row: {
-    minHeight: 52,
+    minHeight: size.listRow,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: space.md,
   },
   rowLabel: {
-    fontSize: 16,
+    ...type.callout,
   },
   windowText: {
     flex: 1,
     alignSelf: 'stretch',
     justifyContent: 'center',
-    paddingVertical: 8,
+    paddingVertical: space.sm,
   },
   // The Android switch is 27 dp high by itself; the minimum keeps a 48 dp touch target.
   switch: {
-    minWidth: 48,
-    minHeight: 48,
+    minWidth: size.touchTarget,
+    minHeight: size.touchTarget,
   },
   note: {
-    fontSize: 13,
-    marginTop: 2,
+    ...type.footnote,
+    marginTop: space.xxs,
   },
   inputGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: space.md,
   },
   input: {
     minWidth: 72,
-    minHeight: 48,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    fontSize: 17,
+    minHeight: size.touchTarget,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    // Size only: a line height on an Android text field can clip its text.
+    fontSize: type.lead.fontSize,
     textAlign: 'right',
-  },
-  message: {
-    fontSize: 14,
-    paddingBottom: 10,
   },
 });

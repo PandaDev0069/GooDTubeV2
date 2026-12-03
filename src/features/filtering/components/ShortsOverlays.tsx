@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { radius, size, space, type } from '@/shared/theme/tokens';
 import { usePalette } from '@/shared/theme/usePalette';
 
 import type { ShortsGuardStatus } from '../integration/useShortsGuard';
@@ -123,46 +124,44 @@ const styles = StyleSheet.create({
     left: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
-    gap: 16,
+    padding: space.xxl,
+    gap: space.lg,
   },
   message: {
     alignItems: 'center',
-    gap: 8,
+    gap: space.sm,
     maxWidth: 420,
   },
   title: {
-    fontSize: 18,
-    fontWeight: '600',
+    ...type.headline,
     textAlign: 'center',
   },
   body: {
-    fontSize: 15,
+    ...type.body,
     textAlign: 'center',
   },
   button: {
-    minHeight: 48,
-    paddingHorizontal: 20,
-    borderRadius: 24,
+    minHeight: size.touchTarget,
+    paddingHorizontal: space.xl,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonLabel: {
-    fontSize: 15,
-    fontWeight: '600',
+    ...type.button,
   },
   notice: {
     position: 'absolute',
-    left: 16,
-    right: 16,
-    bottom: 16,
-    borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    left: space.lg,
+    right: space.lg,
+    bottom: space.lg,
+    borderRadius: radius.md,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
     alignItems: 'center',
   },
   noticeText: {
-    fontSize: 14,
+    ...type.footnote,
     fontWeight: '600',
   },
 });

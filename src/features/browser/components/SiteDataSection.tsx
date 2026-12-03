@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert } from 'react-native';
 
-import { ActionButton, BodyText, Section } from '@/shared/components/ui';
-import { usePalette } from '@/shared/theme/usePalette';
+import { ActionButton, BodyText, Section, StatusNote } from '@/shared/components/ui';
 
 import { useBrowserSession } from '../session/browserSession';
 import { createSiteDataService, type SiteDataService } from '../session/siteData';
@@ -21,7 +20,6 @@ function getDefaultService(): SiteDataService {
  * the section says so instead of offering an incomplete reset.
  */
 export function SiteDataSection({ service }: { readonly service?: SiteDataService }) {
-  const palette = usePalette();
   const siteData = service ?? getDefaultService();
   const notifySiteDataCleared = useBrowserSession((state) => state.notifySiteDataCleared);
   const [busy, setBusy] = useState(false);
@@ -81,19 +79,7 @@ export function SiteDataSection({ service }: { readonly service?: SiteDataServic
         busy={busy}
         onPress={confirm}
       />
-      {message === null ? null : (
-        <Text
-          accessibilityLiveRegion="polite"
-          accessibilityRole={message.error ? 'alert' : 'text'}
-          style={{
-            color: message.error ? palette.danger : palette.textSecondary,
-            fontSize: 14,
-            paddingBottom: 10,
-          }}
-        >
-          {message.text}
-        </Text>
-      )}
+      {message === null ? null : <StatusNote error={message.error}>{message.text}</StatusNote>}
     </Section>
   );
 }
