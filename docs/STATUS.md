@@ -1,6 +1,6 @@
 # Development status — living record
 
-Current state (2026-12-03): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) approved as a completed feasibility investigation: no ad filter and no toggle (ADR-020, ADR-021). M4 (well-being foundation) conditionally approved (2026-12-03); its iPhone (Expo Go) check is pending. M5 (tracking and enforcement) implemented and verified on Android, including signed-in login persistence and the signed-in website-data reset; awaiting system engineer review. iPhone checks for M4 and M5 are deferred by the owner until MVP development is complete (2026-12-03). M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
+Current state (2026-12-03): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) approved as a completed feasibility investigation: no ad filter and no toggle (ADR-020, ADR-021). M4 (well-being foundation) conditionally approved (2026-12-03). M5 (tracking and enforcement) conditionally approved on Android evidence (2026-12-03); ADR-028 to ADR-031 provisionally accepted. M4 and M5 iPhone checks are deferred by the owner until MVP development is complete. M6 (stabilization, verification and MVP acceptance) authorized and in progress. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
 
 | Milestone | State | Commit | Android | iOS |
 |---|---|---|---|---|
@@ -9,11 +9,11 @@ Current state (2026-12-03): M0 and M1 complete and approved by the system engine
 | M2 Shorts | COMPLETE — APPROVED (system engineer, 2026-12-02); signed-in JA, direct iOS Shorts URLs and the Android popup leak deferred to M6 | `63057bd`, `22776d8`, `6a886dd`, `b5cc5bc` (+ docs) | PASS (emulator, dev build; signed-in JA untested) | PRELIMINARY PASS (physical iPhone, Expo Go) |
 | M3 Content filter | COMPLETE (feasibility only) — APPROVED (system engineer, 2026-12-02); Y07 not implemented by owner decision (ADR-020) | `deef191`, `73abe06` | Survey done (emulator, dev build; signed in and out, EN and JA) | Owner-reported: no ads seen (Expo Go, preliminary) |
 | M4 Policies/storage | CONDITIONALLY APPROVED (system engineer, 2026-12-03); iPhone check pending | `fd93284`, `f341f7d`, `9c465cb`, `dc93cc4` (+ docs) | PASS (emulator, dev build, signed out) | NOT RUN (owner-assisted Expo Go check pending) |
-| M5 Enforcement | IMPLEMENTED — awaiting system engineer review; iPhone check deferred (owner) | `8f3d5a0` (M5.0), `0827143` (+ docs) | PASS (emulator, dev build; signed in and out) | NOT RUN (deferred by owner until MVP development is complete) |
-| M6 Acceptance | NOT STARTED | — | NOT RUN | NOT RUN |
+| M5 Enforcement | CONDITIONALLY APPROVED (system engineer, 2026-12-03); iPhone check deferred (owner) | `8f3d5a0` (M5.0), `0827143` (+ docs) | PASS (emulator, dev build; signed in and out) | NOT RUN (deferred by owner until MVP development is complete) |
+| M6 Acceptance | IN PROGRESS (authorized 2026-12-03) | — | NOT RUN | NOT RUN |
 
 ## Next step (2026-12-03)
-M5 report below, for system engineer review. No M6 work before review. The owner will run the iPhone (Expo Go) checks for M4 and M5 after MVP development is complete (owner, 2026-12-03); iOS stays NOT RUN until then. The Android emulator is signed out again (the signed-in website-data reset test signed it out on purpose).
+M6 in progress: M6.1 defect fixes first, then the audits (M6.2, M6.3), Android regression (M6.4), UI review (M6.5), the standalone Android build (M6.6), the iPhone checklist (M6.7) and the final documentation and acceptance report (M6.8). The owner will run the combined iPhone checklist after MVP development is complete; iOS stays NOT RUN until then. No post-MVP feature work.
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
@@ -58,6 +58,26 @@ Recorded 2026-12-02 by implementation engineer. No credentials or account identi
 - App identifier `com.placeholder.goodtube` (iOS/Android) is a placeholder; owner must choose the final ID before any signing.
 - No LICENSE (system engineer: do not add yet).
 - Proposed defaults in requirements/ADRs await product owner changes if needed.
+
+## System engineer M5 conditional approval and M6 authorization (2026-12-03)
+M5 conditionally approved: the Android runtime evidence is accepted; the M4 and M5 iPhone checks stay pending by owner decision. Approved decisions:
+- ADR-028 to ADR-031 provisionally accepted.
+- The Android `webview-guard` module is kept.
+- Five-second usage checkpoints and clock-change detection are kept.
+- Returning from the background reopens the last allowed page.
+- Ad filtering stays out of scope.
+- The signed-in Android website-data reset verification is accepted.
+- No Apple Developer membership without owner approval.
+
+M6 authorized (final stabilization, verification and MVP acceptance):
+- **M6.1 Outstanding defects:** the Android temporary popup WebView leak; repeated external-link navigation after Cancel; storage initialization that never completes (bounded timeout, clear error screen with Try again, no competing connections or initialization operations on retry, access blocked during the failure); unexpected autoplay after the background; the development-only lifecycle defects. No unnecessary third-party patches; any required patch must be reproducible, version-controlled and documented.
+- **M6.2 Usage accounting audit:** monotonic and wall clock separation, checkpoint idempotency, concurrent storage operations, rapid lifecycle transitions, manual clock and time-zone changes, midnight, long JavaScript stalls, process termination, reset during a session. The 5 s loss bound applies only under normal checkpoint operation. Investigate the rule that discards gaps over 30 s (it can undercount legitimate foreground use). Never invent usage for an unknown interval. Measure and document the remaining limitations.
+- **M6.3 Enforcement and security audit:** Watch entry points, deep links and unknown routes, back navigation, popups, the Android navigation decision timeout (no unauthorized top-level page may stay accessible after a failed decision), external URL validation, sign-in page isolation, untrusted WebView messages, background playback, full screen termination, Shorts failure recovery. The Android guard must not affect unrelated views or needlessly interrupt sign-in. Test foreground interruptions, screen lock, notification shade, app switching and rapid resume. Do not rely solely on OS suspension as proof that iOS audio stops.
+- **M6.4 Complete Android regression:** the full matrix in `04-testing.md` plus the deferred cases (signed-in Japanese, network loss during playback, manual clock and time-zone changes, repeated blocked-period boundaries, overlapping restrictions, signed in and out, login persistence, website-data clearing, Shorts on all supported surfaces, repeated background and foreground, long browsing and resource use). Synthetic fixtures where the live site cannot reproduce a failure; record simulated vs runtime; restore temporary settings.
+- **M6.5 UI and usability review:** spacing and typography, light and dark, portrait and landscape, safe areas, accessibility labels, touch targets, long text and large fonts, empty/loading/blocked/error states, validation and confirmations. No unnecessary redesign.
+- **M6.6 Standalone Android build** for personal installation: runs without Metro, production bundle, SQLite, native modules, website login, Shorts filtering, tracking and enforcement, release logging and debugging restrictions. Owner approves the final app identifier before final signing. No store publication; no signing keys or credentials in Git; document build and installation.
+- **M6.7 Combined iPhone checklist** (M1–M6) with instructions and expected outcomes: login and persistence, Shorts, settings and database persistence, daily limit, schedules, usage statistics, full screen enforcement, background audio, screen lock, automatic unlocking, restart recovery, direct Shorts URL rejection, unsupported website-data clearing. Expo Go is preliminary; native iOS acceptance stays separate. If the owner is unavailable, iOS is NOT RUN.
+- **M6.8 Final documentation and acceptance:** update README, CLAUDE.md, requirements, architecture, plan, testing, decisions and STATUS; create `docs/MVP-ACCEPTANCE.md`, `docs/KNOWN-LIMITATIONS.md`, `docs/MAINTENANCE.md` (including Shorts filter maintenance), `docs/IOS-TEST-CHECKLIST.md` and `CHANGELOG.md`. Run all checks, Expo Doctor and runtime tests; commit each verified correction separately; submit the final report. The cross-platform MVP is not fully accepted while mandatory iOS tests are outstanding. No post-MVP feature development.
 
 ## System engineer M4 conditional approval and M5 authorization (2026-12-03)
 M4 conditionally approved: the Android implementation evidence is accepted; the owner-assisted iPhone check is still pending and is not marked passed. Approved decisions:
@@ -186,7 +206,7 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 
 ## Milestone reports
 
-### 2026-12-03 — M5 Tracking and enforcement (implemented — awaiting system engineer review)
+### 2026-12-03 — M5 Tracking and enforcement (conditionally approved by the system engineer 2026-12-03; iPhone check deferred)
 
 #### M5 completion report
 

@@ -46,7 +46,7 @@
 ## Decisions from the M4 review (system engineer, 2026-12-03)
 ADR-022 to ADR-027 provisionally accepted on their summaries. The Android website-data module is kept; clearing stays explicitly unavailable on iOS and in Expo Go. A signed-in Android session must be cleared once before M6 acceptance. The owner's iPhone checks for M4 remain pending.
 
-## Proposals from M5 (implementation, 2026-12-03; awaiting system engineer review)
+## Proposals from M5 (implementation, 2026-12-03; provisionally accepted 2026-12-03)
 - ADR-028: usage tracker (`src/features/wellbeing/tracking/usageTracker.ts`).
   - Elapsed time comes from the monotonic clock (`performance.now()`), so delayed, skipped or suspended timers and wall-clock changes neither add nor remove time. Each measured span is assigned to local dates by the wall clock at the end of the span and split at local midnight.
   - Operations are serialized, and each one is timed when it is called. A stop that waits behind a write therefore adds nothing.
@@ -66,6 +66,9 @@ ADR-022 to ADR-027 provisionally accepted on their summaries. The Android websit
   - On Android, React Native's renderer applies view removals only while the activity is resumed (`FabricUIManager.onHostPause` pauses its frame callback), so the unmount alone first takes effect when the app returns. A local module (`modules/webview-guard`) therefore loads `about:blank` in every WebView of the activity in the native pause callback, which unloads the page and its media at once. Cookies and storage are untouched.
   - iOS relies on the system suspending the app, which has no background audio mode. Unverified until a native iOS build exists (ADR-013).
 - ADR-031: when a restriction ends, Watch returns on its own with a new WebView at the home page. There is no override, snooze or "continue" action. Settings and Usage remain available while Watch is blocked. Unknown app links (for example `goodtube:///watch`) redirect to the Watch tab through `src/app/+not-found.tsx`, so they pass the same gate; a link path is never loaded in the WebView.
+
+## Decisions from the M5 review (system engineer, 2026-12-03)
+ADR-028 to ADR-031 provisionally accepted. The Android `webview-guard` module, the 5-second checkpoints with clock-change detection, and reopening the last allowed page after the background are kept. Ad filtering stays out of scope. The signed-in Android website-data reset verification is accepted. No Apple Developer membership without owner approval. M5 is conditionally approved on Android evidence; the iPhone checks remain pending by owner decision.
 
 ## Risks
 | Risk | Severity | Mitigation / fallback |
