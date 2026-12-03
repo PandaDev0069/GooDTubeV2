@@ -10,6 +10,7 @@ import { addDays, formatLocalDate } from '../domain/localDate';
 import type { BlockedWindow, BlockedWindowInput } from '../domain/schedule';
 import { usageSeries, type DailyUsage } from '../domain/usage';
 import type { WellbeingRepositories } from '../repositories';
+import type { EngineSlot } from './engineSlot';
 
 /** An open database with its repositories. */
 export interface StorageSession {
@@ -29,6 +30,11 @@ export interface WellbeingDeps {
   readonly lifecycle: LifecycleSource;
   /** Calendar of the current time zone; called for every evaluation so zone changes apply. */
   calendar(): TimeZoneCalendar;
+  /**
+   * Shared by the engines of one app process, so a newer engine retires an older one (see
+   * `EngineSlot`). Without it, engines are independent.
+   */
+  readonly engineSlot?: EngineSlot;
 }
 
 export interface WellbeingStoreOptions {
@@ -79,6 +85,11 @@ export interface WellbeingState {
   clearUsage(): Promise<WriteResult>;
   /** Closes and deletes the database, then loads a new empty one (after user confirmation). */
   resetStorage(): Promise<WriteResult>;
+  /**
+   * Closes the database for good (the engine was retired, see `EngineSlot`): status `error`, no
+   * repositories; an open in progress is closed when it completes.
+   */
+  close(): Promise<void>;
 }
 
 export type WellbeingStore = StoreApi<WellbeingState>;
@@ -290,6 +301,17 @@ export function createWellbeingStore(
         await load();
         const { status, errorCode } = get();
         return status === 'ready' ? { ok: true } : { ok: false, code: errorCode ?? 'unavailable' };
+      },
+
+      close: async () => {
+        generation += 1;
+        set({ status: 'error', errorCode: 'unavailable' });
+        if (opening !== null) {
+          await opening.catch(() => undefined);
+        }
+        const closing = session;
+        session = null;
+        await closing?.close().catch(() => undefined);
       },
     };
   });

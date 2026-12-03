@@ -85,6 +85,8 @@ describe('database creation and migrations', () => {
       expect.objectContaining({ daily_limit_enabled: 1, daily_limit_minutes: 45 }),
     );
     expect(await second.getFirst('PRAGMA journal_mode')).toEqual({ journal_mode: 'wal' });
+    // A second connection's write waits instead of failing at once (engine handover, M6.1).
+    expect(await second.getFirst('PRAGMA busy_timeout')).toEqual({ timeout: 3000 });
     await second.close();
   });
 
@@ -140,7 +142,7 @@ describe('safe initialization', () => {
   });
 
   it('closes the connection when preparing it fails', async () => {
-    const connection = openNodeConnection({ failWhen: (sql) => sql.startsWith('PRAGMA journal') });
+    const connection = openNodeConnection({ failWhen: (sql) => sql.includes('PRAGMA journal') });
     const close = jest.spyOn(connection, 'close');
     await expect(openAppDatabase(async () => connection)).rejects.toMatchObject({
       code: 'unavailable',

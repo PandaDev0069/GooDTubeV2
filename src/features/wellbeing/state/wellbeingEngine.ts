@@ -1,3 +1,5 @@
+import { devLog } from '@/shared/logging/devLog';
+
 import { createAccessCoordinator, type AccessCoordinator } from '../policy/accessCoordinator';
 import { createUsageTracker, type UsageTracker } from '../tracking/usageTracker';
 import { createWellbeingStore, type WellbeingDeps, type WellbeingStore } from './wellbeingStore';
@@ -10,7 +12,8 @@ export interface WellbeingEngine {
   /**
    * Opens storage (unless it is already open and loaded) and starts policy evaluation; returns a
    * stop function. Starting again after a stop keeps the open storage, so a development refresh
-   * that re-runs the effect neither resets usage tracking nor removes the browser (M6.1).
+   * that re-runs the effect neither resets usage tracking nor removes the browser (M6.1). Starting
+   * retires another engine of the same `engineSlot` (an Android activity relaunch, M6.1).
    */
   start(): () => void;
 }
@@ -36,16 +39,47 @@ export function createWellbeingEngine(deps: WellbeingDeps): WellbeingEngine {
     tracker,
   });
 
-  return {
+  const slot = deps.engineSlot;
+  const engine: WellbeingEngine = {
     store,
     tracker,
     coordinator,
     start: () => {
-      const stop = coordinator.start();
+      const previous = slot?.current ?? null;
+      if (previous !== null && previous.owner !== engine) {
+        devLog('policy', { event: 'engine-replaced' });
+        previous.retire();
+      }
+      const stopCoordinator = coordinator.start();
       if (store.getState().status !== 'ready') {
         void store.getState().load();
+      }
+      let stopped = false;
+      // The engine stays in the slot after it stops: React may remove the old root before or after
+      // the new root starts, and either way the next engine retires this one (closing storage).
+      const stop = () => {
+        if (stopped) {
+          return;
+        }
+        stopped = true;
+        stopCoordinator(); // stops counting and saves (queued in the tracker)
+      };
+      if (slot !== undefined) {
+        slot.current = {
+          owner: engine,
+          retire: () => {
+            stop();
+            // Queued after the final save; then the database connection is released.
+            void tracker
+              .flush()
+              .catch(() => undefined)
+              .then(() => store.getState().close())
+              .then(() => devLog('policy', { event: 'previous-engine-closed' }));
+          },
+        };
       }
       return stop;
     },
   };
+  return engine;
 }

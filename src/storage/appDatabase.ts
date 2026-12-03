@@ -22,9 +22,13 @@ export async function openAppDatabase(openConnection: OpenConnection): Promise<S
   }
   const db = createSqlDatabase(connection);
   try {
-    // WAL keeps reads available during the short checkpoint writes; foreign keys are unused today
-    // but enabled so future migrations cannot forget them.
-    await db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+    // A write waits up to 3 s for another connection's write instead of failing at once (two
+    // connections exist briefly when an Android activity relaunch replaces the engine, M6.1). WAL
+    // keeps reads available during the short checkpoint writes; foreign keys are unused today but
+    // enabled so future migrations cannot forget them.
+    await db.exec(
+      'PRAGMA busy_timeout = 3000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;',
+    );
     await migrate(db);
     return db;
   } catch (error) {

@@ -433,6 +433,7 @@ export function createAccessCoordinator(deps: AccessCoordinatorDeps): AccessCoor
       });
       void evaluate('startup');
       return () => {
+        devLog('policy', { event: 'stopped' });
         running = false;
         unsubscribeLifecycle();
         unsubscribeStore();

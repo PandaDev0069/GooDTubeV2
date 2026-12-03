@@ -5,7 +5,11 @@ import { deleteExpoDatabase, openExpoConnection } from '@/storage/expoConnection
 
 import { createDeviceCalendar } from '../domain/calendar';
 import { createWellbeingRepositories } from '../repositories';
+import { createEngineSlot } from './engineSlot';
 import type { WellbeingDeps } from './wellbeingStore';
+
+/** One per JavaScript runtime: every app root of this process shares it (see `EngineSlot`). */
+const processEngineSlot = createEngineSlot();
 
 /** Device storage (expo-sqlite), system clocks and timers, React Native AppState, device time zone. */
 export function createProductionDeps(): WellbeingDeps {
@@ -20,5 +24,6 @@ export function createProductionDeps(): WellbeingDeps {
     scheduler: systemScheduler,
     lifecycle: systemLifecycle,
     calendar: createDeviceCalendar,
+    engineSlot: processEngineSlot,
   };
 }
