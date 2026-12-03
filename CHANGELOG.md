@@ -32,4 +32,5 @@ All notable changes to GooDTube. The format follows [Keep a Changelog](https://k
 - Shorts rule set `2026.12.03-1`: the website's built-in Shorts tab, shown when its tab data does not load, is hidden too (`befb5f8`).
 - In landscape, Usage, Settings and the schedule editor keep their content clear of the display cutout and the gesture bar; the editor also in portrait (`5525e42`).
 - Blocked-time switches are named by what they control ("Use Weekdays · 22:00–07:00", "Use this blocked time"); screen readers previously announced "… on, switch, off" (`a1a0fe2`).
-- Daily limit: Save is available after any edit and explains an invalid value; it was greyed out without a reason.
+- Daily limit: Save is available after any edit and explains an invalid value; it was greyed out without a reason (`668b80a`).
+- The Usage week chart is drawn against at least one hour, so a few minutes no longer fill a whole bar; day labels stay on one line at large font sizes.

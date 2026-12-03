@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Alert, type AlertButton } from 'react-native';
+import { Alert, type AlertButton, StyleSheet } from 'react-native';
 
 import { UsageScreen } from '@/features/dashboard/components/UsageScreen';
 import { ScheduleEditorScreen } from '@/features/settings/components/ScheduleEditorScreen';
@@ -343,6 +343,30 @@ describe('Usage dashboard', () => {
     expect(screen.getByText('Now, until today at 13:00')).toBeOnTheScreen();
     expect(screen.getByText('Fri 23:00 – Sat 02:00')).toBeOnTheScreen();
     expect(screen.queryByText(/not enforced/)).not.toBeOnTheScreen();
+  });
+
+  it('draws the week chart against at least an hour', async () => {
+    await deps.seed(
+      "INSERT INTO daily_usage VALUES ('2026-12-07', 40000), ('2026-12-05', 1800000)",
+    );
+    await renderWith(<UsageScreen focused />);
+    const barHeight = (date: string): unknown =>
+      StyleSheet.flatten(screen.getByTestId(`usage-bar-${date}`).props.style).height;
+    // 40 s and 30 min of a one-hour scale, not a full bar for the longest day.
+    expect(barHeight('2026-12-07')).toBe(`${(40000 / 3600000) * 100}%`);
+    expect(barHeight('2026-12-05')).toBe('50%');
+    expect(barHeight('2026-12-06')).toBe('0%');
+  });
+
+  it('scales the week chart to a day longer than an hour', async () => {
+    await deps.seed(
+      "INSERT INTO daily_usage VALUES ('2026-12-07', 1800000), ('2026-12-05', 7200000)",
+    );
+    await renderWith(<UsageScreen focused />);
+    const barHeight = (date: string): unknown =>
+      StyleSheet.flatten(screen.getByTestId(`usage-bar-${date}`).props.style).height;
+    expect(barHeight('2026-12-05')).toBe('100%');
+    expect(barHeight('2026-12-07')).toBe('25%');
   });
 
   it('reports a reached limit with the reset time', async () => {

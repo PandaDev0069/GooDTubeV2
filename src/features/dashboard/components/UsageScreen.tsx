@@ -20,6 +20,8 @@ import { BodyText, Section, StateMessage } from '@/shared/components/ui';
 import { usePalette } from '@/shared/theme/usePalette';
 
 const MAX_UPCOMING = 5;
+/** Bars are drawn against at least an hour, so a few minutes do not fill the chart. */
+const MIN_CHART_SCALE_MS = 60 * 60_000;
 
 /**
  * Native dashboard (W05). History comes from the database; today's usage, the remaining allowance
@@ -78,7 +80,7 @@ export function UsageScreen({ focused }: { readonly focused: boolean }) {
   const history = recentUsage.map((day) =>
     day.localDate === todayKey ? { ...day, usedMs: usedToday } : day,
   );
-  const maxDayMs = Math.max(1, ...history.map((day) => day.usedMs));
+  const chartScaleMs = Math.max(MIN_CHART_SCALE_MS, ...history.map((day) => day.usedMs));
 
   return (
     <ScrollView
@@ -135,21 +137,32 @@ export function UsageScreen({ focused }: { readonly focused: boolean }) {
                 accessibilityLabel={`${spoken}: ${formatDuration(day.usedMs)}`}
                 style={styles.bar}
               >
-                <Text style={[styles.barValue, { color: palette.textSecondary }]}>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={[styles.barValue, { color: palette.textSecondary }]}
+                >
                   {formatShortDuration(day.usedMs)}
                 </Text>
                 <View style={styles.barArea}>
                   <View
+                    testID={`usage-bar-${day.localDate}`}
                     style={[
                       styles.barFill,
                       {
                         backgroundColor: palette.accent,
-                        height: `${(day.usedMs / maxDayMs) * 100}%`,
+                        height: `${(day.usedMs / chartScaleMs) * 100}%`,
                       },
                     ]}
                   />
                 </View>
-                <Text style={[styles.barLabel, { color: palette.textSecondary }]}>{label}</Text>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={[styles.barLabel, { color: palette.textSecondary }]}
+                >
+                  {label}
+                </Text>
               </View>
             );
           })}
