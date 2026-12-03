@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to GooDTube. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Nothing has been released: the app is for personal installation only and is not published to any store.
+
+## [Unreleased] — MVP (0.1.0)
+
+### Added
+
+- Expo SDK 58 / React Native 0.88 project in strict TypeScript, with lint, typecheck, format check, Jest tests, Expo Doctor and CI (M0).
+- Watch: the official YouTube mobile website in a WebView, with load and error states, full screen and inline media, a native toolbar (Back, Home, Reload), Android hardware back and iOS back gestures (M1).
+- Navigation policy: HTTPS only, exact host allowlist, in-app Google sign-in pages, confirmation before any other site opens in the system browser (M1).
+- Layered Shorts filtering, always on: route blocking, a document-start stylesheet and page script with a versioned rule set, recovery from a Shorts page and a degraded state when filtering cannot be confirmed (M2).
+- Content and ad filtering feasibility investigation; no ad filter and no toggle, by owner decision (M3, ADR-020).
+- Local well-being data in SQLite with migrations: daily limit, blocked times by weekday (overnight and overlapping), seven-day usage (M4).
+- Watch, Usage and Settings tabs; schedule editor; clearing usage history; clearing website data on Android development builds (M4).
+- Foreground usage tracking with a monotonic clock and 5 s checkpoints, one access coordinator, and enforcement that removes the WebView, plus a native blocked screen without override (M5).
+- Android `webview-guard` module that unloads website pages when the app goes to the background (M5).
+
+### Fixed (M6 stabilization)
+
+- Opening the database at start-up now has a 10 s limit, with an error screen and Try again; retries share one connection (`31fafcc`).
+- Android: links that open new windows load in the main WebView, so no hidden popup WebView is left behind and a link tapped again after Cancel asks again (`e84964a`).
+- A top-level page that loaded only because the Android navigation decision timed out is left at once (`5d7a696`).
+- After a return from the background, the reopened page stays paused until the user touches it (`bc18956`).
+- A Google sign-in page is kept, not restarted, when the app goes to the background (`90899f6`).
+- Development refreshes no longer lose unsaved usage or reset tracking (`f938136`).
+- An evaluation that does not finish withdraws access instead of keeping the previous decision (`0610899`).
+- An Android activity relaunch (language, font size or display size change) hands over to one engine and closes the previous database connection (`8c0ed74`).
+- A JavaScript stall no longer makes an evaluation time out although storage answered (`04dad18`).

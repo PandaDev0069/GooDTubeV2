@@ -1,0 +1,42 @@
+# Known limitations (MVP)
+
+What the MVP does not do, or does only within bounds. Evidence and decisions are in `docs/STATUS.md`, `docs/05-decisions-and-risks.md` and `docs/research/`.
+
+## Platform and verification
+- **iOS is unverified.** No iPhone test has run since M2 (owner decision): results for M4–M6 are NOT RUN, and earlier iOS evidence comes from Expo Go only. A native iOS build needs an Apple Developer membership, which is not approved. The cross-platform MVP is not fully accepted until `docs/IOS-TEST-CHECKLIST.md` has passed.
+- **Android evidence comes from one emulator** (Pixel 10 Pro XL image, Android 17, Android System WebView 145). No physical Android phone was used.
+- **Personal installation only.** No store listing, no store review, no signing for distribution.
+
+## Website and sign-in
+- The app shows the official mobile website, so any change to that website can change what the app shows. The app has no control over the website's content, account features or availability.
+- Sign-in uses Google's own pages inside the app. Google may reject sign-in in embedded browsers at any time; the app does not work around such a rejection.
+- `consent.youtube.com` and other Google hosts outside the allowlist open only in the system browser. A cookie-consent flow that needs them (for example in the EU) may not complete inside the app.
+- Clearing website data works only in the Android build, and only where the Android System WebView supports it. iOS and Expo Go show that it is unavailable.
+- A page that the website starts as a file download is handled by the WebView library's download handler on Android, outside the app's URL policy. The YouTube website does not offer such downloads.
+
+## Shorts filtering
+- Filtering depends on the website's current markup and URL scheme. A new Shorts surface can appear after a website change until the rule set is updated (`docs/MAINTENANCE.md`). Shorts routes stay blocked by URL even then.
+- A regular watch link (`/watch?v=…`) that points to a Short plays as an ordinary video (ADR-015).
+- Android: if JavaScript is busy, a Shorts page can start loading. It is hidden from the first moment and left in under a second.
+
+## Ads
+- No ad filtering, by owner decision (M3, ADR-020). In-stream ads and sponsored items appear when the website serves them.
+
+## Usage tracking
+- Only time with Watch in the foreground and the browser present counts. Time on Usage and Settings, in the background, with the screen locked, during an iOS interruption (Control Center, app switcher; by design, not yet verified on an iPhone) and during blocks or storage errors does not count.
+- Android notification shade: pulling it down over Watch does not pause the app, so the time counts (the video keeps playing behind it).
+- Android app switcher (Recents overview): while the overview is open, Android keeps the app resumed and tells it nothing, so the video keeps playing and the time counts. Leaving the overview for Home or another app pauses the app, stops playback and stops counting as usual. Detecting the overview would need a new native focus signal (decision pending; see `docs/research/m6-audit.md`).
+- If the app process is killed, up to about 5 s (one checkpoint interval) plus the write time is lost. Unknown time is never added.
+- If JavaScript does not run for more than 30 s while the app stays in the foreground, the whole interval is not counted (measured: a 41 s gap was not counted). If it stops for up to 30 s just as the app leaves the foreground, up to 30 s can be counted although the app was in the background (measured: about 15 s). Neither happened in normal use, where the longest gap is about 5 s. See `docs/research/m6-audit.md`.
+- After an Android activity relaunch (language, font size or display size change), the previous app root may count for up to about a second before it is replaced.
+- A wall-clock or time-zone change takes effect within 5 s.
+
+## Enforcement
+- Enforcement removes the browser inside the app only. It is not parental control: it does not block YouTube in other apps or browsers, and the user can change settings, the device clock or app data (ADR-007). There is no override, snooze or tamper resistance.
+- Enforcement is as punctual as JavaScript timers. A deadline that falls during a JavaScript stall takes effect when JavaScript runs again.
+- If local storage stops answering, Watch becomes unavailable (fail closed) within 10 s, with Try again. If Try again does not help, the app has to be closed and reopened.
+- The Android background guard needs the development or standalone build; Expo Go has no guard. On iOS the WebView is removed when the app goes to the background; whether audio stops in a native iOS build is unverified.
+
+## Development builds only
+- A Fast Refresh of well-being code reopens the Watch page at the home page.
+- Metro warns "app mounted a second time" after an activity relaunch; this is expected and handled.
