@@ -34,6 +34,26 @@ export function formatDuration(ms: number): string {
   return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
 }
 
+/**
+ * Time left until an instant, rounded up to whole seconds: "45 s", "12 min 5 s", "1 h 23 min"
+ * (seconds are dropped from one hour on).
+ */
+export function formatCountdown(ms: number): string {
+  const totalSeconds = Math.ceil(Math.max(0, ms) / 1000);
+  if (totalSeconds >= 3600) {
+    const totalMinutes = Math.ceil(totalSeconds / 60);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
+  }
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  if (minutes > 0) {
+    return seconds === 0 ? `${minutes} min` : `${minutes} min ${seconds} s`;
+  }
+  return `${seconds} s`;
+}
+
 /** Compact form for chart labels: "0m", "45m", "2h", "1h5m". */
 export function formatShortDuration(ms: number): string {
   const totalMinutes = Math.floor(Math.max(0, ms) / MS_PER_MINUTE);
@@ -121,8 +141,13 @@ export function describeInstant(instant: number, now: number, calendar: TimeZone
 const REASON_TEXT: Readonly<Record<BlockReason, string>> = {
   schedule: 'A blocked period is active',
   limit: 'The daily limit is reached',
-  storage: 'Settings could not be read',
+  storage: 'Local data could not be read or saved',
 };
+
+/** One sentence per reason, schedule first, without a final period. */
+export function describeReason(reason: BlockReason): string {
+  return REASON_TEXT[reason];
+}
 
 /** Title and detail for the current policy status. */
 export function describeDecision(
@@ -135,14 +160,14 @@ export function describeDecision(
       decision.nextScheduleStart === null
         ? 'No blocked period in the next 7 days.'
         : `Next blocked period starts ${describeInstant(decision.nextScheduleStart, now, calendar)}.`;
-    return { title: 'Browsing allowed', detail: next };
+    return { title: 'Watch is available', detail: next };
   }
   const reasons = decision.reasons.map((reason) => REASON_TEXT[reason]).join('. ');
   const until =
     decision.nextAllowedAt === null
       ? 'No end time is known.'
       : `Allowed again ${describeInstant(decision.nextAllowedAt, now, calendar)}.`;
-  return { title: 'Browsing would be blocked', detail: `${reasons}. ${until}` };
+  return { title: 'Watch is blocked', detail: `${reasons}. ${until}` };
 }
 
 /** Day label for the history chart, e.g. "Mon"; the last entry is "Today". */

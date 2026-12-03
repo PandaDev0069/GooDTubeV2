@@ -106,7 +106,7 @@ function DailyLimitSection() {
   return (
     <Section
       title="Daily limit"
-      footer="Counts time on the Watch screen while the app is open. Not enforced yet in this version."
+      footer="Counts time on the Watch screen while GooDTube is in the foreground. When the limit is reached, Watch closes until midnight."
     >
       <View style={styles.row}>
         <Text style={[styles.rowLabel, { color: palette.text }]}>Limit daily use</Text>
@@ -169,7 +169,7 @@ function BlockedTimesSection({ onEditWindow }: Pick<SettingsScreenProps, 'onEdit
   return (
     <Section
       title="Blocked times"
-      footer="Blocked times repeat weekly. Overlapping times are combined. Not enforced yet in this version."
+      footer="Blocked times repeat weekly. Overlapping times are combined. Watch is closed during a blocked time."
     >
       {windows.length === 0 ? <BodyText secondary>No blocked times.</BodyText> : null}
       {windows.map((window) => {

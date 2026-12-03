@@ -47,6 +47,10 @@ Outcome (2026-12-03): implemented and verified on Android in four commits (fd932
 ## M5 — enforcement integration
 Implement lifecycle tracker, serialized flush, midnight splits, gate controller, blocked screen and browser unmount. Wire dashboard and settings changes. Test background/resume, foreground active playback at limit, overnight, settings edits, force-kill, DB failure. Gate W01–W06. Commit `feat: enforce local viewing limits and schedules`.
 
+Authorized scope (system engineer, 2026-12-03): M5.0 Expo patch upgrade (separate commit); M5.1 central usage tracker (monotonic elapsed time, wall-clock calendar, checkpoints about every 5 s, idempotent sessions, no unknown time after termination); M5.2 single access coordinator (all inputs, deadline scheduling, fail closed before initialization); M5.3 enforcement (remove the WebView, stop media, no overlay-only blocking, background playback prevention, Settings and Usage stay available); M5.4 native blocked screen without bypass; M5.5 live dashboard; M5.6 tests and runtime verification with short limits; M5.7 checks, documentation and report. No M6 before review.
+
+Outcome (2026-12-03): M5.0 committed as `8f3d5a0`; M5.1–M5.5 implemented and verified on Android (emulator, development build) as described in the STATUS.md M5 report; the iPhone check is pending; awaiting system engineer review.
+
 ## M6 — hardening and acceptance
 Complete accessibility/theme/layout, full device test matrix, performance observations, privacy/reset review, regression checks and reproducible Android/iOS development/preview builds. Run CI and capture sanitized evidence; no unsupported platform claimed. Review terms and app review requirements before any distribution. Gate all approved acceptance criteria, with explicit sign-off for any waived original requirement. Commit `chore: finalize MVP acceptance and documentation` and tag only with owner approval.
 

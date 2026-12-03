@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import { BackHandler, Linking } from 'react-native';
 import type { WebView, WebViewProps } from 'react-native-webview';
 
+import { classifyShortsUrl, isFilterablePage } from '@/features/filtering/shorts/shortsUrl';
 import {
   useShortsGuard,
   type ShortsGuardStatus,
@@ -75,11 +76,26 @@ export interface BrowserControllerOptions {
    * while inactive, hardware back belongs to the navigator and website media is paused.
    */
   readonly active?: boolean;
+  /**
+   * The app is in the background: the screen removes the WebView so no page media can keep
+   * playing (M5.3). On return a new WebView opens the last allowed page; nothing plays until the
+   * user starts it, because media playback requires a user action.
+   */
+  readonly suspended?: boolean;
 }
 
 const HOME_SOURCE: WebViewSource = { uri: HOME_URL };
 
 const openWithLinking: OpenExternalUrl = (url) => Linking.openURL(url);
+
+/**
+ * The page to reopen after a suspension: an approved YouTube content page that is not a Shorts
+ * route. Sign-in pages and anything else keep the previous point, so a resume never restarts a
+ * half-finished sign-in flow or lands on a blocked page.
+ */
+export function resumePoint(url: string, previous: string | null): string | null {
+  return isFilterablePage(url) && !classifyShortsUrl(url).isShorts ? url : previous;
+}
 
 /**
  * Connects the pure browser state to a WebView instance. Native events are reduced to codes,
@@ -89,6 +105,7 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
   const confirmExternalOpen = options.confirmExternalOpen ?? confirmWithAlert;
   const openExternalUrl = options.openExternalUrl ?? openWithLinking;
   const active = options.active ?? true;
+  const suspended = options.suspended ?? false;
 
   const [state, dispatch] = useReducer(browserReducer, initialBrowserState);
   const [source, setSource] = useState<WebViewSource>(HOME_SOURCE);
@@ -110,6 +127,18 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
     });
     return () => subscription.remove();
   }, [active, state.canGoBack]);
+
+  // Last top-level page the policy allowed, kept in memory only (never stored or logged), to
+  // reopen it after a background suspension.
+  const resumeUrl = useRef<string | null>(null);
+  const wasSuspended = useRef(suspended);
+  useEffect(() => {
+    if (wasSuspended.current && !suspended) {
+      setSource({ uri: resumeUrl.current ?? HOME_URL });
+      dispatch({ type: 'remount' });
+    }
+    wasSuspended.current = suspended;
+  }, [suspended]);
 
   // Leaving Watch keeps the page but stops its media (best effort; see PAUSE_MEDIA_SCRIPT).
   const wasActive = useRef(active);
@@ -221,6 +250,9 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
     // the Shorts guard checks every reported URL (layer 3, independent of the veto above).
     onNavigationStateChange: (navigation) => {
       dispatch({ type: 'navigationChanged', canGoBack: navigation.canGoBack });
+      if (typeof navigation.url === 'string') {
+        resumeUrl.current = resumePoint(navigation.url, resumeUrl.current);
+      }
       shorts.onNavigation(navigation.url, navigation.canGoBack);
     },
     onRenderProcessGone: () => dispatch({ type: 'failed', error: { kind: 'renderer' } }),

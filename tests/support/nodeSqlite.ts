@@ -7,6 +7,8 @@ export interface NodeConnectionOptions {
   readonly path?: string;
   /** Throws a simulated SQLite error for statements matching this pattern. */
   readonly failWhen?: (sql: string) => boolean;
+  /** Awaited before each statement; lets a test hold a statement (a slow disk). */
+  readonly before?: (sql: string) => Promise<void> | undefined;
 }
 
 /**
@@ -17,7 +19,8 @@ export function openNodeConnection(options: NodeConnectionOptions = {}): SqlConn
   readonly raw: DatabaseSync;
 } {
   const raw = new DatabaseSync(options.path ?? ':memory:');
-  const check = (sql: string) => {
+  const check = async (sql: string) => {
+    await options.before?.(sql);
     if (options.failWhen?.(sql) === true) {
       throw new Error('SQLITE_IOERR: simulated failure');
     }
@@ -26,20 +29,20 @@ export function openNodeConnection(options: NodeConnectionOptions = {}): SqlConn
   return {
     raw,
     exec: async (sql) => {
-      check(sql);
+      await check(sql);
       raw.exec(sql);
     },
     run: async (sql, params) => {
-      check(sql);
+      await check(sql);
       const result = raw.prepare(sql).run(...bind(params));
       return { changes: Number(result.changes), lastInsertRowId: Number(result.lastInsertRowid) };
     },
     getFirst: async (sql, params) => {
-      check(sql);
+      await check(sql);
       return raw.prepare(sql).get(...bind(params)) ?? null;
     },
     getAll: async (sql, params) => {
-      check(sql);
+      await check(sql);
       return raw.prepare(sql).all(...bind(params));
     },
     close: async () => {

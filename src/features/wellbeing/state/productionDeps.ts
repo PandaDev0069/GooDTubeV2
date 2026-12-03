@@ -1,4 +1,5 @@
-import { systemClock } from '@/platform/clock';
+import { systemLifecycle } from '@/platform/appLifecycle';
+import { systemClock, systemMonotonicClock, systemScheduler } from '@/platform/clock';
 import { openAppDatabase } from '@/storage/appDatabase';
 import { deleteExpoDatabase, openExpoConnection } from '@/storage/expoConnection';
 
@@ -6,7 +7,7 @@ import { createDeviceCalendar } from '../domain/calendar';
 import { createWellbeingRepositories } from '../repositories';
 import type { WellbeingDeps } from './wellbeingStore';
 
-/** Device storage (expo-sqlite), system clock and the device time zone. */
+/** Device storage (expo-sqlite), system clocks and timers, React Native AppState, device time zone. */
 export function createProductionDeps(): WellbeingDeps {
   return {
     open: async () => {
@@ -15,6 +16,9 @@ export function createProductionDeps(): WellbeingDeps {
     },
     deleteStorage: deleteExpoDatabase,
     clock: systemClock,
+    monotonic: systemMonotonicClock,
+    scheduler: systemScheduler,
+    lifecycle: systemLifecycle,
     calendar: createDeviceCalendar,
   };
 }

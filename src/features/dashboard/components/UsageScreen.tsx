@@ -15,16 +15,16 @@ import {
   historyLabel,
   WEEKDAY_LONG,
 } from '@/features/wellbeing/presentation/format';
-import { USAGE_TRACKING_ACTIVE } from '@/features/wellbeing/trackingStatus';
-import { useNow, useWellbeing } from '@/features/wellbeing/state/WellbeingProvider';
+import { useAccess, useNow, useWellbeing } from '@/features/wellbeing/state/WellbeingProvider';
 import { BodyText, Section, StateMessage } from '@/shared/components/ui';
 import { usePalette } from '@/shared/theme/usePalette';
 
 const MAX_UPCOMING = 5;
 
 /**
- * Native dashboard (W05) built only from persisted data. Until usage tracking exists (M5) it says
- * so instead of implying that zero minutes were measured.
+ * Native dashboard (W05). History comes from the database; today's usage, the remaining allowance
+ * and the status come from the access coordinator, which adds time not yet saved, so the figures
+ * match what is enforced (M5.5).
  */
 export function UsageScreen({ focused }: { readonly focused: boolean }) {
   const palette = usePalette();
@@ -34,7 +34,11 @@ export function UsageScreen({ focused }: { readonly focused: boolean }) {
   const recentUsage = useWellbeing((state) => state.recentUsage);
   const usageDate = useWellbeing((state) => state.usageDate);
   const refreshUsage = useWellbeing((state) => state.refreshUsage);
-  const { now, calendar } = useNow(focused);
+  const accessStatus = useAccess((state) => state.status);
+  const accessDecision = useAccess((state) => state.decision);
+  const liveUsedMs = useAccess((state) => state.usedTodayMs);
+  const evaluatedAt = useAccess((state) => state.evaluatedAt);
+  const { now, calendar } = useNow(focused, 5_000);
 
   const today = calendar.toLocal(now).date;
   const todayKey = formatLocalDate(today);
@@ -58,31 +62,32 @@ export function UsageScreen({ focused }: { readonly focused: boolean }) {
     return <StorageErrorView />;
   }
 
-  const usedToday = recentUsage.find((day) => day.localDate === todayKey)?.usedMs ?? 0;
-  const decision = evaluateAccess({ now, dailyLimit, windows, usedTodayMs: usedToday, calendar });
+  const storedToday = recentUsage.find((day) => day.localDate === todayKey)?.usedMs ?? 0;
+  // The coordinator's figure includes unsaved time; it applies while it was taken today.
+  const liveIsToday =
+    accessStatus === 'ready' && formatLocalDate(calendar.toLocal(evaluatedAt).date) === todayKey;
+  const usedToday = liveIsToday ? liveUsedMs : storedToday;
+  const decision =
+    liveIsToday && accessDecision !== null
+      ? accessDecision
+      : evaluateAccess({ now, dailyLimit, windows, usedTodayMs: usedToday, calendar });
   const statusText = describeDecision(decision, now, calendar);
   const remaining = remainingMs(dailyLimit, usedToday);
   const fraction = usedFraction(dailyLimit, usedToday);
   const blocks = upcomingBlocks(windows, now, calendar).slice(0, MAX_UPCOMING);
-  const maxDayMs = Math.max(1, ...recentUsage.map((day) => day.usedMs));
+  const history = recentUsage.map((day) =>
+    day.localDate === todayKey ? { ...day, usedMs: usedToday } : day,
+  );
+  const maxDayMs = Math.max(1, ...history.map((day) => day.usedMs));
 
   return (
     <ScrollView
       style={{ backgroundColor: palette.background }}
       contentContainerStyle={styles.content}
     >
-      {USAGE_TRACKING_ACTIVE ? null : (
-        <Section title="Tracking">
-          <BodyText>
-            Usage tracking is not active in this version yet, so no viewing time has been recorded.
-            The figures below come from the data stored on this device.
-          </BodyText>
-        </Section>
-      )}
-
       <Section
         title="Current status"
-        footer="Limits and blocked times are saved but not enforced yet in this version."
+        footer="Time counts while the Watch screen is open and GooDTube is in the foreground."
       >
         <Text style={[styles.statusTitle, { color: palette.text }]}>{statusText.title}</Text>
         <BodyText secondary>{statusText.detail}</BodyText>
@@ -118,7 +123,7 @@ export function UsageScreen({ focused }: { readonly focused: boolean }) {
 
       <Section title="Last 7 days">
         <View style={styles.chart}>
-          {recentUsage.map((day) => {
+          {history.map((day) => {
             const date = parseLocalDate(day.localDate);
             const label = date === null ? day.localDate : historyLabel(date, today);
             const spoken =
@@ -151,7 +156,10 @@ export function UsageScreen({ focused }: { readonly focused: boolean }) {
         </View>
       </Section>
 
-      <Section title="Upcoming blocked times">
+      <Section title="Upcoming restrictions">
+        {remaining !== null && remaining > 0 ? (
+          <BodyText>{`Daily limit: Watch closes after ${formatDuration(remaining)} more today`}</BodyText>
+        ) : null}
         {blocks.length === 0 ? (
           <BodyText secondary>No blocked times in the next 7 days.</BodyText>
         ) : (

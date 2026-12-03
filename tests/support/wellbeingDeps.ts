@@ -3,6 +3,7 @@ import type { WellbeingDeps } from '@/features/wellbeing/state/wellbeingStore';
 import { openAppDatabase } from '@/storage/appDatabase';
 import type { SqlDatabase } from '@/storage/sqlDatabase';
 
+import { createFakeLifecycle, createFakeTime, type FakeLifecycle, type FakeTime } from './fakeTime';
 import { openNodeConnection, type NodeConnectionOptions } from './nodeSqlite';
 import { zoneCalendar } from './zoneCalendar';
 
@@ -11,15 +12,21 @@ export interface TestDeps extends WellbeingDeps {
   db(): SqlDatabase;
   /** Opens the database if needed and runs statements, as stored data before a screen loads. */
   seed(...statements: string[]): Promise<void>;
+  /** Sets the wall clock (a manual clock change: elapsed time is unchanged). */
   setNow(instant: number): void;
+  /** Changes the device time zone (IANA name); the next evaluation uses it. */
+  setTimeZone(zone: string): void;
+  readonly time: FakeTime;
+  readonly fakeLifecycle: FakeLifecycle;
   /** Makes `open()` fail until cleared. */
   failOpen(fail: boolean): void;
   deleteCount(): number;
 }
 
 /**
- * Well-being dependencies on a real in-memory SQLite database and a controllable clock. Like a
- * file on a device, the database persists across `open()` calls until it is closed.
+ * Well-being dependencies on a real in-memory SQLite database, controllable clocks and timers
+ * (`time`) and a controllable app lifecycle. Like a file on a device, the database persists across
+ * `open()` calls until it is closed.
  */
 export function createTestDeps(
   options: {
@@ -28,11 +35,12 @@ export function createTestDeps(
     readonly connection?: NodeConnectionOptions;
   } = {},
 ): TestDeps {
-  let now = options.now ?? Date.parse('2026-12-07T12:00:00+09:00');
+  const time = createFakeTime(options.now ?? Date.parse('2026-12-07T12:00:00+09:00'));
+  const fakeLifecycle = createFakeLifecycle('active');
   let current: SqlDatabase | null = null;
   let shouldFail = false;
   let deletes = 0;
-  const calendar = zoneCalendar(options.timeZone ?? 'Asia/Tokyo');
+  let calendar = zoneCalendar(options.timeZone ?? 'Asia/Tokyo');
 
   const ensureOpen = async (): Promise<SqlDatabase> => {
     if (current === null) {
@@ -60,8 +68,13 @@ export function createTestDeps(
     deleteStorage: async () => {
       deletes += 1;
     },
-    clock: { now: () => now },
+    clock: time.clock,
+    monotonic: time.monotonic,
+    scheduler: time.scheduler,
+    lifecycle: fakeLifecycle,
     calendar: () => calendar,
+    time,
+    fakeLifecycle,
     db: () => {
       if (current === null) {
         throw new Error('No database is open.');
@@ -74,8 +87,9 @@ export function createTestDeps(
         await db.exec(statement);
       }
     },
-    setNow: (instant) => {
-      now = instant;
+    setNow: (instant) => time.setWall(instant),
+    setTimeZone: (zone) => {
+      calendar = zoneCalendar(zone);
     },
     failOpen: (fail) => {
       shouldFail = fail;

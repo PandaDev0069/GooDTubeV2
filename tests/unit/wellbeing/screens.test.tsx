@@ -283,13 +283,12 @@ describe('Schedule editor', () => {
 });
 
 describe('Usage dashboard', () => {
-  it('shows an honest empty state from persisted data', async () => {
+  it('shows zero usage and the policy status before anything was watched', async () => {
     await renderWith(<UsageScreen focused />);
-    expect(screen.getByText(/Usage tracking is not active in this version yet/)).toBeOnTheScreen();
     expect(screen.getByLabelText('Used: 0 min')).toBeOnTheScreen();
     expect(screen.getByLabelText('Daily limit: Off')).toBeOnTheScreen();
     expect(screen.getByLabelText('Remaining: No limit')).toBeOnTheScreen();
-    expect(screen.getByText('Browsing allowed')).toBeOnTheScreen();
+    expect(screen.getByText('Watch is available')).toBeOnTheScreen();
     expect(screen.getByText('No blocked times in the next 7 days.')).toBeOnTheScreen();
     expect(screen.getByLabelText('Monday 2026-12-07: 0 min')).toBeOnTheScreen();
     expect(screen.getByLabelText('Tuesday 2026-12-01: 0 min')).toBeOnTheScreen();
@@ -312,13 +311,13 @@ describe('Usage dashboard', () => {
       now: 25,
     });
     expect(screen.getByLabelText('Saturday 2026-12-05: 1 h')).toBeOnTheScreen();
-    expect(screen.getByText('Browsing would be blocked')).toBeOnTheScreen();
+    expect(screen.getByText('Watch is blocked')).toBeOnTheScreen();
     expect(
       screen.getByText(/A blocked period is active\. Allowed again today at 13:00\./),
     ).toBeOnTheScreen();
     expect(screen.getByText('Now, until today at 13:00')).toBeOnTheScreen();
     expect(screen.getByText('Fri 23:00 – Sat 02:00')).toBeOnTheScreen();
-    expect(screen.getByText(/not enforced yet/)).toBeOnTheScreen();
+    expect(screen.queryByText(/not enforced/)).not.toBeOnTheScreen();
   });
 
   it('reports a reached limit with the reset time', async () => {

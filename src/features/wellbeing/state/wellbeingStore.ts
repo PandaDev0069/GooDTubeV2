@@ -1,6 +1,7 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
-import type { Clock } from '@/platform/clock';
+import type { LifecycleSource } from '@/platform/appLifecycle';
+import type { Clock, MonotonicClock, Scheduler } from '@/platform/clock';
 import { toStorageError, type StorageErrorCode } from '@/storage/storageError';
 
 import type { TimeZoneCalendar } from '../domain/calendar';
@@ -20,9 +21,22 @@ export interface WellbeingDeps {
   open(): Promise<StorageSession>;
   /** Deletes the database file (recovery). Called only while no session is open. */
   deleteStorage(): Promise<void>;
+  /** Wall clock: calendar days and blocked periods. */
   readonly clock: Clock;
+  /** Elapsed time for usage accounting (M5). */
+  readonly monotonic: MonotonicClock;
+  readonly scheduler: Scheduler;
+  readonly lifecycle: LifecycleSource;
   /** Calendar of the current time zone; called for every evaluation so zone changes apply. */
   calendar(): TimeZoneCalendar;
+}
+
+export interface WellbeingStoreOptions {
+  /**
+   * Deletes usage history. The well-being engine passes the usage tracker here, so clearing is
+   * ordered with the tracker's own writes and an active session cannot count time twice.
+   */
+  readonly clearUsage?: (repositories: WellbeingRepositories) => Promise<void>;
 }
 
 export type WriteResult =
@@ -40,6 +54,13 @@ export interface WellbeingState {
   readonly recentUsage: readonly DailyUsage[];
   /** Local date (`YYYY-MM-DD`) that was "today" when usage was read. */
   readonly usageDate: string | null;
+  /** Increases whenever a new database session opens (start, retry, reset). */
+  readonly storageGeneration: number;
+  /** Increases whenever usage history is cleared. */
+  readonly usageVersion: number;
+
+  /** Repositories of the open database while `status` is `ready`; otherwise `null`. */
+  repositories(): WellbeingRepositories | null;
 
   load(): Promise<void>;
   refreshUsage(): Promise<void>;
@@ -60,7 +81,13 @@ export type WellbeingStore = StoreApi<WellbeingState>;
  * stays canonical: every write goes to the database first and the state is updated only from what
  * was stored, so a failed write never shows unsaved values.
  */
-export function createWellbeingStore(deps: WellbeingDeps): WellbeingStore {
+export function createWellbeingStore(
+  deps: WellbeingDeps,
+  options: WellbeingStoreOptions = {},
+): WellbeingStore {
+  const clearUsage =
+    options.clearUsage ??
+    ((repositories: WellbeingRepositories) => repositories.usage.clearUsage());
   let session: StorageSession | null = null;
   // Results of an older load (for example, before a reset) must not overwrite newer state.
   let generation = 0;
@@ -103,6 +130,7 @@ export function createWellbeingStore(deps: WellbeingDeps): WellbeingStore {
       const current = generation;
       set({ status: 'loading', errorCode: null });
       try {
+        const opened = session === null;
         session ??= await deps.open();
         const { repositories } = session;
         const [dailyLimit, windows, usage] = await Promise.all([
@@ -111,7 +139,14 @@ export function createWellbeingStore(deps: WellbeingDeps): WellbeingStore {
           readUsage(repositories),
         ]);
         if (current === generation) {
-          set({ status: 'ready', errorCode: null, dailyLimit, windows, ...usage });
+          set({
+            status: 'ready',
+            errorCode: null,
+            dailyLimit,
+            windows,
+            ...usage,
+            storageGeneration: get().storageGeneration + (opened ? 1 : 0),
+          });
         }
       } catch (error) {
         if (current === generation) {
@@ -127,6 +162,10 @@ export function createWellbeingStore(deps: WellbeingDeps): WellbeingStore {
       windows: [],
       recentUsage: [],
       usageDate: null,
+      storageGeneration: 0,
+      usageVersion: 0,
+
+      repositories: () => (get().status === 'ready' ? (session?.repositories ?? null) : null),
 
       load,
 
@@ -166,8 +205,8 @@ export function createWellbeingStore(deps: WellbeingDeps): WellbeingStore {
 
       clearUsage: () =>
         write(async (repositories) => {
-          await repositories.usage.clearUsage();
-          return readUsage(repositories);
+          await clearUsage(repositories);
+          return { ...(await readUsage(repositories)), usageVersion: get().usageVersion + 1 };
         }),
 
       resetStorage: async () => {

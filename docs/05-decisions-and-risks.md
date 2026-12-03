@@ -43,6 +43,30 @@
 - ADR-026: tests run repositories against Node's built-in `node:sqlite` (a real SQLite engine) instead of mocking expo-sqlite, and the time zone and DST cases against IANA zones through `Intl`. Device behavior of expo-sqlite is covered by the Android and iPhone checks.
 - ADR-027: blocked times are edited with hour and 5-minute stepper buttons instead of a native time picker, which avoids a new native dependency and works the same in Expo Go. A picker can replace it later without changing the domain.
 
+## Decisions from the M4 review (system engineer, 2026-12-03)
+ADR-022 to ADR-027 provisionally accepted on their summaries. The Android website-data module is kept; clearing stays explicitly unavailable on iOS and in Expo Go. A signed-in Android session must be cleared once before M6 acceptance. The owner's iPhone checks for M4 remain pending.
+
+## Proposals from M5 (implementation, 2026-12-03; awaiting system engineer review)
+- ADR-028: usage tracker (`src/features/wellbeing/tracking/usageTracker.ts`).
+  - Elapsed time comes from the monotonic clock (`performance.now()`), so delayed, skipped or suspended timers and wall-clock changes neither add nor remove time. Each measured span is assigned to local dates by the wall clock at the end of the span and split at local midnight.
+  - Operations are serialized, and each one is timed when it is called. A stop that waits behind a write therefore adds nothing.
+  - Usage is saved as numbered checkpoints, every 5 seconds while counting and on every stop. A failed checkpoint is resent unchanged before anything new, so a write whose reply was lost is ignored as a duplicate. A session row is opened at the first checkpoint of a counting interval and closed when counting stops.
+  - A gap of more than 30 s between two measurements of a running interval is not counted: the JavaScript thread did not run, so nothing is known about that period.
+  - Clearing usage goes through the tracker and discards time measured before the clear.
+- ADR-029: access coordinator (`src/features/wellbeing/policy/accessCoordinator.ts`).
+  - It is the single authority on access: settings, saved plus unsaved usage, wall clock, calendar, app lifecycle, Watch focus, browser presence and storage readiness.
+  - Evaluations are serialized. They run on startup, lifecycle changes, navigation, settings changes, usage clearing, at the next deadline (limit runs out, blocked period starts or ends, midnight) and every 5 s while the app is not in the background.
+  - The 5-second evaluation detects wall-clock and UTC-offset changes. Re-evaluation after such a change therefore takes up to 5 s; Android has no broadcast for it without more native code.
+  - Fails closed: nothing is allowed before the first evaluation. A storage error, or usage that cannot be saved, blocks Watch until a retry succeeds. Unsaved time stays in memory.
+  - Time counts only while the app is `active`. iOS `inactive` (app switcher, Control Center) does not count.
+  - After a return from the background the last decision is not trusted (`revalidating`): the browser stays suspended until an evaluation that began after the return has finished. Found on the device: without this, a new WebView was created for about 0.4 s on the stale "allowed" decision before a block that had started in the background was applied.
+- ADR-030: enforcement and background playback.
+  - Whenever access is not granted, the Watch route renders the native blocked screen instead of the browser, which unmounts the WebView. The page script plays no part.
+  - In the background the browser is suspended: its WebView is unmounted, and on return a new WebView opens the last allowed YouTube page. That URL is kept in memory only and is never a Shorts route or a sign-in page.
+  - On Android, React Native's renderer applies view removals only while the activity is resumed (`FabricUIManager.onHostPause` pauses its frame callback), so the unmount alone first takes effect when the app returns. A local module (`modules/webview-guard`) therefore loads `about:blank` in every WebView of the activity in the native pause callback, which unloads the page and its media at once. Cookies and storage are untouched.
+  - iOS relies on the system suspending the app, which has no background audio mode. Unverified until a native iOS build exists (ADR-013).
+- ADR-031: when a restriction ends, Watch returns on its own with a new WebView at the home page. There is no override, snooze or "continue" action. Settings and Usage remain available while Watch is blocked. Unknown app links (for example `goodtube:///watch`) redirect to the Watch tab through `src/app/+not-found.tsx`, so they pass the same gate; a link path is never loaded in the WebView.
+
 ## Risks
 | Risk | Severity | Mitigation / fallback |
 |---|---|---|

@@ -27,6 +27,8 @@ P0 = browser-first; P1 = required second-stage well-being. Y07 was evaluated in 
 
 Y04 "clear site data" (M4, 2026-12-03, ADR-024; awaiting review): implemented on Android development builds whose WebView supports complete browsing data deletion, and verified on the emulator. On iOS (Expo Go) the Settings screen says clearing is unavailable and explains how to sign out on the website; it does not offer a partial reset. Signing out through the website remains available on both platforms.
 
+W01–W06 status (M5, 2026-12-03; awaiting system engineer review): usage tracking (W03) and enforcement (W04) are implemented, together with the blocked screen and the live dashboard (W05). Verified on Android (emulator, development build); the iPhone check (Expo Go) is pending. Foreground time is defined as time while GooDTube is the active app, the Watch tab is focused, access is allowed and the WebView exists; it includes browsing, searching, loading and full screen, and excludes the background, a locked screen, the Usage, Settings and editor screens, blocked periods, and the loading and storage-error screens. Details and measurements are in STATUS.md (M5 report) and ADR-028 to ADR-031.
+
 ## Screens
 - Watch: persistent WebView while allowed, compact native home/back/reload and settings access. Website handles search, subscriptions, channel views and playback. Keep branding distinct from official YouTube.
 - Dashboard: usage today, daily limit, remaining time, seven-day chart, upcoming restrictions. Native UI, no website dependency.

@@ -2,23 +2,21 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { useStore } from 'zustand';
 
 import type { TimeZoneCalendar } from '../domain/calendar';
-import {
-  createWellbeingStore,
-  type WellbeingDeps,
-  type WellbeingState,
-  type WellbeingStore,
-} from './wellbeingStore';
+import type { AccessCoordinator, AccessState } from '../policy/accessCoordinator';
+import { createWellbeingEngine, type WellbeingEngine } from './wellbeingEngine';
+import type { WellbeingDeps, WellbeingState } from './wellbeingStore';
 
 interface WellbeingContextValue {
-  readonly store: WellbeingStore;
+  readonly engine: WellbeingEngine;
   readonly deps: WellbeingDeps;
 }
 
 const WellbeingContext = createContext<WellbeingContextValue | null>(null);
 
 /**
- * Opens local storage once for the whole app. Storage failures do not affect the Watch screen in
- * M4 (no enforcement yet); the Usage and Settings screens show them with recovery options.
+ * Opens local storage once for the whole app and starts the access policy (M5). Until the policy
+ * has evaluated, the Watch screen shows no browser; storage failures deny access and the Usage and
+ * Settings screens show them with recovery options.
  */
 export function WellbeingProvider({
   deps,
@@ -28,12 +26,10 @@ export function WellbeingProvider({
   readonly children: ReactNode;
 }) {
   const [value] = useState<WellbeingContextValue>(() => ({
-    store: createWellbeingStore(deps),
+    engine: createWellbeingEngine(deps),
     deps,
   }));
-  useEffect(() => {
-    void value.store.getState().load();
-  }, [value]);
+  useEffect(() => value.engine.start(), [value]);
   return <WellbeingContext.Provider value={value}>{children}</WellbeingContext.Provider>;
 }
 
@@ -47,7 +43,16 @@ function useWellbeingContext(): WellbeingContextValue {
 
 /** Selects from the well-being store. Selectors must return stored values, not new objects. */
 export function useWellbeing<T>(selector: (state: WellbeingState) => T): T {
-  return useStore(useWellbeingContext().store, selector);
+  return useStore(useWellbeingContext().engine.store, selector);
+}
+
+/** Selects from the access policy state. Selectors must return stored values, not new objects. */
+export function useAccess<T>(selector: (state: AccessState) => T): T {
+  return useStore(useWellbeingContext().engine.coordinator.state, selector);
+}
+
+export function useAccessCoordinator(): AccessCoordinator {
+  return useWellbeingContext().engine.coordinator;
 }
 
 /** Current time, refreshed every `intervalMs` while `active`; and the current calendar. */
