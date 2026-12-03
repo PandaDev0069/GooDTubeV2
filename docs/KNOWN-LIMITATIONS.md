@@ -19,6 +19,10 @@ What the MVP does not do, or does only within bounds. Evidence and decisions are
 - A regular watch link (`/watch?v=…`) that points to a Short plays as an ordinary video (ADR-015).
 - Android: if JavaScript is busy, a Shorts page can start loading. It is hidden from the first moment and left in under a second.
 
+## Layout
+- In landscape the tab bar and the Watch toolbar are hidden to leave the height to the video. From Usage or Settings, Android Back returns to Watch; rotating to portrait shows the tabs again.
+- A font size, display size or language change makes Android relaunch the app's screen: the app opens on Watch, and an open schedule editor with unsaved changes is not restored.
+
 ## Ads
 - No ad filtering, by owner decision (M3, ADR-020). In-stream ads and sponsored items appear when the website serves them.
 
