@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Alert, type AlertButton, StyleSheet } from 'react-native';
 
 import { UsageScreen } from '@/features/dashboard/components/UsageScreen';
@@ -402,5 +402,47 @@ describe('Usage dashboard', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe('touch targets', () => {
+  /** The smallest height a control's own style guarantees. */
+  function minimumHeight(element: ReturnType<typeof screen.getByRole>): number {
+    const style = StyleSheet.flatten(element.props.style) ?? {};
+    const sizes = [style.minHeight, style.height].filter(
+      (value): value is number => typeof value === 'number',
+    );
+    return Math.max(0, ...sizes);
+  }
+
+  /** The control's label, or its visible text when it has none. */
+  function nameOf(element: ReturnType<typeof screen.getByRole>): string {
+    const label: unknown = element.props.accessibilityLabel;
+    if (typeof label === 'string') {
+      return label;
+    }
+    return within(element)
+      .queryAllByText(/./)
+      .map((text) => String(text.props.children))
+      .join(' ');
+  }
+
+  it.each([
+    ['Settings', () => <SettingsScreen appVersion="1.0.0" onEditWindow={jest.fn()} />],
+    ['the schedule editor', () => <ScheduleEditorScreen windowId={null} onDone={jest.fn()} />],
+  ])('%s gives buttons, switches and day chips at least 48 dp', async (_name, element) => {
+    await deps.seed(
+      'INSERT INTO blocked_windows (enabled, weekday_mask, start_minute, end_minute) VALUES (1, 31, 420, 540)',
+    );
+    await renderWith(element());
+    const controls = [
+      // Rows that open the editor fill their 52 dp row instead (checked on the device).
+      ...screen.getAllByRole('button').filter((b) => !/^Edit /.test(b.props.accessibilityLabel)),
+      ...screen.getAllByRole('switch'),
+      ...screen.queryAllByRole('checkbox'),
+    ];
+    expect(controls.length).toBeGreaterThan(2);
+    const tooSmall = controls.filter((control) => minimumHeight(control) < 48).map(nameOf);
+    expect(tooSmall).toEqual([]);
   });
 });

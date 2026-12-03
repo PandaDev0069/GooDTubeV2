@@ -98,8 +98,8 @@ const styles = StyleSheet.create({
   },
   step: {
     minWidth: 56,
-    height: 44,
-    borderRadius: 22,
+    minHeight: 48,
+    borderRadius: 24,
     paddingHorizontal: 12,
     alignItems: 'center',
     justifyContent: 'center',

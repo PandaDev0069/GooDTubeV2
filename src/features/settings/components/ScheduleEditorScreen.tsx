@@ -205,6 +205,7 @@ function EditorForm({
           <Text style={[styles.switchLabel, { color: palette.text }]}>Use this blocked time</Text>
           <Switch
             accessibilityLabel="Use this blocked time"
+            style={styles.switch}
             value={draft.enabled}
             onValueChange={(enabled) => setDraft((current) => ({ ...current, enabled }))}
           />
@@ -264,8 +265,8 @@ const styles = StyleSheet.create({
   },
   day: {
     minWidth: 48,
-    height: 44,
-    borderRadius: 22,
+    minHeight: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
@@ -280,6 +281,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
+  },
+  // The Android switch is 27 dp high by itself; the minimum keeps a 48 dp touch target.
+  switch: {
+    minWidth: 48,
+    minHeight: 48,
   },
   switchLabel: {
     flex: 1,

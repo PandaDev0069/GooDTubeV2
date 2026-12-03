@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert, BackHandler, Linking, type AlertButton } from 'react-native';
+import { Alert, BackHandler, Linking, StyleSheet, type AlertButton } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BrowserScreen as WatchScreen } from '@/features/browser/components/BrowserScreen';
@@ -305,6 +305,14 @@ describe('back navigation', () => {
 });
 
 describe('toolbar', () => {
+  it('gives each button at least 48 dp', async () => {
+    await renderWatch();
+    for (const name of ['Back', 'Home', 'Reload']) {
+      const button = screen.getByRole('button', { name });
+      expect(StyleSheet.flatten(button.props.style).minHeight).toBeGreaterThanOrEqual(48);
+    }
+  });
+
   it('reloads the current page', async () => {
     await renderWatch();
     await emit('onLoad');

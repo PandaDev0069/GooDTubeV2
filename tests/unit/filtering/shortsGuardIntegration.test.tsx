@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BrowserScreen as WatchScreen } from '@/features/browser/components/BrowserScreen';
@@ -199,6 +199,10 @@ describe('layer 3: detection and recovery', () => {
     expect(
       screen.getByText('This page kept opening Shorts, so GooDTube stopped here.'),
     ).toBeOnTheScreen();
+    expect(
+      StyleSheet.flatten(screen.getByRole('button', { name: 'Go to home page' }).props.style)
+        .minHeight,
+    ).toBeGreaterThanOrEqual(48);
     const mounts = mockMountCount;
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Go to home page' }));
@@ -225,6 +229,10 @@ describe('filter health (fail closed)', () => {
     await loaded(HOME);
     await advance(HEALTH_TIMEOUT_MS + 10);
     expect(screen.getByText("The Shorts filter isn't running")).toBeOnTheScreen();
+    expect(
+      StyleSheet.flatten(screen.getByRole('button', { name: 'Reload home page' }).props.style)
+        .minHeight,
+    ).toBeGreaterThanOrEqual(48);
     const mounts = mockMountCount;
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Reload home page' }));

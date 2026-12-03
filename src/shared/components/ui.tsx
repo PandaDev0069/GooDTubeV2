@@ -139,7 +139,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   action: {
-    minHeight: 44,
+    minHeight: 48,
+    minWidth: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

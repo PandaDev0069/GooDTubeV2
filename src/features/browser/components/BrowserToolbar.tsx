@@ -52,12 +52,12 @@ function ToolbarButton({
 
 const styles = StyleSheet.create({
   bar: {
-    height: 44,
     flexDirection: 'row',
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   button: {
     flex: 1,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },

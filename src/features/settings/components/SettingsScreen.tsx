@@ -113,6 +113,7 @@ function DailyLimitSection() {
         <Text style={[styles.rowLabel, { color: palette.text }]}>Limit daily use</Text>
         <Switch
           accessibilityLabel="Limit daily use"
+          style={styles.switch}
           value={dailyLimit.enabled}
           onValueChange={(enabled) => void toggle(enabled)}
         />
@@ -199,6 +200,7 @@ function BlockedTimesSection({ onEditWindow }: Pick<SettingsScreenProps, 'onEdit
             <Switch
               // Screen readers add the state ("switch, off"), so the label names only the period.
               accessibilityLabel={`Use ${description}`}
+              style={styles.switch}
               value={window.enabled}
               onValueChange={(enabled) => void toggle(window.id, enabled)}
             />
@@ -283,7 +285,14 @@ const styles = StyleSheet.create({
   },
   windowText: {
     flex: 1,
+    alignSelf: 'stretch',
+    justifyContent: 'center',
     paddingVertical: 8,
+  },
+  // The Android switch is 27 dp high by itself; the minimum keeps a 48 dp touch target.
+  switch: {
+    minWidth: 48,
+    minHeight: 48,
   },
   note: {
     fontSize: 13,
@@ -296,7 +305,7 @@ const styles = StyleSheet.create({
   },
   input: {
     minWidth: 72,
-    minHeight: 40,
+    minHeight: 48,
     borderRadius: 8,
     paddingHorizontal: 10,
     fontSize: 17,
