@@ -97,6 +97,8 @@ export function createUsageTracker(deps: UsageTrackerDeps): UsageTracker {
   /** Fraction of a millisecond measured but not yet credited (totals are whole milliseconds). */
   let carryMs = 0;
   let countingSince = 0;
+  /** Longest span between two measurements of this counting interval (development diagnostics). */
+  let longestGapMs = 0;
   let session: OpenSession | null = null;
   /** A checkpoint whose write failed; it is resent unchanged before anything else. */
   let unconfirmed: UsageCheckpoint | null = null;
@@ -130,6 +132,7 @@ export function createUsageTracker(deps: UsageTrackerDeps): UsageTracker {
     if (!(elapsed > 0)) {
       return;
     }
+    longestGapMs = Math.max(longestGapMs, elapsed);
     if (elapsed > maxGapMs) {
       devLog('usage', { event: 'gap-not-counted', ms: Math.round(elapsed) });
       return;
@@ -247,6 +250,7 @@ export function createUsageTracker(deps: UsageTrackerDeps): UsageTracker {
           counting = true;
           measuredTo = at;
           carryMs = 0;
+          longestGapMs = 0;
           countingSince = deps.clock.now();
           devLog('usage', { event: 'counting-started' });
           return;
@@ -265,7 +269,11 @@ export function createUsageTracker(deps: UsageTrackerDeps): UsageTracker {
             // Left open; the next start closes it at its last checkpoint, which holds all its time.
           }
         }
-        devLog('usage', { event: 'counting-stopped', unsavedMs: unsavedMs() });
+        devLog('usage', {
+          event: 'counting-stopped',
+          unsavedMs: unsavedMs(),
+          longestGapMs: Math.round(longestGapMs),
+        });
       });
     },
 
