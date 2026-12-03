@@ -14,11 +14,15 @@ Current state (2026-12-03): M0 and M1 complete and approved by the system engine
 | M7.0 UI audit | APPROVED (system engineer, 2026-12-03); no application code changed | `f21ecf0` | Screenshots captured (emulator, standalone build, signed out) | NOT RUN (no iOS capture) |
 | M7.1 Design system | SUBMITTED FOR REVIEW (2026-12-03) | `7d8bc2b` | PASS (emulator; development and standalone builds; signed out) | NOT RUN |
 | M7.2 Native navigation | SUBMITTED FOR REVIEW (2026-12-03) | `7a30857` (+ docs) | PASS (emulator; development and standalone builds; signed out; signed-in re-run NOT RUN) | NOT RUN |
+| M7.4 Blocked-time wheel picker | SUBMITTED FOR REVIEW (2026-12-03); authorized by the owner, M7.3 still pending | this commit (`feat(settings): add wheel picker for blocked times`) | PASS (emulator, development build, signed out; TalkBack adjustment NOT RUN) | NOT RUN |
 
 ## Next step (2026-12-03)
 M7.1 and M7.2 are submitted for system engineer review (report below, "M7.1 and M7.2 completion report"). Stop here: no further M7 work, and no redesign of Usage, Settings, the schedule editor, the blocked screens or branding, until a new authorization. Still open, by owner decision: the signed-in Android re-run (Japanese Shorts surfaces, sign-in across restarts, clearing a signed-in session), the iPhone checklist (`docs/IOS-TEST-CHECKLIST.md`, updated for M7.2), the final application identifier and the signing method (ADR-044).
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
+
+## M7.4 blocked-time wheel picker (2026-12-03)
+Implemented on the owner's instruction of 2026-12-03 and submitted for system engineer review (report under "Milestone reports"). Scope is the Start and End fields of Add/Edit Blocked Time only; ADR-050 replaces ADR-027's steppers. Not done in this change: the M7.2 landscape correction, the Android backup correction, M7.3. Open for M7.4: TalkBack adjustment by gesture (adb-injected gestures are not recognised by TalkBack 17), a standalone release build with M7.4, and the iPhone check I-26 in Expo Go (VoiceOver, 12-hour device setting).
 
 ## Environment
 Recorded 2026-12-02 by implementation engineer. No credentials or account identifiers.
@@ -257,6 +261,57 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 - Repository hygiene: `.idea/` (Android Studio per-machine settings and caches) added to `.gitignore` on 2026-12-02; the two `.idea` files Android Studio had staged were unstaged (kept on disk).
 
 ## Milestone reports
+
+### 2026-12-03 — M7.4 blocked-time wheel picker (submitted for system engineer review)
+
+**Milestone.** M7.4, Add/Edit Blocked Time time selection (owner instruction, 2026-12-03). Decision ADR-050 replaces ADR-027's stepper decision.
+
+**Commit.** `feat(settings): add wheel picker for blocked times` (this commit; hash in the handoff). Not pushed.
+
+**Files changed.**
+- `src/features/settings/components/TimeField.tsx`: full-width Start/End row (HH:mm, 52 dp, button role, label "Start 22:00") instead of four steppers.
+- `src/features/settings/components/TimeWheelDialog.tsx` (new): shared `Modal` with Hour and Minute wheels, band, Cancel, Done, settle logic, adjustable accessibility controls.
+- `src/features/settings/components/timeWheel.ts` (new): row height, visible rows, offset and value arithmetic (pure).
+- `src/features/settings/components/accessibilityFocus.ts` (new): moves screen-reader focus (`viewHoverEnter` on Android, `focus` on iOS).
+- `src/features/settings/components/ScheduleEditorScreen.tsx`: one dialog per editor, a fresh temporary selection per opening, Done updates only the opened field of the draft, focus returns to the row.
+- Tests: `tests/unit/wellbeing/screens.test.tsx` (editor tests rewritten around the picker; the stepper wrap test replaced by endpoint and independent-column coverage), `tests/unit/wellbeing/timeWheel.test.ts`, `tests/unit/wellbeing/accessibilityFocus.test.ts` (new).
+- Docs: this file, `CHANGELOG.md`, `docs/05-decisions-and-risks.md` (ADR-050), `docs/IOS-TEST-CHECKLIST.md` (I-26), evidence `docs/evidence/m7/m74-*.png`.
+- Unchanged: database schema, repositories, coordinator, schedule evaluation and enforcement; defaults (Mon–Fri, 22:00–07:00, enabled), weekday and enabled controls, equal-time and no-weekday validation, overnight text, overlap detection, save errors, delete confirmation from saved values. No dependency added.
+
+**Commands and results.**
+- `npm run check` (lint, `tsc --noEmit`, `prettier --check .`, `jest --ci --coverage`): exit 0; 693 tests in 37 suites passed (673 in 35 before). Lint reports 3 pre-existing warnings in `tests/unit/wellbeing/enforcement.test.tsx`. Coverage: `timeWheel.ts` and `accessibilityFocus.ts` 100 %; `TimeWheelDialog.tsx` 93 % statements, 76 % branches.
+- `npx jest tests/unit/wellbeing/screens.test.tsx tests/unit/wellbeing/timeWheel.test.ts`: 42 passed.
+- `npm run doctor` (expo-doctor 1.21.9): 20/20 checks passed.
+- Editor tests cover: creation with weekday changes; exact centring of a saved 22:03–07:41 (initial offsets 22 and 3 rows, `snapToInterval` equal to the row height); a non-five-minute edit (22:17) saved only by Save; Done without a database write; Cancel, `onRequestClose` (Android Back) and the accessibility escape discarding the selection with the editor left open; reopening seeded from the draft; fixed ends and independent columns by drag, overscroll and increment/decrement; a drag released without momentum settling after the quiet period; Done during a drag or a fling committing only the final resting values, including when the other wheel is still moving and when scroll events pause during momentum; equal-time and no-weekday rejection; overnight note and overlaps from picked times; delete confirmation naming the saved period; 48 dp rows, buttons and wheels.
+
+**Android evidence.** `Pixel_10_Pro_XL` emulator, Android 17, density 480 (3×), System WebView 145, signed out. Development build (debug APK of 2026-12-03 18:45, same native code) with Metro serving the working tree. Taps by accessibility label via `uiautomator`; offsets checked from the hierarchy (the centred row's middle at y = 1535 px in portrait).
+- Layout, light portrait: dialog "Start time", Hour/Minute labels, 5 rows of 48 dp, 22 and 00 centred, nothing above 00 or below 23. PASS (`m74-dialog-light.png`, `m74-editor-rows-light.png`).
+- Slow drag released with zero velocity (pointer held 0.6 s before lifting): Hour 22 → 19 after 3.3 rows and 07 → 05 after 2.4 rows, each resting centred. PASS.
+- Fast fling: Minute 00 → 10, resting centred. PASS.
+- Quick Done during a fling (swipe 40 ms, Done tapped in the same device shell command, screen recorded):
+  - First run FAILED as a user experience: the fling reached about 31 and was pulled back to 21. Done had waited and committed 19:21, the value where the wheel came to rest, so no stale value (10) was stored; the defect was the interrupted fling (`m74-fling-defect-frames.png`). Cause: in the development build the JavaScript thread delayed scroll events by more than the 120 ms quiet period during momentum, so the wheel was snapped to an outdated offset.
+  - Fix: momentum is tracked; while it lasts only momentum end (or a 1 s fallback) settles the wheel; rows are memoised. Regression test added.
+  - Re-run PASS: the fling moved 21 → 44 without reversing, rested centred, and Done (pressed mid-fling) committed 19:44 after it stopped (`m74-fling-fixed-frames.png`).
+- Android Back: discards the selection, the editor stays open with the earlier value. Cancel: same; reopening shows the draft value again. PASS.
+- Dark mode, portrait and landscape: readable band and values; in landscape 3 rows, Cancel and Done inside the safe area; values kept across rotation with the dialog open. PASS (`m74-dialog-dark.png`, `m74-dialog-dark-landscape.png`).
+- 2× text: portrait 5 rows of 72 dp; landscape 1 row of 72 dp with Cancel and Done fully visible; drag and fling work in the one-row layout (Done committed 21:02 as shown). PASS (`m74-dialog-dark-2x.png`, `m74-dialog-dark-2x-landscape.png`).
+- TalkBack 17: each column is one SeekBar node ("Hour, 22"); the rows are not reachable separately. Focus on open first stayed in the editor and on close went to "Navigate up": React Native's `focus` event is ignored by TalkBack. Fixed with a hover-enter event: focus now moves to "Start time" on open and back to the Start row on close (`m74-talkback-open-focus.png`, `m74-talkback-return-focus.png`). PASS for focus. **Adjusting a column with TalkBack gestures or volume keys: NOT RUN.** adb-injected swipes were not recognised as TalkBack gestures (swipe right did not move focus either); increment and decrement are covered by unit tests only.
+- Persistence: picked 19:07–09:11 (drags), Add; Settings listed "Weekdays · 19:07–09:11 (next day)". Reopened: both fields centred on 19/07 and 09/11. Changed Start to 19:13; Delete confirmation named the saved "Weekdays · 19:07–09:11 (next day)"; cancelled, saved, cold restart listed 19:13. The test period was then deleted. PASS.
+- Standalone release build with M7.4: NOT RUN (not built in this change).
+- Emulator restored: original release APK reinstalled in place (SHA-256 `25030c26…`, data kept, the owner's single blocked time unchanged), light mode, portrait with auto-rotate, font scale 1.0, TalkBack off, TalkBack notification permission flags back to their original values. TalkBack's first start showed its notification prompt, which was declined. Volume keys were pressed six times while testing TalkBack (net zero, possibly on different streams); check the emulator volume if it seems changed.
+
+**iOS evidence.** NOT RUN (no iPhone available to the implementation engineer). Expo Go checks with VoiceOver and the 12-hour setting are I-26 in `docs/IOS-TEST-CHECKLIST.md`. Native iOS remains NOT RUN.
+
+**Acceptance.** W02 (blocked periods) and W03 rules unchanged and passing in unit tests; Settings editing through the picker PASS on Android; TalkBack adjustment NOT RUN; iOS NOT RUN.
+
+**Known limitations.**
+- In the one-row layout (landscape at the largest text sizes) no neighbouring values are visible.
+- The 120 ms quiet period and 1 s momentum fallback are tuned on the Android emulator only.
+- Dialog focus behaviour on iOS (`focus` event, iOS `Modal`) is untested.
+
+**Decisions required.** Confirm that the owner's instruction is the design approval for M7.4 (the instruction asked for implementation "after the product owner approves this design"). Review ADR-050.
+
+**Recommended next step.** System engineer review of M7.4; the owner runs I-26 in Expo Go and a TalkBack adjustment check by hand on the emulator or a phone. The M7.2 landscape correction and the backup correction remain separate, pending authorization.
 
 ### 2026-12-03 — M7.1 design system and M7.2 native navigation (submitted for system engineer review)
 

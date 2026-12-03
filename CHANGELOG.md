@@ -24,6 +24,7 @@ All notable changes to GooDTube. The format follows [Keep a Changelog](https://k
 - The tab bar shows an outline icon above each label (Watch, Usage, Settings), is 58 dp high at the default text size and grows with larger text; the Watch page gains about 39 dp (M7.2).
 - In landscape the tab bar hides only over the website on Watch; Usage, Settings and the blocked screen keep it (M7.2).
 - The status-bar strip and landscape side areas take the website's dark background on its watch page and in dark mode, instead of framing the page in white (M7.2).
+- Blocked times: the hour and 5-minute steppers are replaced by Start and End rows that open a wheel picker with Hour (00–23) and Minute (00–59) columns, so any minute can be chosen. Done changes only the editor draft; Add or Save stores it. Works at large text sizes, in landscape and with TalkBack and VoiceOver (M7.4, ADR-050).
 
 ### Fixed (M6 stabilization)
 

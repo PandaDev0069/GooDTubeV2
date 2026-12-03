@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -24,7 +24,9 @@ import { radius, size, space, type } from '@/shared/theme/tokens';
 import { usePalette } from '@/shared/theme/usePalette';
 
 import { writeErrorMessage } from './writeErrors';
+import { moveAccessibilityFocus } from './accessibilityFocus';
 import { TimeField } from './TimeField';
+import { TimeWheelDialog } from './TimeWheelDialog';
 
 const ERROR_TEXT: Readonly<Record<WindowInputError, string>> = {
   'no-weekdays': 'Choose at least one day.',
@@ -33,6 +35,18 @@ const ERROR_TEXT: Readonly<Record<WindowInputError, string>> = {
   'invalid-end': 'The end time is not valid.',
   'same-start-end': 'Start and end must differ. For a whole day, use the daily limit instead.',
 };
+
+type TimeFieldName = 'start' | 'end';
+
+/** The dialog's state; `opening` counts openings, so each one starts a fresh selection. */
+interface PickerState {
+  readonly field: TimeFieldName;
+  readonly opening: number;
+  readonly open: boolean;
+}
+
+/** Wait for the dialog's fade-out before returning screen-reader focus to the row. */
+const RETURN_FOCUS_DELAY_MS = 350;
 
 const NEW_PERIOD: BlockedWindowInput = {
   enabled: true,
@@ -98,6 +112,28 @@ function EditorForm({
   const [draft, setDraft] = useState<BlockedWindowInput>(initial);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [picker, setPicker] = useState<PickerState>({ field: 'start', opening: 0, open: false });
+  const startRow = useRef<ComponentRef<typeof View>>(null);
+  const endRow = useRef<ComponentRef<typeof View>>(null);
+
+  const openPicker = (field: TimeFieldName) =>
+    setPicker((current) => ({ field, opening: current.opening + 1, open: true }));
+
+  const closePicker = () => {
+    setPicker((current) => ({ ...current, open: false }));
+    const row = picker.field === 'start' ? startRow : endRow;
+    setTimeout(() => moveAccessibilityFocus(row.current), RETURN_FOCUS_DELAY_MS);
+  };
+
+  // Done changes only the field the dialog was opened for, in the draft; Add/Save writes it.
+  const applyPicked = (minuteOfDay: number) => {
+    setDraft((current) =>
+      picker.field === 'start'
+        ? { ...current, startMinute: minuteOfDay }
+        : { ...current, endMinute: minuteOfDay },
+    );
+    closePicker();
+  };
 
   const errors = validateWindowInput(draft);
   const overlaps = windows.filter((w) =>
@@ -193,16 +229,26 @@ function EditorForm({
         }
       >
         <TimeField
+          ref={startRow}
           label="Start"
           minuteOfDay={draft.startMinute}
-          onChange={(startMinute) => setDraft((current) => ({ ...current, startMinute }))}
+          onPress={() => openPicker('start')}
         />
         <TimeField
+          ref={endRow}
           label="End"
           minuteOfDay={draft.endMinute}
-          onChange={(endMinute) => setDraft((current) => ({ ...current, endMinute }))}
+          onPress={() => openPicker('end')}
         />
       </Section>
+      <TimeWheelDialog
+        visible={picker.open}
+        opening={picker.opening}
+        title={picker.field === 'start' ? 'Start time' : 'End time'}
+        initialMinute={picker.field === 'start' ? draft.startMinute : draft.endMinute}
+        onCancel={closePicker}
+        onDone={applyPicked}
+      />
 
       <Section title="Status">
         <View style={styles.switchRow}>

@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Alert, type AlertButton, Keyboard, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Alert, type AlertButton, Keyboard, StyleSheet } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { UsageScreen } from '@/features/dashboard/components/UsageScreen';
 import { ScheduleEditorScreen } from '@/features/settings/components/ScheduleEditorScreen';
 import { SettingsScreen } from '@/features/settings/components/SettingsScreen';
+import { wheelRowHeight } from '@/features/settings/components/timeWheel';
+import { WHEEL_QUIET_MS } from '@/features/settings/components/TimeWheelDialog';
 import { WellbeingProvider } from '@/features/wellbeing/state/WellbeingProvider';
 
 import { createTestDeps, type TestDeps } from '../../support/wellbeingDeps';
@@ -21,12 +24,99 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+const SAFE_AREA = {
+  frame: { x: 0, y: 0, width: 750, height: 1334 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
+
 async function renderWith(element: React.ReactElement) {
-  await render(<WellbeingProvider deps={deps}>{element}</WellbeingProvider>);
+  await render(
+    <SafeAreaProvider initialMetrics={SAFE_AREA}>
+      <WellbeingProvider deps={deps}>{element}</WellbeingProvider>
+    </SafeAreaProvider>,
+  );
   // The provider opens the database and loads before the screen shows data.
   await waitFor(() =>
     expect(screen.queryByRole('header', { name: /^Loading/ })).not.toBeOnTheScreen(),
   );
+}
+
+/** Wheel row height in tests: the Jest window reports a font scale of 2. */
+const ROW = wheelRowHeight(2);
+
+function scrollEvent(y: number) {
+  return { nativeEvent: { contentOffset: { x: 0, y } } };
+}
+
+function dialog() {
+  return screen.getByTestId('time-wheel-dialog');
+}
+
+/** The adjustable control a screen reader sees for a column. */
+function wheel(name: 'Hour' | 'Minute') {
+  return within(dialog()).getByRole('adjustable', { name });
+}
+
+/** The column's scroll view, hidden from screen readers. */
+function scrollView(column: 'hour' | 'minute') {
+  return screen.getByTestId(`time-wheel-${column}`, { includeHiddenElements: true });
+}
+
+async function openPicker(field: 'Start' | 'End') {
+  await act(async () => {
+    fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${field} \\d\\d:\\d\\d$`) }));
+  });
+  expect(dialog()).toBeOnTheScreen();
+}
+
+/** A fling that ends with momentum at `value` (or at `landAt` rows, past an end). */
+async function fling(column: 'hour' | 'minute', value: number, landAt: number = value) {
+  const view = scrollView(column);
+  await act(async () => {
+    fireEvent(view, 'touchStart');
+    fireEvent(view, 'scrollBeginDrag', scrollEvent(0));
+    fireEvent.scroll(view, scrollEvent((landAt * ROW) / 2));
+    fireEvent(view, 'touchEnd');
+    fireEvent(view, 'scrollEndDrag', scrollEvent((landAt * ROW) / 2));
+    fireEvent(view, 'momentumScrollBegin', scrollEvent((landAt * ROW) / 2));
+    fireEvent.scroll(view, scrollEvent(landAt * ROW));
+    fireEvent(view, 'momentumScrollEnd', scrollEvent(landAt * ROW));
+  });
+  // A landing past an end is snapped back once; it settles at the end value after a quiet period.
+  await waitFor(() =>
+    expect(wheel(column === 'hour' ? 'Hour' : 'Minute')).toHaveAccessibilityValue({
+      text: String(value).padStart(2, '0'),
+    }),
+  );
+}
+
+async function adjust(name: 'Hour' | 'Minute', actionName: string, times = 1) {
+  for (let i = 0; i < times; i += 1) {
+    await act(async () => {
+      fireEvent(wheel(name), 'accessibilityAction', { nativeEvent: { actionName } });
+    });
+  }
+}
+
+async function pressDone() {
+  await act(async () => {
+    fireEvent.press(within(dialog()).getByRole('button', { name: 'Done' }));
+  });
+}
+
+async function pressCancel() {
+  await act(async () => {
+    fireEvent.press(within(dialog()).getByRole('button', { name: 'Cancel' }));
+  });
+}
+
+/** Opens the field's dialog, flings both wheels to the time and presses Done. */
+async function pickTime(field: 'Start' | 'End', hour: number, minute: number) {
+  await openPicker(field);
+  await fling('hour', hour);
+  await fling('minute', minute);
+  await pressDone();
+  await waitFor(() => expect(screen.queryByTestId('time-wheel-dialog')).not.toBeOnTheScreen());
 }
 
 async function pressAlertButton(text: string) {
@@ -236,9 +326,17 @@ describe('Schedule editor', () => {
       );
   }
 
+  async function seededIds(): Promise<number[]> {
+    return (await deps.db().getAll('SELECT id FROM blocked_windows ORDER BY id')).map(
+      (row) => (row as { id: number }).id,
+    );
+  }
+
   it('adds a new overnight period with weekday selection', async () => {
     await renderWith(<ScheduleEditorScreen windowId={null} onDone={onDone} />);
     expect(screen.getByText(/Ends the next day/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Start 22:00' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'End 07:00' })).toBeOnTheScreen();
     // Default Mon–Fri; add Saturday, remove Monday.
     await act(async () => {
       fireEvent.press(screen.getByRole('checkbox', { name: 'Saturday' }));
@@ -247,10 +345,12 @@ describe('Schedule editor', () => {
     expect(screen.getByRole('checkbox', { name: 'Saturday' }).props.accessibilityState).toEqual({
       checked: true,
     });
-    await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Start: one hour later' }));
-      fireEvent.press(screen.getByRole('button', { name: 'End: 5 minutes earlier' }));
-    });
+    await pickTime('Start', 23, 0);
+    await pickTime('End', 6, 55);
+    expect(screen.getByRole('button', { name: 'Start 23:00' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'End 06:55' })).toBeOnTheScreen();
+    // Done changes the draft only; Add writes it.
+    expect(await rows()).toEqual([]);
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Add blocked time' }));
     });
@@ -258,14 +358,228 @@ describe('Schedule editor', () => {
     expect(onDone).toHaveBeenCalled();
   });
 
-  it('wraps times around midnight', async () => {
+  it('titles the dialog by field and offers labelled Hour and Minute columns', async () => {
     await renderWith(<ScheduleEditorScreen windowId={null} onDone={onDone} />);
-    for (let i = 0; i < 2; i += 1) {
-      await act(async () => {
-        fireEvent.press(screen.getByRole('button', { name: 'Start: one hour later' }));
-      });
-    }
-    expect(screen.getByLabelText('Start 00:00')).toBeOnTheScreen();
+    expect(screen.queryByTestId('time-wheel-dialog')).not.toBeOnTheScreen();
+    await openPicker('End');
+    expect(screen.getByRole('header', { name: 'End time' })).toBeOnTheScreen();
+    expect(wheel('Hour')).toHaveAccessibilityValue({ min: 0, max: 23, now: 7, text: '07' });
+    expect(wheel('Minute')).toHaveAccessibilityValue({ min: 0, max: 59, now: 0, text: '00' });
+    expect(within(dialog()).getByRole('button', { name: 'Cancel' })).toBeOnTheScreen();
+    expect(within(dialog()).getByRole('button', { name: 'Done' })).toBeOnTheScreen();
+    // 00–23 and 00–59, zero-padded.
+    const hourTexts = within(scrollView('hour'))
+      .getAllByText(/^\d\d$/, { includeHiddenElements: true })
+      .map((text) => String(text.props.children));
+    expect(hourTexts).toHaveLength(24);
+    expect(hourTexts[0]).toBe('00');
+    expect(hourTexts.at(-1)).toBe('23');
+    const minuteTexts = within(scrollView('minute')).getAllByText(/^\d\d$/, {
+      includeHiddenElements: true,
+    });
+    expect(minuteTexts).toHaveLength(60);
+    expect(String(minuteTexts.at(-1)?.props.children)).toBe('59');
+  });
+
+  it('keeps fixed ends and moves the hour and minute columns independently', async () => {
+    await renderWith(<ScheduleEditorScreen windowId={null} onDone={onDone} />);
+    await openPicker('Start');
+    // 22:00: the hour stops at 23 and the minute at 00; neither wraps or carries.
+    await adjust('Hour', 'increment', 3);
+    await adjust('Minute', 'decrement', 2);
+    expect(wheel('Hour')).toHaveAccessibilityValue({ text: '23' });
+    expect(wheel('Minute')).toHaveAccessibilityValue({ text: '00' });
+    await adjust('Minute', 'increment');
+    expect(wheel('Hour')).toHaveAccessibilityValue({ text: '23' });
+    expect(wheel('Minute')).toHaveAccessibilityValue({ text: '01' });
+    // Flinging past the last minute stops at 59 and leaves the hour alone.
+    await fling('minute', 59, 72);
+    expect(wheel('Minute')).toHaveAccessibilityValue({ text: '59' });
+    expect(wheel('Hour')).toHaveAccessibilityValue({ text: '23' });
+    await fling('hour', 0, -4);
+    expect(wheel('Hour')).toHaveAccessibilityValue({ text: '00' });
+    expect(wheel('Minute')).toHaveAccessibilityValue({ text: '59' });
+    // The overscrolled hour wheel is snapped back to 00 first; Done commits once it rests.
+    await pressDone();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Start 00:59' })).toBeOnTheScreen(),
+    );
+  });
+
+  it('opens each field centred on its exact saved value', async () => {
+    await deps.seed(
+      'INSERT INTO blocked_windows (enabled, weekday_mask, start_minute, end_minute) VALUES (1, 8, 1323, 461)',
+    );
+    const [id] = await seededIds();
+    await renderWith(<ScheduleEditorScreen windowId={id ?? -1} onDone={onDone} />);
+    expect(screen.getByRole('button', { name: 'Start 22:03' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'End 07:41' })).toBeOnTheScreen();
+    await openPicker('Start');
+    expect(wheel('Hour')).toHaveAccessibilityValue({ text: '22' });
+    expect(wheel('Minute')).toHaveAccessibilityValue({ text: '03' });
+    expect(scrollView('hour').props.contentOffset).toEqual({ x: 0, y: 22 * ROW });
+    expect(scrollView('minute').props.contentOffset).toEqual({ x: 0, y: 3 * ROW });
+    // Both columns share the row height used for snapping.
+    expect(scrollView('hour').props.snapToInterval).toBe(ROW);
+    expect(scrollView('minute').props.snapToInterval).toBe(ROW);
+    await pressCancel();
+    await openPicker('End');
+    expect(wheel('Hour')).toHaveAccessibilityValue({ text: '07' });
+    expect(wheel('Minute')).toHaveAccessibilityValue({ text: '41' });
+    expect(scrollView('hour').props.contentOffset).toEqual({ x: 0, y: 7 * ROW });
+    expect(scrollView('minute').props.contentOffset).toEqual({ x: 0, y: 41 * ROW });
+  });
+
+  it('edits a value that is not a multiple of five and saves only on Save', async () => {
+    await deps.seed(
+      'INSERT INTO blocked_windows (enabled, weekday_mask, start_minute, end_minute) VALUES (0, 8, 1323, 461)',
+    );
+    const [id] = await seededIds();
+    await renderWith(<ScheduleEditorScreen windowId={id ?? -1} onDone={onDone} />);
+    await pickTime('Start', 22, 17);
+    expect(screen.getByRole('button', { name: 'Start 22:17' })).toBeOnTheScreen();
+    expect(await rows()).toEqual([{ enabled: 0, mask: 8, s: 1323, e: 461 }]);
+    expect(onDone).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
+    });
+    // Weekday, enabled state and the other field are kept.
+    expect(await rows()).toEqual([{ enabled: 0, mask: 8, s: 22 * 60 + 17, e: 461 }]);
+    expect(onDone).toHaveBeenCalled();
+  });
+
+  it('discards the temporary selection on Cancel, Android Back and the escape gesture', async () => {
+    await renderWith(<ScheduleEditorScreen windowId={null} onDone={onDone} />);
+    const focusSpy = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
+    await openPicker('Start');
+    await fling('hour', 5);
+    await pressCancel();
+    expect(screen.queryByTestId('time-wheel-dialog')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Start 22:00' })).toBeOnTheScreen();
+    // Focus returns to the row that opened the dialog.
+    await waitFor(() => expect(focusSpy).toHaveBeenCalledWith(expect.anything(), 'focus'));
+
+    // Reopening starts again from the draft, not from the discarded selection.
+    await openPicker('Start');
+    expect(wheel('Hour')).toHaveAccessibilityValue({ text: '22' });
+    await fling('minute', 30);
+    await act(async () => {
+      fireEvent(dialog(), 'requestClose');
+    });
+    expect(screen.queryByTestId('time-wheel-dialog')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Start 22:00' })).toBeOnTheScreen();
+
+    await openPicker('End');
+    await fling('hour', 9);
+    await act(async () => {
+      fireEvent(dialog(), 'accessibilityEscape');
+    });
+    expect(screen.queryByTestId('time-wheel-dialog')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'End 07:00' })).toBeOnTheScreen();
+    // The editor stays open and nothing was written.
+    expect(onDone).not.toHaveBeenCalled();
+    expect(await rows()).toEqual([]);
+
+    // After Done, the next opening starts from the new draft value.
+    await pickTime('End', 8, 20);
+    await openPicker('End');
+    expect(wheel('Hour')).toHaveAccessibilityValue({ text: '08' });
+    expect(wheel('Minute')).toHaveAccessibilityValue({ text: '20' });
+  });
+
+  it('commits a drag released without momentum only once the wheel rests', async () => {
+    await renderWith(<ScheduleEditorScreen windowId={null} onDone={onDone} />);
+    await openPicker('Start');
+    const hour = scrollView('hour');
+    await act(async () => {
+      fireEvent(hour, 'touchStart');
+      fireEvent(hour, 'scrollBeginDrag', scrollEvent(22 * ROW));
+      fireEvent.scroll(hour, scrollEvent(10 * ROW + 20));
+    });
+    expect(wheel('Hour')).toHaveAccessibilityValue({ text: '10' });
+    // A quick Done while the finger still holds the wheel must not commit 22 or 10.
+    await pressDone();
+    expect(screen.getByTestId('time-wheel-dialog')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Start 22:00' })).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.scroll(hour, scrollEvent(5 * ROW));
+      fireEvent(hour, 'touchCancel');
+      fireEvent(hour, 'scrollEndDrag', scrollEvent(5 * ROW));
+    });
+    // No momentum events follow; the wheel counts as settled after a quiet period.
+    expect(screen.getByTestId('time-wheel-dialog')).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Start 05:00' })).toBeOnTheScreen(),
+    );
+    expect(screen.queryByTestId('time-wheel-dialog')).not.toBeOnTheScreen();
+  });
+
+  it('commits the value where a fling stops, not where Done was tapped', async () => {
+    await renderWith(<ScheduleEditorScreen windowId={null} onDone={onDone} />);
+    await openPicker('End');
+    const minute = scrollView('minute');
+    await act(async () => {
+      fireEvent(minute, 'touchStart');
+      fireEvent(minute, 'scrollBeginDrag', scrollEvent(0));
+      fireEvent.scroll(minute, scrollEvent(2 * ROW + 10));
+      fireEvent(minute, 'touchEnd');
+      fireEvent(minute, 'scrollEndDrag', scrollEvent(2 * ROW + 10));
+      fireEvent(minute, 'momentumScrollBegin', scrollEvent(2 * ROW + 10));
+      fireEvent.scroll(minute, scrollEvent(9 * ROW));
+    });
+    await pressDone();
+    expect(screen.getByRole('button', { name: 'End 07:00' })).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.scroll(minute, scrollEvent(17 * ROW + 30));
+      fireEvent.scroll(minute, scrollEvent(18 * ROW));
+      fireEvent(minute, 'momentumScrollEnd', scrollEvent(18 * ROW));
+    });
+    expect(screen.getByRole('button', { name: 'End 07:18' })).toBeOnTheScreen();
+    expect(screen.queryByTestId('time-wheel-dialog')).not.toBeOnTheScreen();
+  });
+
+  it('does not stop a fling when scroll events pause during momentum', async () => {
+    // Device finding: a busy JavaScript thread delayed scroll events during a fling; the quiet
+    // timer then snapped the wheel back to an outdated offset. Momentum now waits for its end.
+    await renderWith(<ScheduleEditorScreen windowId={null} onDone={onDone} />);
+    await openPicker('Start');
+    const minute = scrollView('minute');
+    await act(async () => {
+      fireEvent(minute, 'scrollBeginDrag', scrollEvent(0));
+      fireEvent(minute, 'scrollEndDrag', scrollEvent(3 * ROW));
+      fireEvent(minute, 'momentumScrollBegin', scrollEvent(3 * ROW));
+      fireEvent.scroll(minute, scrollEvent(6 * ROW + 25));
+    });
+    await pressDone();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 4 * WHEEL_QUIET_MS));
+    });
+    expect(screen.getByTestId('time-wheel-dialog')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Start 22:00' })).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent(minute, 'momentumScrollEnd', scrollEvent(12 * ROW));
+    });
+    expect(screen.getByRole('button', { name: 'Start 22:12' })).toBeOnTheScreen();
+  });
+
+  it('waits for the other wheel too before Done commits', async () => {
+    await renderWith(<ScheduleEditorScreen windowId={null} onDone={onDone} />);
+    await openPicker('Start');
+    const hour = scrollView('hour');
+    const minute = scrollView('minute');
+    await fling('minute', 45);
+    await act(async () => {
+      fireEvent(hour, 'scrollBeginDrag', scrollEvent(22 * ROW));
+      fireEvent(hour, 'scrollEndDrag', scrollEvent(20 * ROW));
+      fireEvent(hour, 'momentumScrollBegin', scrollEvent(20 * ROW));
+    });
+    await pressDone();
+    expect(screen.getByTestId('time-wheel-dialog')).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent(hour, 'momentumScrollEnd', scrollEvent(19 * ROW));
+    });
+    expect(screen.getByRole('button', { name: 'Start 19:45' })).toBeOnTheScreen();
+    expect(minute).not.toBeOnTheScreen();
   });
 
   it('blocks saving without weekdays or with equal start and end', async () => {
@@ -280,12 +594,9 @@ describe('Schedule editor', () => {
     await act(async () => {
       fireEvent.press(screen.getByRole('checkbox', { name: 'Sunday' }));
     });
-    // 22:00 → 07:00: move the end forward 15 hours to 22:00.
-    for (let i = 0; i < 15; i += 1) {
-      await act(async () => {
-        fireEvent.press(screen.getByRole('button', { name: 'End: one hour later' }));
-      });
-    }
+    expect(screen.getByRole('button', { name: 'Add blocked time' })).toBeEnabled();
+    // 22:00 → 07:00: set the end to 22:00 as well.
+    await pickTime('End', 22, 0);
     expect(screen.getByText(/Start and end must differ/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Add blocked time' })).toBeDisabled();
     expect(await rows()).toEqual([]);
@@ -295,10 +606,7 @@ describe('Schedule editor', () => {
     await deps.seed(
       'INSERT INTO blocked_windows (enabled, weekday_mask, start_minute, end_minute) VALUES (1, 31, 1320, 420), (1, 31, 1320, 420)',
     );
-    const ids = (await deps.db().getAll('SELECT id FROM blocked_windows ORDER BY id')).map(
-      (row) => (row as { id: number }).id,
-    );
-    const [firstId] = ids;
+    const [firstId] = await seededIds();
     if (firstId === undefined) {
       throw new Error('expected ids');
     }
@@ -322,18 +630,28 @@ describe('Schedule editor', () => {
     expect(await rows()).toHaveLength(1);
   });
 
+  it('updates the overnight note and overlaps from picked times', async () => {
+    await deps.seed(
+      'INSERT INTO blocked_windows (enabled, weekday_mask, start_minute, end_minute) VALUES (1, 8, 960, 1020), (1, 8, 1020, 1080)',
+    );
+    const [first] = await seededIds();
+    await renderWith(<ScheduleEditorScreen windowId={first ?? -1} onDone={onDone} />);
+    expect(screen.queryByText(/Overlaps with/)).not.toBeOnTheScreen();
+    expect(screen.getByText(/until just before the end time/)).toBeOnTheScreen();
+    await pickTime('End', 17, 30);
+    expect(screen.getByText(/Overlaps with Thu · 17:00–18:00/)).toBeOnTheScreen();
+    await pickTime('End', 15, 0);
+    expect(screen.getByText(/Ends the next day/)).toBeOnTheScreen();
+  });
+
   it('names the saved period, not unsaved edits, when confirming a delete', async () => {
     await deps.seed(
       'INSERT INTO blocked_windows (enabled, weekday_mask, start_minute, end_minute) VALUES (1, 8, 960, 1020), (1, 8, 1020, 1080)',
     );
-    const [first] = await deps.db().getAll('SELECT id FROM blocked_windows ORDER BY id');
-    await renderWith(
-      <ScheduleEditorScreen windowId={(first as { id: number }).id} onDone={onDone} />,
-    );
-    await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Start: 5 minutes later' }));
-    });
-    expect(screen.getByLabelText('Start 16:05')).toBeOnTheScreen();
+    const [first] = await seededIds();
+    await renderWith(<ScheduleEditorScreen windowId={first ?? -1} onDone={onDone} />);
+    await pickTime('Start', 16, 5);
+    expect(screen.getByRole('button', { name: 'Start 16:05' })).toBeOnTheScreen();
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Delete blocked time' }));
     });
@@ -498,5 +816,24 @@ describe('touch targets', () => {
     expect(controls.length).toBeGreaterThan(2);
     const tooSmall = controls.filter((control) => minimumHeight(control) < 48).map(nameOf);
     expect(tooSmall).toEqual([]);
+  });
+
+  it('gives the time picker rows, buttons and wheels at least 48 dp', async () => {
+    await renderWith(<ScheduleEditorScreen windowId={null} onDone={jest.fn()} />);
+    const timeRows = [/^Start /, /^End /].map((name) => screen.getByRole('button', { name }));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: /^Start / }));
+    });
+    const inDialog = within(screen.getByTestId('time-wheel-dialog'));
+    const controls = [
+      ...timeRows,
+      inDialog.getByRole('button', { name: 'Cancel' }),
+      inDialog.getByRole('button', { name: 'Done' }),
+    ];
+    expect(controls.filter((control) => minimumHeight(control) < 48).map(nameOf)).toEqual([]);
+    for (const name of ['Hour', 'Minute']) {
+      // Each column shows at least one whole row of at least 48 dp.
+      expect(minimumHeight(inDialog.getByRole('adjustable', { name }))).toBeGreaterThanOrEqual(48);
+    }
   });
 });
