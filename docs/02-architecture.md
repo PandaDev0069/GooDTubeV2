@@ -170,7 +170,13 @@ Track only when app is active, Watch is focused, browser access is granted and W
 - **Browser:** Android opens new-window links in the main WebView (no second WebView). Every top-level page the WebView reports is checked against the policy again and left if denied, which covers loads allowed by the library's 250 ms Android decision timeout. After a return from the background the page holds its media until a touch. The `webview-guard` module keeps Google sign-in pages instead of unloading them. While a native view covers the WebView, the WebView is hidden from accessibility services.
 - **Well-being engine:** opening the database and each evaluation are limited to 10 s; failure withdraws access with Try again, and a late timer after a JavaScript stall gets one more period. One engine per process: after an Android activity relaunch the new root retires the old engine (stop, save, close); connections use a 3 s `busy_timeout`.
 - **Shorts rules** `2026.12.03-1`: the bottom navigation markers include the website's built-in fallback tab.
-- **Layout:** `ScreenSafeArea` keeps Usage, Settings and the editor clear of side insets, and of the bottom inset where no tab bar is shown; `useIsLandscape` decides whether the tab bar and toolbar are shown. Touch targets are at least 48 dp.
+- **Layout:** `ScreenSafeArea` keeps Usage, Settings and the editor clear of side insets, and of the bottom inset where no tab bar is shown. Touch targets are at least 48 dp. (Superseded by M7.2 below for the tab bar and the toolbar.)
+
+### M7 changes (ADR-045 to ADR-049)
+- **Design system (M7.1):** tokens and palettes in `src/shared/theme/` (`tokens.ts`, `colors.ts`, `navigationTheme.ts`); shared components in `src/shared/components/` (`ui.tsx`, `AppSwitch.tsx`, `Icon.tsx`). Screens take sizes, colors and type roles from there instead of literals.
+- **Navigation (M7.2):** the tab bar in `src/app/(tabs)/_layout.tsx` is the only native navigation, with icon and label; there is no browser toolbar. `useBrowserController` no longer exposes `goBack` or `reload`. Hardware back still calls the WebView's `goBack`, and `goHome` and `retry` serve the error view and the Shorts covers.
+- **Landscape:** the tab bar is hidden only when Watch shows the browser (`useIsLandscape()` and `useWatchAllowed()` from `WatchGate`); the browser then keeps clear of all insets itself. Usage, Settings and the blocked screen keep the bar, so `ScreenSafeArea` leaves the bottom to it in both orientations.
+- **Page tone:** `useBrowserController` derives `pageTone` from each navigation report (`navigation/pageTone.ts`). `BrowserScreen` paints its safe-area padding and the WebView background with `websiteBackground(tone, scheme)` and sets light status-bar icons over the dark color. The value is a state update on the same WebView, so nothing is remounted.
 
 ### Builds
 - Development build (`npm run android`): Metro, WebView debugging on, `devLog` writes to the console.

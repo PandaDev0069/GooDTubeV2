@@ -23,7 +23,12 @@ What the MVP does not do, or does only within bounds. Evidence and decisions are
 - Android: if JavaScript is busy, a Shorts page can start loading. It is hidden from the first moment and left in under a second.
 
 ## Layout
-- In landscape the tab bar and the Watch toolbar are hidden to leave the height to the video. From Usage or Settings, Android Back returns to Watch; rotating to portrait shows the tabs again.
+- There is no native Back, Home or Reload button (M7.2, ADR-047). Back is Android hardware back or the iOS edge swipe; the website's logo leads home. A page that loads but looks wrong has no Reload: navigate on the website, or switch away from the app and back, which reopens the page. A failed load still shows "Try again" and "Go to home page".
+- On Watch in landscape the tab bar is hidden to leave the height to the video, while the website is shown. Usage, Settings and the blocked screen keep the tab bar in landscape.
+- The areas around the page follow the page's expected background (ADR-049), but the website varies: its watch page is sometimes dark and sometimes has a light area below the player, and in landscape it can draw a white margin next to a dark strip. The app does not change the website to hide this.
+- In dark mode the website paints its top bar white for one frame while the page first loads (measured 2026-12-03: one capture of about 0.5 s at a cold start; the app's own areas and the rest of the page are already dark). This comes from the website's first paint and cannot be fixed without changing the page.
+- The website follows a change between light and dark mode only after the app restarts; until then the page keeps its previous theme next to the app's new colors.
+- In dark mode the tab bar is black (`#000000`) while the website's own bottom bar is `#0F0F0F`; a hairline separates them.
 - A font size, display size or language change makes Android relaunch the app's screen: the app opens on Watch, and an open schedule editor with unsaved changes is not restored.
 
 ## Ads

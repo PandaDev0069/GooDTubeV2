@@ -1,6 +1,6 @@
 # Development status — living record
 
-Current state (2026-12-03): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) approved as a completed feasibility investigation: no ad filter and no toggle (ADR-020, ADR-021). M4 (well-being foundation) conditionally approved (2026-12-03). M5 (tracking and enforcement) conditionally approved on Android evidence (2026-12-03); ADR-028 to ADR-031 provisionally accepted. M4 and M5 iPhone checks are deferred by the owner until MVP development is complete. M6 (stabilization, verification and MVP acceptance) approved by the system engineer with the documented acceptance limitations (2026-12-03); ADR-032 to ADR-043 accepted. Android passes on the emulator except the owner-deferred signed-in re-run; iOS NOT RUN; the cross-platform MVP is not fully accepted (`docs/MVP-ACCEPTANCE.md`). M7.0 (native UI audit, no application change) submitted for design review (`docs/research/m7-ui-audit.md`). The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
+Current state (2026-12-03): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) approved as a completed feasibility investigation: no ad filter and no toggle (ADR-020, ADR-021). M4 (well-being foundation) conditionally approved (2026-12-03). M5 (tracking and enforcement) conditionally approved on Android evidence (2026-12-03); ADR-028 to ADR-031 provisionally accepted. M4 and M5 iPhone checks are deferred by the owner until MVP development is complete. M6 (stabilization, verification and MVP acceptance) approved by the system engineer with the documented acceptance limitations (2026-12-03); ADR-032 to ADR-043 accepted. Android passes on the emulator except the owner-deferred signed-in re-run; iOS NOT RUN; the cross-platform MVP is not fully accepted (`docs/MVP-ACCEPTANCE.md`). M7.0 (native UI audit) approved (2026-12-03). M7.1 (design system) and M7.2 (native navigation: browser toolbar removed, icon tab bar) implemented and submitted for system engineer review; ADR-045 to ADR-049 proposed. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
 
 | Milestone | State | Commit | Android | iOS |
 |---|---|---|---|---|
@@ -11,10 +11,12 @@ Current state (2026-12-03): M0 and M1 complete and approved by the system engine
 | M4 Policies/storage | CONDITIONALLY APPROVED (system engineer, 2026-12-03); iPhone check pending | `fd93284`, `f341f7d`, `9c465cb`, `dc93cc4` (+ docs) | PASS (emulator, dev build, signed out) | NOT RUN (owner-assisted Expo Go check pending) |
 | M5 Enforcement | CONDITIONALLY APPROVED (system engineer, 2026-12-03); iPhone check deferred (owner) | `8f3d5a0` (M5.0), `0827143` (+ docs) | PASS (emulator, dev build; signed in and out) | NOT RUN (deferred by owner until MVP development is complete) |
 | M6 Acceptance | APPROVED WITH DOCUMENTED LIMITATIONS (system engineer, 2026-12-03); signed-in M6.4 re-run and M6.7 iPhone checklist stay open | `31fafcc` … `bbdcfa3` (see M6 report) | PASS (emulator; development and standalone builds; signed out; signed-in re-run NOT RUN) | NOT RUN |
-| M7.0 UI audit | SUBMITTED FOR DESIGN REVIEW (2026-12-03); no application code changed | the M7.0 docs commit (see M7.0 report) | Screenshots captured (emulator, standalone build, signed out) | NOT RUN (no iOS capture) |
+| M7.0 UI audit | APPROVED (system engineer, 2026-12-03); no application code changed | `f21ecf0` | Screenshots captured (emulator, standalone build, signed out) | NOT RUN (no iOS capture) |
+| M7.1 Design system | SUBMITTED FOR REVIEW (2026-12-03) | `7d8bc2b` | PASS (emulator; development and standalone builds; signed out) | NOT RUN |
+| M7.2 Native navigation | SUBMITTED FOR REVIEW (2026-12-03) | `7a30857` (+ docs) | PASS (emulator; development and standalone builds; signed out; signed-in re-run NOT RUN) | NOT RUN |
 
 ## Next step (2026-12-03)
-The M7.0 UI audit awaits design review by the system engineer and the owner (report below, "M7.0 completion report"). No application UI change until the design is finalized and implementation is authorized. Still open, by owner decision: the signed-in Android re-run (Japanese Shorts surfaces, sign-in across restarts, clearing a signed-in session), the iPhone checklist (`docs/IOS-TEST-CHECKLIST.md`), the final application identifier and the signing method (ADR-044).
+M7.1 and M7.2 are submitted for system engineer review (report below, "M7.1 and M7.2 completion report"). Stop here: no further M7 work, and no redesign of Usage, Settings, the schedule editor, the blocked screens or branding, until a new authorization. Still open, by owner decision: the signed-in Android re-run (Japanese Shorts surfaces, sign-in across restarts, clearing a signed-in session), the iPhone checklist (`docs/IOS-TEST-CHECKLIST.md`, updated for M7.2), the final application identifier and the signing method (ADR-044).
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
@@ -60,6 +62,38 @@ Recorded 2026-12-02 by implementation engineer. No credentials or account identi
 - Commit `61c322c` (a Codex fix) also added `docs/MAINTENANCE.md`, `docs/CODEX-QA-REPORT.md` and `docs/CODEX-TEST-REPORT.md` by mistake. Their content was checked (no personal data); the owner chose to keep the history unchanged (2026-12-03).
 - No LICENSE (system engineer: do not add yet).
 - Proposed defaults in requirements/ADRs await product owner changes if needed.
+
+## System engineer M7.0 approval and M7.1/M7.2 authorization (2026-12-03)
+M7.0 approved. Authorized, superseding all earlier navigation proposals:
+- **M7.1 design system:**
+  - Centralize colors, typography, spacing, radii and component styles.
+  - Keep the blue accent, system light and dark, and system fonts.
+  - Standardize switch colors and build reusable components.
+  - `@expo/vector-icons` and the font packages it needs are approved, subject to SDK compatibility. Use Ionicons outline, only where icons help.
+- **M7.2 navigation:**
+  - Remove the native Back / Home / Reload toolbar completely; do not merge its buttons into another bar.
+  - Exactly three tabs, each with an icon and a small label: Watch (`play-circle-outline`), Usage (`bar-chart-outline`) and Settings (`settings-outline`).
+  - No overflow menu, floating buttons or extra top bar. YouTube's interface is not modified.
+  - Keep Android hardware back, iOS gestures and the internal recovery functions.
+  - Bar size: 56–60 dp plus insets, 22–24 dp icons, 48 dp targets.
+  - Bar style: accent for active, neutral for inactive, equal widths, minimal separator, no heavy shadow or animation.
+- **Landscape and full screen:**
+  - Hide the bar in full screen and keep immersive landscape Watch, while Usage and Settings stay navigable.
+  - Fix mismatched white safe areas where possible without modifying the website.
+  - Investigate the dark-mode white loading flash.
+- **Unchanged:**
+  - YouTube's appearance, Shorts filtering and ad behavior.
+  - Authentication and session persistence, and the WebView lifecycle.
+  - Usage tracking, enforcement, the database schema and the policy logic.
+  - "Try again" is kept.
+- **Not yet in scope:** redesigning Usage, Settings, the schedule editor, the blocked screens or branding.
+- **Testing:**
+  - The three tabs, hardware back and iOS gestures, and the YouTube logo.
+  - Login persistence and Shorts protection.
+  - Limits and schedules, and full screen and landscape.
+  - Light and dark, larger fonts, and no unnecessary WebView remounting.
+  - Reclaimed space, before and after screenshots, all automated checks and Expo Doctor.
+- **Delivery:** update STATUS, the architecture and the ADRs, commit verified changes separately, and stop after M7.2 with screenshots and a report.
 
 ## System engineer M6 approval and M7.0 authorization (2026-12-03)
 M6 implementation approved with documented acceptance limitations. Decisions:
@@ -223,6 +257,89 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 - Repository hygiene: `.idea/` (Android Studio per-machine settings and caches) added to `.gitignore` on 2026-12-02; the two `.idea` files Android Studio had staged were unstaged (kept on disk).
 
 ## Milestone reports
+
+### 2026-12-03 — M7.1 design system and M7.2 native navigation (submitted for system engineer review)
+
+#### M7.1 and M7.2 completion report
+- **Milestone:** M7.1 (shared design system) and M7.2 (native navigation), as authorized on 2026-12-03. Stopped after M7.2 for review.
+- **Commits:**
+  - `7d8bc2b` `feat(ui): add a shared design system (M7.1)`.
+  - M7.2 code: `7a30857` `feat(navigation): remove the browser toolbar and add icon tabs (M7.2)`.
+  - Docs and evidence: the docs commit that adds this report (hash in `git log`).
+- **Files changed:**
+  - **M7.1 (20 files):**
+    - Dependencies: `package.json` and `package-lock.json` gain `@expo/vector-icons` 15.1.1, `expo-font` 58.0.12 and `expo-asset` 58.0.21, all via `npx expo install`. `app.config.ts` registers the `expo-font` and `expo-asset` plugins.
+    - Theme: `src/shared/theme/tokens.ts` (new), `colors.ts` (separator and switch colors) and `navigationTheme.ts` (new). `src/app/_layout.tsx` applies the navigation theme.
+    - Components: `src/shared/components/ui.tsx` (`FilledButton`, `StatusNote` and `Metric`, plus tokens), `AppSwitch.tsx` (new) and `Icon.tsx` (new).
+    - Screens moved to tokens and `AppSwitch`: Settings, the schedule editor, `TimeField`, the website-data section, Usage, the blocked screen, the Shorts covers, and the browser error view ("Try again" and "Go to home page" as filled buttons).
+    - Tests: `tests/unit/designSystem.test.tsx` (new).
+  - **M7.2:**
+    - Removed: `src/features/browser/components/BrowserToolbar.tsx`.
+    - New: `src/features/browser/navigation/pageTone.ts` and `src/shared/layout/tabBar.ts`.
+    - Changed: `src/app/(tabs)/_layout.tsx`, `BrowserScreen.tsx`, `useBrowserController.ts` (no `goBack` or `reload`; adds `pageTone`), `WatchGate.tsx` (`useWatchAllowed`), `ScreenSafeArea.tsx` and `useIsLandscape.ts`.
+    - Tests: `pageTone.test.ts` and `tabBar.test.ts` (new), and updated `browserNavigation`, `suspension`, `navigation` and `enforcement` tests.
+  - **Docs:**
+    - This file, `02-architecture.md`, `05-decisions-and-risks.md` (ADR-045 to ADR-049), `KNOWN-LIMITATIONS.md`, `IOS-TEST-CHECKLIST.md` (I-02, I-03, I-24), `01-requirements.md`, `03-development-plan.md`, `CHANGELOG.md` and `CLAUDE.md`.
+    - 17 native-only screenshots in `docs/evidence/m7/` (`m71-*` and `m72-*`).
+- **Commands and results:**
+  - `npm run check` (lint, typecheck, Prettier, Jest with coverage): exit 0 at the M7.1 commit (33 suites, 644 tests) and after M7.2 (35 suites, 673 tests).
+  - `npm run doctor` (expo-doctor 1.21.9): 20/20 checks passed, exit 0.
+  - `.\gradlew.bat assembleRelease` (after M7.2): BUILD SUCCESSFUL in 3m 14s, exit 0, with a 96.2 MB APK. `adb install -r` succeeded, and `pkgFlags` does not list DEBUGGABLE.
+  - Device steps used `adb` with taps by accessibility label (`uiautomator dump`), except taps inside the website.
+- **Android evidence:** emulator `Pixel_10_Pro_XL`, Android 17, WebView 145, development build on Metro, signed out; plus the standalone release build where noted.
+  - **Tab bar:**
+    - Exactly three tabs (Watch, Usage and Settings), each an outline icon over its label, in equal thirds (448 dp each).
+    - Height 57.7 dp measured at font scale 1.0 (bounds 2747–2920 px at 3 px per dp; 58 dp specified), with 24 dp icons. Accent for the active tab, secondary gray for inactive.
+    - Hairline separator, no elevation. No Back, Home or Reload anywhere, and no overflow menu or floating button.
+  - **Reclaimed space:**
+    - The WebView grew from 823.0 dp to 862.3 dp, a gain of 39.3 dp.
+    - Native chrome below the page went from 97 dp (a 48 dp toolbar plus a 49 dp tab bar) to 58 dp.
+    - Before and after crops: `m72-before-toolbar-tabbar-light/dark.png` and `m72-after-tabbar-light/dark.png`.
+  - **Navigation:**
+    - From a video page, hardware back returned to the home page. The website's YouTube logo led home.
+    - Website full screen covered the whole window with no tab bar visible (portrait and landscape), and hardware back left full screen.
+  - **No remount:** the development log's `webview-created` count did not change across tab switches and rotations.
+  - **Landscape:**
+    - On a watch page, the tab bar was hidden and the video had the full height.
+    - Usage, Settings and the blocked screen kept the tab bar (`m72-landscape-usage-light.png`, `m72-landscape-settings-light.png`, `m72-blocked-limit-landscape-light.png`).
+    - A device run found the tab bar hidden over the blocked screen in landscape, with its options below the fold. This was fixed before commit (`useWatchAllowed`) and verified again on the device.
+  - **Limits and schedules:**
+    - The daily limit switched on gave `[policy] event=blocked trigger=settings reasons=limit`, and the blocked screen replaced the WebView.
+    - Moving the weekday period's start to 19:00 (at 19:09) gave `reasons=schedule`.
+    - Turning the limit off and restoring 22:00 gave `event=allowed`, and Watch reopened at the home page.
+  - **Areas around the page:**
+    - On a watch page, the status-bar strip and the landscape side bands were `#0F0F0F` with light status icons. They were white again after returning home in light mode.
+    - In dark mode they matched the website's dark masthead.
+    - Partial in light mode: the website sometimes draws a light area below the player, or a white left margin in landscape, beside the dark strip.
+  - **Dark-mode flash:**
+    - A cold start in dark mode was captured as 45 back-to-back screenshots (about 0.6 s apart).
+    - One frame (`m72-flash-dark-f15.png`, kept outside the repository) shows the website's own top bar painted white while the rest of the page skeleton, the WebView background and the native areas are already dark.
+    - Cause: the website's first paint, so it is not fixable without changing the page. Documented in `KNOWN-LIMITATIONS.md`.
+  - **Larger fonts:**
+    - At font scale 1.3 the bar measured 62.7 dp; at 2.0, 73.7 dp. Labels were not clipped (`m72-tabbar-font-1.3-dark.png`, `m72-tabbar-font-2.0-dark.png`).
+    - The font-size change relaunched the Android activity, an existing and already documented limitation.
+  - **Shorts:**
+    - The development log showed `[shorts-filter] ok=true version=2026.12.03-1` on the home page in both themes.
+    - The website's bottom bar showed only Home and You.
+  - **Standalone build:** the release APK, with Metro stopped, shows the three tab icons and labels (fonts loaded from the embedded bundle), the website on Watch, and Settings (`m72-release-tabbar-light.png`, `m72-release-settings-light.png`). It stays installed on the emulator in place of the development build.
+  - **Screenshots of the website** (home, video, back, logo, landscape, full screen, dark, flash frames and font scales) are in `C:\dev\GooDTubeV2-review\m7-screenshots\m72-*.png` on the development PC, following the M6 rule.
+  - **Device state restored:** font scale 1.0, light mode, automatic rotation, daily limit off, and the weekday period 22:00–07:00.
+- **iOS evidence:** NOT RUN. The checklist is updated for the removed toolbar (I-02, I-03, I-24).
+- **Acceptance IDs:**
+  - Q02 (native UI) improved on Android.
+  - Y03 navigation passes on Android with hardware back and the website logo, without the toolbar.
+  - Login persistence was not re-run signed in, by owner deferral. Only the session handling code paths are unchanged.
+  - Everything else is unchanged: W03 and W04 enforcement were re-checked above, and Shorts health is ok.
+- **Known limitations** (added to `docs/KNOWN-LIMITATIONS.md`):
+  - There is no native Reload: a page that loads but looks wrong is recovered by navigating on the website or by backgrounding the app.
+  - The website's light variants can still meet the dark strip.
+  - The website's one-frame white top bar during the first paint in dark mode.
+  - The website takes a theme change only after an app restart.
+  - The black tab bar sits next to the website's `#0F0F0F` bottom bar in dark mode.
+- **Decisions required:**
+  - Acceptance of ADR-045 to ADR-049.
+  - Whether the page-tone edge matching (ADR-049) should stay, given that the website's watch page is not always dark in light mode. The alternative is to always follow the system theme.
+- **Recommended next step:** system engineer review of M7.1 and M7.2. Then a new authorization for any further M7 work (Usage, Settings, the editor, the blocked screens, branding).
 
 ### 2026-12-03 — M7.0 UI audit and design preparation (submitted for design review)
 

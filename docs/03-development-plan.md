@@ -78,5 +78,12 @@ Stop after M7.0: the system engineer and the owner finalize the design before im
 
 Outcome (2026-12-03): the audit is in `docs/research/m7-ui-audit.md`, and the native-screen screenshots are in `docs/evidence/m7/`. Submitted for design review. No application code was changed.
 
+M7.1 and M7.2 (system engineer authorization, 2026-12-03; M7.0 approved):
+- M7.1: a shared design system: tokens for colors, type, spacing, radii and component styles; system light and dark; the blue accent; one switch style; reusable components; `@expo/vector-icons` (Ionicons outline) approved subject to SDK compatibility.
+- M7.2: remove the native Back / Home / Reload toolbar without merging it elsewhere; three tabs (Watch, Usage, Settings) with outline icons and small labels; no overflow menu, floating buttons or extra top bar; hide the bar in full screen and keep immersive landscape Watch while Usage and Settings stay reachable; match the areas around the page to the website where possible; investigate the dark-mode loading flash.
+- Not in scope yet: redesigning Usage, Settings, the schedule editor, the blocked screens or branding.
+
+Outcome (2026-12-03): M7.1 committed as `7d8bc2b`; M7.2 committed separately as `7a30857`. Decisions ADR-045 to ADR-049. Verified on Android (emulator, development and standalone builds); iOS NOT RUN. Stopped after M7.2 for system engineer review.
+
 ## Review handoffs
 For each milestone provide actual command logs, changed files, commit, test results per device, screenshots if useful, risk changes and questions. Owner can paste report into ChatGPT for architecture review. No automatic access to Claude session or repo is assumed. Do not parallelize feature work across unresolved foundational gates without explicit approval. Distinguish implementation complete from verified on both platforms.

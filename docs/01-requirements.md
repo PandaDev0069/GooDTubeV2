@@ -35,7 +35,7 @@ Status at the end of M6 (2026-12-03, approved by the system engineer with the do
 - Y07: not implemented (ADR-020).
 
 ## Screens
-- Watch: persistent WebView while allowed, compact native home/back/reload and settings access. Website handles search, subscriptions, channel views and playback. Keep branding distinct from official YouTube.
+- Watch: persistent WebView while allowed. Since M7.2 (system engineer authorization, 2026-12-03) there are no native Back, Home or Reload buttons: back is hardware back or the iOS edge swipe, the website's logo leads home, and the tab bar (Watch, Usage, Settings) gives settings access. Website handles search, subscriptions, channel views and playback. Keep branding distinct from official YouTube.
 - Dashboard: usage today, daily limit, remaining time, seven-day chart, upcoming restrictions. Native UI, no website dependency.
 - Settings: daily limit, schedule list/editor, Shorts filtering status (always on, no toggle; no ad-filter toggle, ADR-020), theme/system default, site data reset, app data reset, privacy and version information.
 - Blocked: reason (schedule, daily limit or storage unavailable), remaining time or next eligible time, access to settings/dashboard; no active website playback.

@@ -16,6 +16,15 @@ All notable changes to GooDTube. The format follows [Keep a Changelog](https://k
 - Foreground usage tracking with a monotonic clock and 5 s checkpoints, one access coordinator, and enforcement that removes the WebView, plus a native blocked screen without override (M5).
 - Android `webview-guard` module that unloads website pages when the app goes to the background (M5).
 
+### Changed (M7 native UI)
+
+- One design system: color palettes, type, spacing, radius and size tokens, and shared components; all switches use the blue accent when on and a neutral gray when off, in light and dark (M7.1, `7d8bc2b`).
+- Icons from `@expo/vector-icons` (Ionicons outline), with `expo-font` and `expo-asset` (M7.1, `7d8bc2b`).
+- The browser toolbar (Back, Home, Reload) is removed: hardware back and the iOS edge swipe go back, and the website's logo leads home. The error view keeps "Try again" and "Go to home page" (M7.2).
+- The tab bar shows an outline icon above each label (Watch, Usage, Settings), is 58 dp high at the default text size and grows with larger text; the Watch page gains about 39 dp (M7.2).
+- In landscape the tab bar hides only over the website on Watch; Usage, Settings and the blocked screen keep it (M7.2).
+- The status-bar strip and landscape side areas take the website's dark background on its watch page and in dark mode, instead of framing the page in white (M7.2).
+
 ### Fixed (M6 stabilization)
 
 - Opening the database at start-up now has a 10 s limit, with an error screen and Try again; retries share one connection (`31fafcc`).
