@@ -14,6 +14,7 @@ import {
   type ConfirmExternalOpen,
   type OpenExternalUrl,
 } from '../navigation/externalLinks';
+import { MEDIA_HOLD_SCRIPT } from '../navigation/mediaHoldScript';
 import { buildNavigateScript } from '../navigation/navigateScript';
 import { PAUSE_MEDIA_SCRIPT } from '../navigation/pauseMediaScript';
 import { useBrowserSession } from '../session/browserSession';
@@ -58,14 +59,25 @@ export interface WebViewSource {
   readonly uri: string;
 }
 
+/**
+ * The browser while the app is in the background (and until access is confirmed after its return):
+ * - `none`: not suspended;
+ * - `removed`: the WebView is removed, so no page media can play; a new one opens on return.
+ */
+export type BrowserSuspension = 'none' | 'removed';
+
 export interface BrowserController {
   readonly state: BrowserState;
   /** What the WebView instance loads when created; changes only for app-initiated navigation. */
   readonly source: WebViewSource;
   readonly webViewRef: React.RefObject<WebViewInstance | null>;
   readonly handlers: BrowserHandlers;
-  /** Shorts filter script for `injectedJavaScriptBeforeContentLoaded` (stable across renders). */
+  /**
+   * Document-start script for `injectedJavaScriptBeforeContentLoaded`: the Shorts filter, plus the
+   * media hold for a WebView recreated after the background. It changes only with a new WebView.
+   */
   readonly injectedScript: string;
+  readonly suspension: BrowserSuspension;
   readonly shorts: {
     readonly status: ShortsGuardStatus;
     readonly continueHome: () => void;
@@ -86,9 +98,9 @@ export interface BrowserControllerOptions {
    */
   readonly active?: boolean;
   /**
-   * The app is in the background: the screen removes the WebView so no page media can keep
-   * playing (M5.3). On return a new WebView opens the last allowed page; nothing plays until the
-   * user starts it, because media playback requires a user action.
+   * The app is in the background, or access is being confirmed after its return: the screen
+   * removes the WebView so no page media can keep playing (M5.3). On return a new WebView opens
+   * the last allowed page and holds its media until the user touches the page (M6.1).
    */
   readonly suspended?: boolean;
 }
@@ -127,6 +139,27 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
   const currentArea = useRef<AllowedArea | null>(null);
   /** The unauthorized page being left (in memory only), so repeated reports act once. */
   const leaving = useRef<{ readonly url: string; readonly at: number } | null>(null);
+  /** This WebView was created on the return from the background: hold its media (M6.1). */
+  const [holdMedia, setHoldMedia] = useState(false);
+  // Last top-level page the policy allowed, kept in memory only (never stored or logged), to
+  // reopen it after a background suspension.
+  const [resumeUrl, setResumeUrl] = useState<string | null>(null);
+  /** The WebView was removed for a suspension and has not been recreated yet. */
+  const [awaitingRecreate, setAwaitingRecreate] = useState(false);
+  const requested: BrowserSuspension = suspended ? 'removed' : 'none';
+  // A WebView removed for the background is recreated at the resume point when the suspension
+  // ends. Done during render (React's pattern for state that follows a prop), so no WebView with
+  // the previous source is ever created in between.
+  if (requested === 'removed' && !awaitingRecreate) {
+    setAwaitingRecreate(true);
+  } else if (requested === 'none' && awaitingRecreate) {
+    setAwaitingRecreate(false);
+    setHoldMedia(true);
+    setSource({ uri: resumeUrl ?? HOME_URL });
+    dispatch({ type: 'remount' });
+  }
+  const suspension: BrowserSuspension =
+    requested === 'none' && awaitingRecreate ? 'removed' : requested;
 
   // Android hardware back while Watch is focused: page history first, then the navigator and
   // system default (leave the app). Registered on focus so it runs before the navigator's handler.
@@ -144,17 +177,12 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
     return () => subscription.remove();
   }, [active, state.canGoBack]);
 
-  // Last top-level page the policy allowed, kept in memory only (never stored or logged), to
-  // reopen it after a background suspension.
-  const resumeUrl = useRef<string | null>(null);
-  const wasSuspended = useRef(suspended);
+  // Development diagnostics: one line per WebView instance (no URL).
   useEffect(() => {
-    if (wasSuspended.current && !suspended) {
-      setSource({ uri: resumeUrl.current ?? HOME_URL });
-      dispatch({ type: 'remount' });
-    }
-    wasSuspended.current = suspended;
-  }, [suspended]);
+    devLog('browser', { event: 'webview-created', generation: state.generation, holdMedia });
+    // Logged once per instance; `holdMedia` is set in the same render as the new generation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.generation]);
 
   // Leaving Watch keeps the page but stops its media (best effort; see PAUSE_MEDIA_SCRIPT).
   const wasActive = useRef(active);
@@ -168,10 +196,13 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
   // Recreates the WebView at the home page. Setting `source` to an equal URL would be ignored
   // (iOS compares with the previous source, Android with the current URL). Cookies and website
   // storage are shared by WebView instances and are not affected.
-  const goHome = () => {
-    setSource(HOME_SOURCE);
+  const remountAt = (uri: string) => {
+    currentArea.current = null;
+    setHoldMedia(false);
+    setSource({ uri });
     dispatch({ type: 'remount' });
   };
+  const goHome = () => remountAt(HOME_URL);
 
   // After website data is cleared, the open page still has its old in-memory state: start again.
   const resetCount = useBrowserSession((session) => session.resetCount);
@@ -179,6 +210,8 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
   useEffect(() => {
     if (resetCount !== handledResets.current) {
       handledResets.current = resetCount;
+      currentArea.current = null;
+      setHoldMedia(false);
       setSource(HOME_SOURCE);
       dispatch({ type: 'remount' });
     }
@@ -224,9 +257,10 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
     }
     // No YouTube page to navigate (for example a sign-in page): load it as the source, with a
     // new WebView if the source would not change.
-    setSource({ uri: url });
     if (url === source.uri) {
-      dispatch({ type: 'remount' });
+      remountAt(url);
+    } else {
+      setSource({ uri: url });
     }
   };
 
@@ -309,7 +343,8 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
         leaveUnauthorizedPage(navigation.url, navigation.canGoBack === true);
         return;
       }
-      resumeUrl.current = resumePoint(navigation.url, resumeUrl.current);
+      const reported = navigation.url;
+      setResumeUrl((previous) => resumePoint(reported, previous));
       shorts.onNavigation(navigation.url, navigation.canGoBack);
     },
     onRenderProcessGone: () => dispatch({ type: 'failed', error: { kind: 'renderer' } }),
@@ -343,7 +378,10 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
     source,
     webViewRef,
     handlers,
-    injectedScript: shorts.injectedScript,
+    injectedScript: holdMedia
+      ? `${shorts.injectedScript}\n${MEDIA_HOLD_SCRIPT}`
+      : shorts.injectedScript,
+    suspension,
     shorts: {
       status: shorts.status,
       continueHome: shorts.continueHome,

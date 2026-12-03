@@ -15,8 +15,9 @@ import { YouTubeWebView } from './YouTubeWebView';
  * Full-screen website view with a compact native toolbar. In landscape the toolbar is hidden to
  * leave the height to the video; Android hardware back and iOS edge swipes still navigate back.
  *
- * `suspended` is true while the app is in the background: the WebView is removed (unmounted), so
- * no website audio or video can continue, and a new one opens the last allowed page on return.
+ * `suspended` is true while the app is in the background and until access is confirmed after its
+ * return: the WebView is removed (unmounted), so no website audio or video can continue, and a new
+ * one opens the last allowed page on return.
  *
  * `active` is false while another tab is shown: the WebView stays mounted (no reload, session and
  * page kept), hardware back is left to the navigator and website media is paused. In portrait the
@@ -41,6 +42,7 @@ export function BrowserScreen({
     reload,
     goHome,
     retry,
+    suspension,
   } = useBrowserController({ active: active && !suspended, suspended });
   return (
     <SafeAreaView
@@ -48,7 +50,7 @@ export function BrowserScreen({
       style={[styles.container, { backgroundColor: palette.background }]}
     >
       <View style={styles.content}>
-        {suspended ? (
+        {suspension === 'removed' ? (
           // No WebView exists while the app is in the background (M5.3, background playback).
           <View testID="browser-suspended" style={styles.content} />
         ) : (
