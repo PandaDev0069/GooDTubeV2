@@ -122,7 +122,9 @@ function EditorForm({
     if (windowId === null) {
       return;
     }
-    Alert.alert('Delete this blocked time?', describeWindow(draft), [
+    // Deleting removes the saved period, so the confirmation names it, not unsaved edits.
+    const saved = windows.find((w) => w.id === windowId) ?? initial;
+    Alert.alert('Delete this blocked time?', describeWindow(saved), [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',

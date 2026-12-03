@@ -301,6 +301,26 @@ describe('Schedule editor', () => {
     expect(await rows()).toHaveLength(1);
   });
 
+  it('names the saved period, not unsaved edits, when confirming a delete', async () => {
+    await deps.seed(
+      'INSERT INTO blocked_windows (enabled, weekday_mask, start_minute, end_minute) VALUES (1, 8, 960, 1020), (1, 8, 1020, 1080)',
+    );
+    const [first] = await deps.db().getAll('SELECT id FROM blocked_windows ORDER BY id');
+    await renderWith(
+      <ScheduleEditorScreen windowId={(first as { id: number }).id} onDone={onDone} />,
+    );
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Start: 5 minutes later' }));
+    });
+    expect(screen.getByLabelText('Start 16:05')).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Delete blocked time' }));
+    });
+    expect(alertSpy.mock.calls.at(-1)?.[1]).toBe('Thu · 16:00–17:00');
+    await pressAlertButton('Delete');
+    expect(await rows()).toMatchObject([{ s: 1020, e: 1080 }]);
+  });
+
   it('reports a period that no longer exists', async () => {
     await renderWith(<ScheduleEditorScreen windowId={999} onDone={onDone} />);
     expect(screen.getByRole('header', { name: 'Blocked time not found' })).toBeOnTheScreen();
