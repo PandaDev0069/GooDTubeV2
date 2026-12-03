@@ -634,3 +634,21 @@ describe('access coordinator: events during an evaluation', () => {
     expect(state().revalidating).toBe(false);
   });
 });
+
+describe('access coordinator: restarts (M6.1)', () => {
+  it('keeps storage and usage when started again after a stop (development refresh)', async () => {
+    const gate = await boot();
+    await deps.time.advance(3 * SECOND);
+    // Fast Refresh re-runs the provider effect on the same engine: stop, then start.
+    stops.pop()?.();
+    stops.push(engine.start());
+    await settle();
+    expect(deps.openCount()).toBe(1);
+    expect(await storedUsage()).toBe(3 * SECOND); // saved by the stop, not discarded
+    expect(access().status).toBe('ready');
+    expect(gate.unmounts).toBe(0);
+    await deps.time.advance(5 * SECOND);
+    expect(await usedNow()).toBe(8 * SECOND);
+    expect(await openSessions()).toBe(1);
+  });
+});

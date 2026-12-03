@@ -7,7 +7,11 @@ export interface WellbeingEngine {
   readonly store: WellbeingStore;
   readonly tracker: UsageTracker;
   readonly coordinator: AccessCoordinator;
-  /** Opens storage and starts policy evaluation; returns a stop function. */
+  /**
+   * Opens storage (unless it is already open and loaded) and starts policy evaluation; returns a
+   * stop function. Starting again after a stop keeps the open storage, so a development refresh
+   * that re-runs the effect neither resets usage tracking nor removes the browser (M6.1).
+   */
   start(): () => void;
 }
 
@@ -38,7 +42,9 @@ export function createWellbeingEngine(deps: WellbeingDeps): WellbeingEngine {
     coordinator,
     start: () => {
       const stop = coordinator.start();
-      void store.getState().load();
+      if (store.getState().status !== 'ready') {
+        void store.getState().load();
+      }
       return stop;
     },
   };
