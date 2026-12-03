@@ -70,7 +70,7 @@ ADR-022 to ADR-027 provisionally accepted on their summaries. The Android websit
 ## Decisions from the M5 review (system engineer, 2026-12-03)
 ADR-028 to ADR-031 provisionally accepted. The Android `webview-guard` module, the 5-second checkpoints with clock-change detection, and reopening the last allowed page after the background are kept. Ad filtering stays out of scope. The signed-in Android website-data reset verification is accepted. No Apple Developer membership without owner approval. M5 is conditionally approved on Android evidence; the iPhone checks remain pending by owner decision.
 
-## Proposals from M6 (implementation, 2026-12-03; awaiting system engineer review)
+## Proposals from M6 (implementation, 2026-12-03; accepted by the system engineer 2026-12-03)
 Each item fixes a defect found in M6 or records a choice the fix needed. Evidence is in `docs/research/m6-audit.md` and `docs/research/m6-regression.md`; commits are listed in `CHANGELOG.md`.
 - ADR-032: Android loads links that open a new window (`target=_blank`, `window.open`) in the main WebView (`setSupportMultipleWindows={false}`), through the same URL policy. This closes the popup WebView leak deferred by ADR-016; iOS keeps `onOpenWindow` with the policy (`e84964a`).
 - ADR-033: every top-level page the WebView reports is checked against the URL policy again, because react-native-webview 14.0.1 allows a load when the JavaScript decision takes longer than 250 ms on Android. A page the policy would not load is stopped and left: Back, or Home without history (`5d7a696`). No library patch.
@@ -91,9 +91,28 @@ Each item fixes a defect found in M6 or records a choice the fix needed. Evidenc
   - Native screens stay clear of the side safe-area insets, and of the bottom inset wherever no tab bar is shown (landscape, the schedule editor) (`5525e42`).
   - Every touch target is at least 48 dp (`6d7b601`).
   - Switches are named by what they control (`a1a0fe2`).
-- ADR-042 (open; recommendation): keep the 30 s gap rule of ADR-028 for the MVP. A JavaScript stall over 30 s is not counted; one up to 30 s at the moment the app leaves the foreground can be counted (measured worst case about 15 s). Alternatives are a 15 s threshold or a post-MVP native foreground signal (`docs/research/m6-audit.md`).
-- ADR-043 (open; recommendation): accept for the MVP that the Android app-switcher overview does not pause the app. A native window-focus signal would be a post-MVP item.
+- ADR-042 (accepted by the system engineer 2026-12-03): keep the 30 s gap rule of ADR-028 for the MVP. A JavaScript stall over 30 s is not counted; one up to 30 s at the moment the app leaves the foreground can be counted (measured worst case about 15 s). Alternatives are a 15 s threshold or a post-MVP native foreground signal (`docs/research/m6-audit.md`).
+- ADR-043 (accepted by the system engineer 2026-12-03): accept for the MVP that the Android app-switcher overview does not pause the app. A native window-focus signal would be a post-MVP item.
 - ADR-044 (owner, 2026-12-03): the standalone Android build keeps the placeholder identifier `com.placeholder.goodtube` and the template debug signing key for now. It is a test build for the owner's own devices. The final identifier and the signing method are decided before final signing. The keystore and its passwords never enter the repository. Nothing is published.
+
+## Decisions from the M6 review (system engineer, 2026-12-03)
+M6 is approved with the documented acceptance limitations (`docs/MVP-ACCEPTANCE.md`).
+- ADR-032 to ADR-041 are accepted on the documented evidence.
+- ADR-042: the 30 s gap threshold is kept.
+- ADR-043: the Android app-switcher limitation is accepted for the MVP.
+- ADR-044: the temporary test signing and the placeholder identifier stay until the owner decides otherwise.
+- Advertisement filtering stays out of scope (ADR-020, ADR-021).
+- All pending Android and iOS acceptance tests stay open: the signed-in Android re-run and `docs/IOS-TEST-CHECKLIST.md`.
+
+## M7 design constraints (system engineer, 2026-12-03)
+M7 is native UI and UX refinement. M7.0 is an audit only, with no application UI change; implementation waits until the system engineer and the owner have finalized the design.
+- The YouTube website is not redesigned.
+- Shorts filtering is preserved.
+- Usage tracking, enforcement, authentication and database behavior do not change.
+- Icons are introduced only where they improve clarity, without visual clutter.
+- Accessible labels and 48 dp minimum touch targets are kept.
+- Reusable native components are preferred over large UI frameworks.
+- No new UI dependency is installed before approval.
 
 ## Risks
 | Risk | Severity | Mitigation / fallback |

@@ -1,6 +1,6 @@
 # Development status — living record
 
-Current state (2026-12-03): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) approved as a completed feasibility investigation: no ad filter and no toggle (ADR-020, ADR-021). M4 (well-being foundation) conditionally approved (2026-12-03). M5 (tracking and enforcement) conditionally approved on Android evidence (2026-12-03); ADR-028 to ADR-031 provisionally accepted. M4 and M5 iPhone checks are deferred by the owner until MVP development is complete. M6 (stabilization, verification and MVP acceptance) implemented and documented; awaiting system engineer review. Android passes on the emulator except the owner-deferred signed-in re-run; iOS NOT RUN; the cross-platform MVP is not accepted (`docs/MVP-ACCEPTANCE.md`). The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
+Current state (2026-12-03): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) approved as a completed feasibility investigation: no ad filter and no toggle (ADR-020, ADR-021). M4 (well-being foundation) conditionally approved (2026-12-03). M5 (tracking and enforcement) conditionally approved on Android evidence (2026-12-03); ADR-028 to ADR-031 provisionally accepted. M4 and M5 iPhone checks are deferred by the owner until MVP development is complete. M6 (stabilization, verification and MVP acceptance) approved by the system engineer with the documented acceptance limitations (2026-12-03); ADR-032 to ADR-043 accepted. Android passes on the emulator except the owner-deferred signed-in re-run; iOS NOT RUN; the cross-platform MVP is not fully accepted (`docs/MVP-ACCEPTANCE.md`). M7.0 (native UI audit, no application change) submitted for design review (`docs/research/m7-ui-audit.md`). The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
 
 | Milestone | State | Commit | Android | iOS |
 |---|---|---|---|---|
@@ -10,10 +10,11 @@ Current state (2026-12-03): M0 and M1 complete and approved by the system engine
 | M3 Content filter | COMPLETE (feasibility only) — APPROVED (system engineer, 2026-12-02); Y07 not implemented by owner decision (ADR-020) | `deef191`, `73abe06` | Survey done (emulator, dev build; signed in and out, EN and JA) | Owner-reported: no ads seen (Expo Go, preliminary) |
 | M4 Policies/storage | CONDITIONALLY APPROVED (system engineer, 2026-12-03); iPhone check pending | `fd93284`, `f341f7d`, `9c465cb`, `dc93cc4` (+ docs) | PASS (emulator, dev build, signed out) | NOT RUN (owner-assisted Expo Go check pending) |
 | M5 Enforcement | CONDITIONALLY APPROVED (system engineer, 2026-12-03); iPhone check deferred (owner) | `8f3d5a0` (M5.0), `0827143` (+ docs) | PASS (emulator, dev build; signed in and out) | NOT RUN (deferred by owner until MVP development is complete) |
-| M6 Acceptance | COMPLETE ON ANDROID, AWAITING REVIEW (2026-12-03): M6.1–M6.6 and M6.8 done; signed-in M6.4 re-run deferred by the owner; M6.7 iPhone checklist NOT RUN | `31fafcc` … final docs commit (see M6 report) | PASS (emulator; development and standalone builds; signed out; signed-in re-run NOT RUN) | NOT RUN |
+| M6 Acceptance | APPROVED WITH DOCUMENTED LIMITATIONS (system engineer, 2026-12-03); signed-in M6.4 re-run and M6.7 iPhone checklist stay open | `31fafcc` … `bbdcfa3` (see M6 report) | PASS (emulator; development and standalone builds; signed out; signed-in re-run NOT RUN) | NOT RUN |
+| M7.0 UI audit | SUBMITTED FOR DESIGN REVIEW (2026-12-03); no application code changed | the M7.0 docs commit (see M7.0 report) | Screenshots captured (emulator, standalone build, signed out) | NOT RUN (no iOS capture) |
 
 ## Next step (2026-12-03)
-M6 is complete on Android and awaits the system engineer's review (report below, "M6 completion report"). Open, by owner decision: the signed-in Android re-run (Japanese Shorts surfaces, sign-in across restarts, clearing a signed-in session), the iPhone checklist (`docs/IOS-TEST-CHECKLIST.md`), the final application identifier and the signing method (ADR-044). No post-MVP feature work.
+The M7.0 UI audit awaits design review by the system engineer and the owner (report below, "M7.0 completion report"). No application UI change until the design is finalized and implementation is authorized. Still open, by owner decision: the signed-in Android re-run (Japanese Shorts surfaces, sign-in across restarts, clearing a signed-in session), the iPhone checklist (`docs/IOS-TEST-CHECKLIST.md`), the final application identifier and the signing method (ADR-044).
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
@@ -59,6 +60,22 @@ Recorded 2026-12-02 by implementation engineer. No credentials or account identi
 - Commit `61c322c` (a Codex fix) also added `docs/MAINTENANCE.md`, `docs/CODEX-QA-REPORT.md` and `docs/CODEX-TEST-REPORT.md` by mistake. Their content was checked (no personal data); the owner chose to keep the history unchanged (2026-12-03).
 - No LICENSE (system engineer: do not add yet).
 - Proposed defaults in requirements/ADRs await product owner changes if needed.
+
+## System engineer M6 approval and M7.0 authorization (2026-12-03)
+M6 implementation approved with documented acceptance limitations. Decisions:
+- ADR-032 to ADR-041 accepted on the documented evidence.
+- The 30-second gap threshold is retained (ADR-042).
+- The Android app-switcher limitation is accepted for the MVP (ADR-043).
+- Temporary test signing and the placeholder identifier stay until the owner decides otherwise (ADR-044).
+- Advertisement filtering stays out of scope.
+- All pending Android and iOS acceptance tests are preserved.
+
+M7.0 authorized: UI audit and design preparation for M7 (native UI and UX refinement). No application UI change. Deliverables:
+- screenshots of Watch, the browser toolbar and bottom navigation, Usage with real usage, Settings, the blocked-time editor, the daily-limit and schedule blocked screens, loading and error screens, light and dark, landscape and full screen, with no account details;
+- an inventory of reusable components, theme and colors, typography and spacing, icon dependencies and navigation;
+- visual inconsistencies and usability problems.
+
+M7 design constraints are recorded in `docs/05-decisions-and-risks.md`. Stop after M7.0; the system engineer and the owner finalize the design before implementation.
 
 ## System engineer M5 conditional approval and M6 authorization (2026-12-03)
 M5 conditionally approved: the Android runtime evidence is accepted; the M4 and M5 iPhone checks stay pending by owner decision. Approved decisions:
@@ -206,6 +223,39 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 - Repository hygiene: `.idea/` (Android Studio per-machine settings and caches) added to `.gitignore` on 2026-12-02; the two `.idea` files Android Studio had staged were unstaged (kept on disk).
 
 ## Milestone reports
+
+### 2026-12-03 — M7.0 UI audit and design preparation (submitted for design review)
+
+#### M7.0 completion report
+Written for: the system engineer and the owner (design review).
+
+- **Milestone:** M7.0, an audit only. No application code, dependency or configuration was changed.
+- **Commit:** the M7.0 documentation commit that adds this report (hash in `git log`).
+- **Files changed:**
+  - New: `docs/research/m7-ui-audit.md`, and 26 native-screen screenshots in `docs/evidence/m7/`.
+  - Updated: `docs/STATUS.md`, `docs/05-decisions-and-risks.md` (M6 review decisions, M7 constraints), `docs/MVP-ACCEPTANCE.md`, `docs/03-development-plan.md`, `docs/01-requirements.md`, `CLAUDE.md` (project state).
+- **Commands and results:**
+  - `npm run check` (lint, typecheck, Prettier, Jest with coverage): exit 0, 32 suites, 633 tests. This is unchanged, because no code changed.
+  - The screenshots were taken with `adb exec-out screencap`. Taps were made by accessibility label (`uiautomator dump`), except taps inside the website page.
+- **Android evidence:** emulator `Pixel_10_Pro_XL`, Android 17, WebView 145, standalone release build, signed out.
+  - The 34 screenshots cover all ten requested groups; the coverage table is in the audit.
+  - 26 native screens are in the repository. The 8 frames that show the website are in `C:\dev\GooDTubeV2-review\m7-screenshots\` on the development PC, following the M6 rule that website screenshots stay outside the repository.
+  - Not captured: "Checking viewing limits" (too brief), the storage error screens (they need an injected fault), the Shorts covers (the release build cannot open a `/shorts` URL directly), and font scale 2.0 (reviewed in M6.5).
+  - Temporary settings (a 17:00–07:00 blocked time, the daily limit on, dark mode, landscape, airplane mode) were restored afterwards: limit off at 5 min, one weekday period 22:00–07:00, light mode, automatic rotation, network on.
+- **iOS evidence:** none (NOT RUN).
+- **Acceptance IDs:** none changed. The audit lists Q02-related findings for the design review.
+- **Main findings** (27 in total, in `docs/research/m7-ui-audit.md`):
+  - On Watch, three text-only bars are stacked below the website (about 204 dp of 997 dp), and "Home" has two meanings.
+  - The native chrome is light around the website's dark watch page, and white bands frame the page in landscape.
+  - Switches use the platform teal instead of the accent.
+  - The editor's actions have no hierarchy.
+  - The blocked screen's reasons are generic, and it has no header.
+  - Disabled controls are under 2:1 contrast.
+  - Ten font sizes and eleven spacing values are used with no scale; `Metric` is duplicated, and there are three separate button styles.
+  - No icon library is installed.
+- **Known limitations:** the screenshots come from one emulator and are Android only. The white first-paint flash in dark mode was observed but its cause was not investigated.
+- **Decisions required:** the seven design questions at the end of the audit. Approval of any icon dependency before installation.
+- **Recommended next step:** design review. Then an M7 implementation authorization naming the approved changes and any approved dependency.
 
 ### 2026-12-03 — M6 Stabilization, verification and acceptance (complete on Android; awaiting system engineer review)
 

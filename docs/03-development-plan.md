@@ -56,7 +56,27 @@ Complete accessibility/theme/layout, full device test matrix, performance observ
 
 Authorized scope (system engineer, 2026-12-03; full text in STATUS.md): M6.1 outstanding defects (popup WebView leak, repeated external links, bounded storage initialization with retry, autoplay after the background, development-only lifecycle defects); M6.2 usage accounting audit (including the 30 s gap rule); M6.3 enforcement and security audit; M6.4 complete Android regression including deferred cases; M6.5 UI and usability review; M6.6 standalone Android build for personal installation (final app identifier approved by the owner before final signing, no store publication); M6.7 combined iPhone checklist (Expo Go preliminary; native iOS acceptance separate); M6.8 final documentation and acceptance report. The cross-platform MVP is not fully accepted while mandatory iOS tests remain outstanding. No post-MVP features.
 
-Outcome (2026-12-03): M6.1–M6.3 fixed and audited; M6.4 signed-out Android regression and M6.5 UI review done, with fixes; M6.6 standalone Android build verified on the emulator (template debug key, placeholder identifier, both kept by owner decision ADR-044); M6.7 iPhone checklist written, NOT RUN (owner unavailable until MVP development is complete); M6.8 documentation and `docs/MVP-ACCEPTANCE.md`. The signed-in M6.4 cases were deferred by the owner and are NOT RUN. Awaiting system engineer review; the cross-platform MVP is not fully accepted.
+Outcome (2026-12-03): M6.1–M6.3 fixed and audited; M6.4 signed-out Android regression and M6.5 UI review done, with fixes; M6.6 standalone Android build verified on the emulator (template debug key, placeholder identifier, both kept by owner decision ADR-044); M6.7 iPhone checklist written, NOT RUN (owner unavailable until MVP development is complete); M6.8 documentation and `docs/MVP-ACCEPTANCE.md`. The signed-in M6.4 cases were deferred by the owner and are NOT RUN. Approved by the system engineer on 2026-12-03 with the documented acceptance limitations. ADR-032 to ADR-043 are accepted. Test signing stays until the owner decides. All pending Android and iOS acceptance tests stay open, so the cross-platform MVP is not fully accepted.
+
+## M7 — native UI and UX refinement
+Constraints (system engineer, 2026-12-03; recorded in `docs/05-decisions-and-risks.md`):
+- the YouTube website is not redesigned;
+- Shorts filtering is preserved;
+- tracking, enforcement, authentication and database behavior do not change;
+- icons only where they add clarity;
+- accessible labels and 48 dp targets;
+- reusable native components rather than large UI frameworks;
+- no new UI dependency before approval.
+
+M7.0 UI audit and design preparation, with no application UI change:
+- screenshots of the native screens, in light and dark, portrait and landscape, and full screen;
+- an inventory of the reusable components, theme and colors, typography and spacing, icon dependencies and navigation;
+- a list of visual inconsistencies and usability problems;
+- submission for design review.
+
+Stop after M7.0: the system engineer and the owner finalize the design before implementation is authorized.
+
+Outcome (2026-12-03): the audit is in `docs/research/m7-ui-audit.md`, and the native-screen screenshots are in `docs/evidence/m7/`. Submitted for design review. No application code was changed.
 
 ## Review handoffs
 For each milestone provide actual command logs, changed files, commit, test results per device, screenshots if useful, risk changes and questions. Owner can paste report into ChatGPT for architecture review. No automatic access to Claude session or repo is assumed. Do not parallelize feature work across unresolved foundational gates without explicit approval. Distinguish implementation complete from verified on both platforms.

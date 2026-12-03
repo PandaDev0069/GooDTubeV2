@@ -1,6 +1,6 @@
 # MVP acceptance record
 
-State at the end of M6 (2026-12-03, commit recorded in `docs/STATUS.md`). This record is for the system engineer and the owner. It lists each acceptance criterion of `docs/01-requirements.md` by platform. A criterion counts as passed only where runtime evidence exists for that platform. BLOCKED and NOT RUN are never counted as passed.
+State at the end of M6 (2026-12-03, commit recorded in `docs/STATUS.md`). Approved by the system engineer on 2026-12-03 with the documented acceptance limitations; the pending Android and iOS tests below stay open. This record is for the system engineer and the owner. It lists each acceptance criterion of `docs/01-requirements.md` by platform. A criterion counts as passed only where runtime evidence exists for that platform. BLOCKED and NOT RUN are never counted as passed.
 
 ## Verdict
 - **Android: implementation complete, conditionally acceptable.** Every P0 and P1 criterion has passed on the Android emulator (`Pixel_10_Pro_XL`, Android 17, Android System WebView 145), in the development build and, for the M6.6 checks, the standalone build. Open items:
@@ -39,9 +39,12 @@ They are listed in `docs/KNOWN-LIMITATIONS.md`. The main ones:
 - Shorts filtering depends on the website's current markup. Shorts routes stay blocked by URL. A `/watch` link to a Short plays (ADR-015).
 - The standalone build is a test build: it has a placeholder identifier and the public template debug key (ADR-044).
 
-## Decisions required
-1. Review of the M6 proposals ADR-032 to ADR-041 (`docs/05-decisions-and-risks.md`).
-2. The 30 s gap rule (ADR-042): keep it (recommended) or lower it to 15 s.
-3. The Android app-switcher overview (ADR-043): accept it for the MVP (recommended), or make a native focus signal a post-MVP item.
-4. Owner: the final application identifier and the signing method, before final signing (ADR-044).
+## Decisions
+Decided by the system engineer on 2026-12-03:
+1. The M6 proposals ADR-032 to ADR-041 are accepted.
+2. The 30 s gap rule is kept (ADR-042).
+3. The Android app-switcher overview is accepted for the MVP (ADR-043).
+
+Still open:
+4. Owner: the final application identifier and the signing method, before final signing. The test signing and the placeholder identifier stay until then (ADR-044).
 5. Owner: a time for the signed-in Android re-run and for `docs/IOS-TEST-CHECKLIST.md`.
