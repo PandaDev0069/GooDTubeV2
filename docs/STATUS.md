@@ -1,6 +1,6 @@
 # Development status — living record
 
-Current state (2026-12-03): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) approved as a completed feasibility investigation: no ad filter and no toggle (ADR-020, ADR-021). M4 (well-being foundation) conditionally approved (2026-12-03); its iPhone (Expo Go) check is pending. M5 (tracking and enforcement) implemented and verified on Android; the iPhone check, login persistence and the signed-in website-data reset need the owner; awaiting system engineer review. M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
+Current state (2026-12-03): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) approved as a completed feasibility investigation: no ad filter and no toggle (ADR-020, ADR-021). M4 (well-being foundation) conditionally approved (2026-12-03); its iPhone (Expo Go) check is pending. M5 (tracking and enforcement) implemented and verified on Android, including signed-in login persistence and the signed-in website-data reset; awaiting system engineer review. iPhone checks for M4 and M5 are deferred by the owner until MVP development is complete (2026-12-03). M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
 
 | Milestone | State | Commit | Android | iOS |
 |---|---|---|---|---|
@@ -9,11 +9,11 @@ Current state (2026-12-03): M0 and M1 complete and approved by the system engine
 | M2 Shorts | COMPLETE — APPROVED (system engineer, 2026-12-02); signed-in JA, direct iOS Shorts URLs and the Android popup leak deferred to M6 | `63057bd`, `22776d8`, `6a886dd`, `b5cc5bc` (+ docs) | PASS (emulator, dev build; signed-in JA untested) | PRELIMINARY PASS (physical iPhone, Expo Go) |
 | M3 Content filter | COMPLETE (feasibility only) — APPROVED (system engineer, 2026-12-02); Y07 not implemented by owner decision (ADR-020) | `deef191`, `73abe06` | Survey done (emulator, dev build; signed in and out, EN and JA) | Owner-reported: no ads seen (Expo Go, preliminary) |
 | M4 Policies/storage | CONDITIONALLY APPROVED (system engineer, 2026-12-03); iPhone check pending | `fd93284`, `f341f7d`, `9c465cb`, `dc93cc4` (+ docs) | PASS (emulator, dev build, signed out) | NOT RUN (owner-assisted Expo Go check pending) |
-| M5 Enforcement | IMPLEMENTED — awaiting system engineer review; owner-assisted checks pending | `8f3d5a0` (M5.0), `0827143` (+ docs) | PASS (emulator, dev build, signed out) | NOT RUN (owner-assisted Expo Go check pending) |
+| M5 Enforcement | IMPLEMENTED — awaiting system engineer review; iPhone check deferred (owner) | `8f3d5a0` (M5.0), `0827143` (+ docs) | PASS (emulator, dev build; signed in and out) | NOT RUN (deferred by owner until MVP development is complete) |
 | M6 Acceptance | NOT STARTED | — | NOT RUN | NOT RUN |
 
 ## Next step (2026-12-03)
-M5 report below, for system engineer review. Owner-assisted items: sign in on the Android emulator (login persistence after M5, then the signed-in website-data reset requested before M6), and the iPhone (Expo Go) checks for M4 and M5. No M6 work before review.
+M5 report below, for system engineer review. No M6 work before review. The owner will run the iPhone (Expo Go) checks for M4 and M5 after MVP development is complete (owner, 2026-12-03); iOS stays NOT RUN until then. The Android emulator is signed out again (the signed-in website-data reset test signed it out on purpose).
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
@@ -49,7 +49,8 @@ Recorded 2026-12-02 by implementation engineer. No credentials or account identi
 
 ## Current blockers / decisions
 - Deferred to M6 (approved 2026-12-02): the Android popup WebView leak (earlier only if it causes security or stability problems), signed-in Japanese testing and direct Shorts URL testing on iOS.
-- Y04 clear site data (M4): implemented on Android dev builds through AndroidX `deleteBrowsingData` (ADR-024, awaiting review). Not available on iOS or in Expo Go; the app says so and points to signing out on the website.
+- Y04 clear site data (M4): implemented on Android dev builds through AndroidX `deleteBrowsingData` (ADR-024, provisionally accepted). Verified on a real signed-in session on 2026-12-03 (M5 report). Not available on iOS or in Expo Go; the app says so and points to signing out on the website.
+- iPhone testing (owner, 2026-12-03): the M4 and M5 iPhone checks are deferred until MVP development is complete. iOS results stay NOT RUN until then.
 - Expo Doctor (2026-12-03, after M5): 20/20. expo 58.1.1 and expo-router 58.0.34 installed in M5.0 (`8f3d5a0`).
 - Website Google login: works in the Android System WebView (emulator, dev build; M1.4). Also works on the physical iPhone in Expo Go (owner-reported, preliminary; M1.6). Not verified in an iOS native build (no Apple Developer membership).
 - Ad filtering: not built (owner decision ADR-020, accepted by the system engineer 2026-12-02). YouTube's help text says blocking its ads violates its Terms.
@@ -238,9 +239,12 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
   - **Clear usage (M5.5):** the total went to 0 and the next session counted only new time; no duplicate.
   - **Dashboard:** today, the live remaining time, seven days, current status and upcoming restrictions from tracked data (`android-usage-live.png`, `android-usage-while-blocked.png`).
   - **M1/M2 regression (11:25–11:27):** search results: 27 Shorts elements, 0 visible, 38 visible video links; filter health `ok=true css=true`. A Shorts link click (`blocked=click`) and a direct Shorts navigation (`blocked=navigation-veto`) were refused; the page stayed on results. A video played after a tap (an ad was showing first). Background during playback and resume: the page reopened at `/watch`, the website autoplayed it muted, no app audio player active. Full screen: see R4.
-  - **Not run:** login persistence and the signed-in website-data reset (need the owner to sign in); a device time-zone or clock change (covered by unit tests only).
+  - **Signed in (owner signed in on the emulator, 11:30; nothing account-specific recorded; checks used page indicators only: account avatar present, no "Sign in" control):**
+    - Login persistence: signed in after a force-stop and relaunch (new process), after a block and unblock (the WebView was removed and recreated), and after the background guard unloaded the page and the app resumed. PASS.
+    - Signed-in website-data reset (Y04, requested before M6): Settings → Clear website data and sign out → confirm. "Website data cleared. The Watch page was restarted, signed out." appeared; the page then showed no account avatar, the generic "You" icon and the signed-out home page. PASS. The emulator is signed out since.
+  - **Not run:** a device time-zone or clock change (covered by unit tests only).
   - **Screenshots** (native screens only, `docs/evidence/m5/`): `android-blocked-limit.png` (limit, overlapping with the 22:00–07:00 period: "Tomorrow at 07:00"), `android-blocked-schedule-after-fullscreen.png`, `android-blocked-schedule-countdown.png`, `android-usage-live.png`, `android-usage-while-blocked.png`.
-- **iOS evidence:** NOT RUN (owner and iPhone needed, Expo Go). Expo Go has no `webview-guard`; iOS relies on the system suspending the app. Steps:
+- **iOS evidence:** NOT RUN — deferred by the owner until MVP development is complete (2026-12-03). Expo Go has no `webview-guard`; iOS relies on the system suspending the app. Steps:
   1. `npm run start:go`, open the project in Expo Go.
   2. Settings: limit on, 1 minute. Play a video on Watch; within about a minute of foreground time the blocked screen should appear and the sound stop. Note the time it took.
   3. Usage and Settings must stay usable; switch the limit off: Watch should return at the home page with nothing playing.
@@ -259,7 +263,8 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 | W05 dashboard | PASS on Android; iOS NOT RUN | Screenshots; clear usage |
 | W06 local preferences | PASS on Android (M4); unchanged | — |
 | Y02 audio stops when blocked | PASS on Android | R2, R4, R5 |
-| M1/M2 regression | PASS on Android except login persistence (NOT RUN, owner) | Above |
+| M1/M2 regression | PASS on Android, including signed-in login persistence; iOS NOT RUN (deferred) | Above |
+| Y04 signed-in reset | PASS on Android (real signed-in session) | Above |
 
 - **Known limitations:**
   - A wall-clock or time-zone change is noticed by the 5 s watchdog, so it can take up to 5 s to apply. Android has no broadcast for it without more native code.
@@ -276,8 +281,8 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
   3. Resume after the background reopens the last allowed page (muted autoplay by the website). Keep, or always return at the home page?
   4. Ads are now observed on the website. ADR-020 was based on "no ads show": does the owner want to revisit it? (No action taken.)
   5. A timeout and Try again for a storage open that never answers: M6?
-  6. Gate: approve M5 on Android evidence with the owner-assisted checks (login persistence, signed-in reset, iPhone) to follow, or wait for them?
-- **Recommended next step:** the owner signs in on the emulator for the login-persistence check and the signed-in website-data reset, and does the iPhone checks; then system engineer review. No M6 work until approved.
+  6. Gate: approve M5 on Android evidence, with the iPhone checks deferred by the owner until MVP development is complete?
+- **Recommended next step:** system engineer review of M5. No M6 work until approved. The iPhone checks follow after MVP development (owner decision).
 
 ### 2026-12-03 — M4 Well-being foundation (conditionally approved by the system engineer 2026-12-03; iPhone check pending)
 
