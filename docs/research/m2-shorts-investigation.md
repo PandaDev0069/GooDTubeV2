@@ -29,6 +29,7 @@ Date: 2026-12-02. Engineer: implementation engineer (Claude Code). Status: signe
 | Surface | Shorts representation | Container to hide |
 |---|---|---|
 | Bottom navigation (all pages) | `ytm-pivot-bar-item-renderer` > `div.pivot-bar-item-tab.pivot-shorts` (label "Shorts" / "ショート"); no link, JavaScript navigation | `ytm-pivot-bar-item-renderer` containing `.pivot-shorts` |
+| Bottom navigation without tab data (observed 2026-12-03, M6.5) | The tabs come from the `/youtubei/v1/guide` request, not the page data. When that request fails (seen after a network drop during a load; reproduced by blocking only that request), the website renders built-in tabs whose classes are their target ids: `div.pivot-bar-item-tab.shorts.pivot-bar-fallback-item` (Home `w2w`, Library `library`). The built-in Shorts tab opens the Shorts player | `ytm-pivot-bar-item-renderer` containing `.pivot-bar-item-tab.shorts` (added in rule version `2026.12.03-1`; before it, this tab stayed visible) |
 | Home feed | Shelf: `ytm-rich-section-renderer` > `grid-shelf-view-model` > `ytm-shorts-lockup-view-model` > `a.reel-item-endpoint[href="/shorts/<id>"]`; header text "Shorts" / "ショート" | `ytm-rich-section-renderer` containing a Shorts lockup |
 | Home feed, infinite scroll | Further shelves with the same structure (8 lockups after 8 scroll batches) | as above |
 | Search results | `ytm-item-section-renderer` > `lazy-list` > `grid-shelf-view-model.item` > `ytm-shorts-lockup-view-model` (2 links per lockup) | `grid-shelf-view-model` containing a Shorts lockup |

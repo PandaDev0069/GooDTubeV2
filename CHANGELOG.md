@@ -27,4 +27,6 @@ All notable changes to GooDTube. The format follows [Keep a Changelog](https://k
 - An evaluation that does not finish withdraws access instead of keeping the previous decision (`0610899`).
 - An Android activity relaunch (language, font size or display size change) hands over to one engine and closes the previous database connection (`8c0ed74`).
 - A JavaScript stall no longer makes an evaluation time out although storage answered (`04dad18`).
-- A device time-zone change applies within 5 s instead of after an app restart: the JavaScript engine kept the time zone it started with.
+- A device time-zone change applies within 5 s instead of after an app restart: the JavaScript engine kept the time zone it started with (`16d0793`).
+- The screen reader no longer reaches the library's built-in error page or a page covered by a native view (`da99899`).
+- Shorts rule set `2026.12.03-1`: the website's built-in Shorts tab, shown when its tab data does not load, is hidden too.

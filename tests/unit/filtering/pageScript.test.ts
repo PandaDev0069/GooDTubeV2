@@ -7,6 +7,7 @@ import {
   channelShortsGalleryItem,
   channelTabData,
   homePage,
+  homePageWithFallbackBar,
   homeShortsShelf,
   ordinaryHomeItem,
   searchPage,
@@ -54,6 +55,25 @@ describe('selector matching on observed surfaces', () => {
     expect(page.isHidden(page.byTest('ordinary-vvvvvvvvvv1'))).toBe(false);
     expect(page.isHidden(page.byTest('pivot-home'))).toBe(false);
     expect(page.isHidden(page.byTest('pivot-subs'))).toBe(false);
+  });
+
+  it('home: hides the built-in Shorts tab the website shows when its tab data does not load', async () => {
+    const page = open(HOME, homePageWithFallbackBar);
+    page.inject();
+    await page.settle();
+    expect(page.isHidden(page.byTest('fallback-shorts'))).toBe(true);
+    expect(page.isHidden(page.byTest('fallback-home'))).toBe(false);
+    expect(page.isHidden(page.byTest('fallback-library'))).toBe(false);
+  });
+
+  it('hides a tab that becomes the Shorts tab through a class change', async () => {
+    const page = open(HOME, homePageWithFallbackBar);
+    page.inject();
+    await page.settle();
+    const tab = page.byTest('fallback-library').querySelector('.pivot-bar-item-tab') as HTMLElement;
+    tab.className = 'pivot-bar-item-tab shorts pivot-bar-fallback-item';
+    await page.settle();
+    expect(page.isHidden(page.byTest('fallback-library'))).toBe(true);
   });
 
   it('never hides an ordinary video for "short" in its title', async () => {
@@ -358,6 +378,15 @@ describe('click guard', () => {
     const page = open(HOME, homePage);
     page.inject();
     const marker = page.document.querySelector('.pivot-shorts') as HTMLElement;
+    const event = new page.window.MouseEvent('click', { bubbles: true, cancelable: true });
+    marker.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('cancels a tap on the fallback Shorts navigation tab', async () => {
+    const page = open(HOME, homePageWithFallbackBar);
+    page.inject();
+    const marker = page.document.querySelector('.pivot-bar-item-tab.shorts') as HTMLElement;
     const event = new page.window.MouseEvent('click', { bubbles: true, cancelable: true });
     marker.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);

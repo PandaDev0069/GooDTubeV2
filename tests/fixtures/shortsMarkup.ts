@@ -28,6 +28,18 @@ export const pivotBar = `
     <ytm-pivot-bar-item-renderer data-test="pivot-you"><div class="pivot-bar-item-tab pivot-you"></div><div class="pivot-bar-item-title">You</div></ytm-pivot-bar-item-renderer>
   </ytm-pivot-bar-renderer>`;
 
+/**
+ * The built-in navigation bar the website renders when its tab request (`/youtubei/v1/guide`)
+ * fails, observed on 2026-12-03 after a network drop: class names are the items' target ids, not
+ * `pivot-*`.
+ */
+export const fallbackPivotBar = `
+  <ytm-pivot-bar-renderer>
+    <ytm-pivot-bar-item-renderer data-test="fallback-home"><div role="tab" class="pivot-bar-item-tab w2w pivot-bar-fallback-item"></div><div class="pivot-bar-item-title w2w">Home</div></ytm-pivot-bar-item-renderer>
+    <ytm-pivot-bar-item-renderer data-test="fallback-shorts"><div role="tab" class="pivot-bar-item-tab shorts pivot-bar-fallback-item"></div><div class="pivot-bar-item-title shorts">Shorts</div></ytm-pivot-bar-item-renderer>
+    <ytm-pivot-bar-item-renderer data-test="fallback-library"><div role="tab" class="pivot-bar-item-tab library pivot-bar-fallback-item"></div><div class="pivot-bar-item-title library">Library</div></ytm-pivot-bar-item-renderer>
+  </ytm-pivot-bar-renderer>`;
+
 export const homeShortsShelf = (header = 'Shorts') => `
   <ytm-rich-section-renderer class="rich-section-single-column" data-test="home-shelf">
     <div class="rich-section-content">
@@ -56,6 +68,9 @@ export const homePage = `
     </ytm-browse>
     ${pivotBar}
   </ytm-app>`;
+
+/** The home page with the fallback navigation bar instead of the usual one. */
+export const homePageWithFallbackBar = homePage.replace(pivotBar, fallbackPivotBar);
 
 export const searchResultCard = (id: string, href: string) => `
   <ytm-video-with-context-renderer data-test="card-${id}">

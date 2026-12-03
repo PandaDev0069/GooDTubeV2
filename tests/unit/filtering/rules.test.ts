@@ -2,7 +2,13 @@ import { JSDOM } from 'jsdom';
 
 import { buildStylesheet, cssHideSelectors, SHORTS_RULES } from '@/features/filtering/shorts/rules';
 
-import { homePage, searchPage, watchPage, youPage } from '../../fixtures/shortsMarkup';
+import {
+  homePage,
+  homePageWithFallbackBar,
+  searchPage,
+  watchPage,
+  youPage,
+} from '../../fixtures/shortsMarkup';
 
 describe('Shorts rule set', () => {
   it('has a version', () => {
@@ -24,6 +30,11 @@ describe('Shorts rule set', () => {
 
   it.each([
     ['home', homePage, ['home-shelf', 'pivot-shorts']],
+    [
+      'home with the fallback navigation bar',
+      homePageWithFallbackBar,
+      ['home-shelf', 'fallback-shorts'],
+    ],
     ['search', searchPage, ['search-shelf', 'card-sssssssss02', 'pivot-shorts']],
     ['watch', watchPage, ['reel-shelf']],
     ['signed-in You', youPage, ['you-card-yyyyyyyyy02']],

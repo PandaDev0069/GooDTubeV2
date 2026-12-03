@@ -21,8 +21,14 @@ export interface ShortsRuleSet {
    * list order wins, so a Home shelf hides with its header and a search card hides whole.
    */
   readonly containerSelectors: readonly string[];
-  /** Bottom navigation: the Shorts tab marker and the item to hide. */
-  readonly navigationTab: { readonly markerSelector: string; readonly itemSelector: string };
+  /**
+   * Bottom navigation: elements that mark the Shorts tab (any one is enough) and the item to hide
+   * around them.
+   */
+  readonly navigationTab: {
+    readonly markerSelectors: readonly string[];
+    readonly itemSelector: string;
+  };
   /** Channel tabs: the tab element, its title attribute and the page data holding tab URLs. */
   readonly channelTabs: {
     readonly tabTagName: string;
@@ -36,7 +42,7 @@ export interface ShortsRuleSet {
 }
 
 export const SHORTS_RULES: ShortsRuleSet = {
-  version: '2026.12.02-2',
+  version: '2026.12.03-1',
   itemSelectors: ['ytm-shorts-lockup-view-model', 'ytm-reel-shelf-renderer'],
   linkSelector: 'a[href*="/shorts"]',
   containerSelectors: [
@@ -53,7 +59,13 @@ export const SHORTS_RULES: ShortsRuleSet = {
     'ytm-shorts-lockup-view-model',
   ],
   navigationTab: {
-    markerSelector: '.pivot-bar-item-tab.pivot-shorts',
+    markerSelectors: [
+      // Tab built from the website's tab data.
+      '.pivot-bar-item-tab.pivot-shorts',
+      // Built-in tab the website shows when its tab data does not load (seen after a network
+      // drop); it opens the Shorts player like the other one.
+      '.pivot-bar-item-tab.shorts',
+    ],
     itemSelector: 'ytm-pivot-bar-item-renderer',
   },
   channelTabs: {
@@ -76,7 +88,9 @@ export function cssHideSelectors(rules: ShortsRuleSet): string[] {
   return [
     ...rules.itemSelectors,
     ...containers.map((container) => `${container}:has(${shortsInside})`),
-    `${rules.navigationTab.itemSelector}:has(${rules.navigationTab.markerSelector})`,
+    ...rules.navigationTab.markerSelectors.map(
+      (marker) => `${rules.navigationTab.itemSelector}:has(${marker})`,
+    ),
     ...rules.channelTabs.fallbackTitles.map(
       (title) => `${rules.channelTabs.tabTagName}[${rules.channelTabs.titleAttribute}="${title}"]`,
     ),
