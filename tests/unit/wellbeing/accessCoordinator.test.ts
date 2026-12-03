@@ -700,6 +700,33 @@ describe('access coordinator: unresponsive storage (M6.1)', () => {
     expect(reasons()).toEqual(['schedule']);
     expect(gate.mounts).toBe(1);
   });
+  it('does not time out an evaluation because JavaScript itself was stalled', async () => {
+    const gate = await boot();
+    const release = holdStatements(/^BEGIN/i);
+    await deps.time.advance(5 * SECOND); // this evaluation waits for storage
+    deps.time.suspend(40 * SECOND); // a frozen process: the clocks move, no timer runs
+    await deps.time.advance(0); // the evaluation timer fires 40 s late
+    expect(access().status).toBe('ready');
+    release(); // storage had answered meanwhile
+    await settle();
+    expect(access().status).toBe('ready');
+    expect(access().decision?.allowed).toBe(true);
+    expect(gate.unmounts).toBe(0);
+  });
+
+  it('still times out after a stall if storage keeps not answering', async () => {
+    await boot();
+    const release = holdStatements(/^BEGIN/i);
+    await deps.time.advance(5 * SECOND);
+    deps.time.suspend(40 * SECOND);
+    await deps.time.advance(0);
+    expect(access().status).toBe('ready');
+    await deps.time.advance(EVALUATION_TIMEOUT_MS);
+    expect(access().errorCode).toBe('timeout');
+    release();
+    await settle();
+    expect(access().status).toBe('ready');
+  });
 });
 
 describe('access coordinator: restarts (M6.1)', () => {

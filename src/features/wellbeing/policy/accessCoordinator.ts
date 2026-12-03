@@ -24,6 +24,13 @@ export const CHECKPOINT_INTERVAL_MS = 5_000;
  */
 export const EVALUATION_TIMEOUT_MS = 10_000;
 
+/**
+ * An evaluation timer that fires this much later than asked shows that JavaScript itself did not
+ * run (a long stall or a frozen process), not that storage failed to answer: storage may have
+ * answered meanwhile, so the evaluation gets another period instead of a timeout.
+ */
+const TIMER_LATENESS_TOLERANCE_MS = 2_000;
+
 /** A wall-clock change larger than this between two evaluations is reported as a clock change. */
 const CLOCK_CHANGE_TOLERANCE_MS = 2_000;
 
@@ -251,20 +258,32 @@ export function createAccessCoordinator(deps: AccessCoordinatorDeps): AccessCoor
   /** Runs one evaluation; past `evaluationTimeoutMs` access is withdrawn (EVALUATION_TIMEOUT_MS). */
   const runWithinTimeLimit = async (triggers: readonly EvaluationTrigger[]) => {
     const attempt = { expired: false };
-    const timer = scheduler.setTimeout(() => {
-      if (!running) {
-        return;
-      }
-      attempt.expired = true;
-      devLog('policy', { event: 'evaluation-timeout', trigger: triggers.join('+') });
-      clearTimers();
-      stopCountingNow();
-      publishUnavailable('error', 'timeout');
-    }, evaluationTimeoutMs);
+    let timer: TimerHandle | null = null;
+    const arm = () => {
+      const armedAt = monotonic.now();
+      timer = scheduler.setTimeout(() => {
+        if (!running) {
+          return;
+        }
+        if (monotonic.now() - armedAt > evaluationTimeoutMs + TIMER_LATENESS_TOLERANCE_MS) {
+          devLog('policy', { event: 'evaluation-timer-late' });
+          arm();
+          return;
+        }
+        attempt.expired = true;
+        devLog('policy', { event: 'evaluation-timeout', trigger: triggers.join('+') });
+        clearTimers();
+        stopCountingNow();
+        publishUnavailable('error', 'timeout');
+      }, evaluationTimeoutMs);
+    };
+    arm();
     try {
       await run(triggers, attempt);
     } finally {
-      scheduler.clearTimeout(timer);
+      if (timer !== null) {
+        scheduler.clearTimeout(timer);
+      }
     }
     if (attempt.expired && running) {
       void evaluate('retry');
