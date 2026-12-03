@@ -389,6 +389,19 @@ describe('Usage dashboard', () => {
     expect(barHeight('2026-12-07')).toBe('25%');
   });
 
+  it('shows less than a minute left instead of 0 min', async () => {
+    await deps.seed(
+      'UPDATE app_settings SET daily_limit_enabled = 1, daily_limit_minutes = 1',
+      "INSERT INTO daily_usage VALUES ('2026-12-07', 50000)",
+    );
+    await renderWith(<UsageScreen focused />);
+    expect(screen.getByLabelText('Remaining: less than 1 min')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Daily limit: Watch closes after less than 1 min more today'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Watch is available')).toBeOnTheScreen();
+  });
+
   it('reports a reached limit with the reset time', async () => {
     await deps.seed(
       'UPDATE app_settings SET daily_limit_enabled = 1, daily_limit_minutes = 10',

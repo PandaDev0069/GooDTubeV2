@@ -35,6 +35,14 @@ export function formatDuration(ms: number): string {
 }
 
 /**
+ * Allowance left today. Whole minutes are rounded down, so a positive amount under a minute reads
+ * "less than 1 min": "0 min" would suggest that Watch is already closed.
+ */
+export function formatRemaining(ms: number): string {
+  return ms > 0 && ms < MS_PER_MINUTE ? 'less than 1 min' : formatDuration(ms);
+}
+
+/**
  * Time left until an instant, rounded up to whole seconds: "45 s", "12 min 5 s", "1 h 23 min"
  * (seconds are dropped from one hour on).
  */

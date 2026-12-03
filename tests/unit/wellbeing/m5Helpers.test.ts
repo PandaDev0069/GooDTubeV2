@@ -1,5 +1,9 @@
 import { resumePoint } from '@/features/browser/hooks/useBrowserController';
-import { describeDecision, formatCountdown } from '@/features/wellbeing/presentation/format';
+import {
+  describeDecision,
+  formatCountdown,
+  formatRemaining,
+} from '@/features/wellbeing/presentation/format';
 import { toAppLifecycle } from '@/platform/appLifecycle';
 
 import { zoneCalendar } from '../../support/zoneCalendar';
@@ -18,6 +22,17 @@ describe('formatCountdown', () => {
     [-5, '0 s'],
   ])('%d ms → %s', (ms, text) => {
     expect(formatCountdown(ms)).toBe(text);
+  });
+});
+
+describe('formatRemaining', () => {
+  it('never shows 0 min while time is left', () => {
+    expect(formatRemaining(1)).toBe('less than 1 min');
+    expect(formatRemaining(59_999)).toBe('less than 1 min');
+    expect(formatRemaining(60_000)).toBe('1 min');
+    expect(formatRemaining(119_999)).toBe('1 min');
+    expect(formatRemaining(0)).toBe('0 min');
+    expect(formatRemaining(90 * 60_000)).toBe('1 h 30 min');
   });
 });
 

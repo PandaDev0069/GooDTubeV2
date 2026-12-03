@@ -11,6 +11,7 @@ import {
   describeInstant,
   describeInterval,
   formatDuration,
+  formatRemaining,
   formatShortDuration,
   historyLabel,
   WEEKDAY_LONG,
@@ -103,7 +104,7 @@ export function UsageScreen({ focused }: { readonly focused: boolean }) {
         />
         <Metric
           label="Remaining"
-          value={remaining === null ? 'No limit' : formatDuration(remaining)}
+          value={remaining === null ? 'No limit' : formatRemaining(remaining)}
         />
         {fraction === null ? null : (
           <View
@@ -171,7 +172,7 @@ export function UsageScreen({ focused }: { readonly focused: boolean }) {
 
       <Section title="Upcoming restrictions">
         {remaining !== null && remaining > 0 ? (
-          <BodyText>{`Daily limit: Watch closes after ${formatDuration(remaining)} more today`}</BodyText>
+          <BodyText>{`Daily limit: Watch closes after ${formatRemaining(remaining)} more today`}</BodyText>
         ) : null}
         {blocks.length === 0 ? (
           <BodyText secondary>No blocked times in the next 7 days.</BodyText>
