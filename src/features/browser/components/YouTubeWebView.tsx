@@ -55,6 +55,13 @@ export function YouTubeWebView({
       allowsAirPlayForMediaPlayback={false}
       // iOS: edge swipes navigate page history (Android uses the hardware back button).
       allowsBackForwardNavigationGestures
+      // Android: target=_blank links and window.open load in this WebView, so they pass the
+      // navigation policy like any other page. With the library default (true) every such request
+      // creates a hidden popup WebView that is never destroyed, and a website that reuses a named
+      // window navigates it without the app noticing. The library warns that `false` exposes
+      // CVE-2020-6506 (an iframe escaping into the top document); Android System WebView fixed it
+      // in 83.0.4103.106 (June 2020). See docs/research/m6-audit.md.
+      setSupportMultipleWindows={false}
       {...handlers}
     />
   );

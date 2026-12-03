@@ -13,9 +13,16 @@ import {
   type ConfirmExternalOpen,
   type OpenExternalUrl,
 } from '../navigation/externalLinks';
+import { buildNavigateScript } from '../navigation/navigateScript';
 import { PAUSE_MEDIA_SCRIPT } from '../navigation/pauseMediaScript';
 import { useBrowserSession } from '../session/browserSession';
-import { decideNavigation, HOME_URL, type NavigationDecision } from '../navigation/urlPolicy';
+import {
+  decideNavigation,
+  HOME_URL,
+  pageArea,
+  type AllowedArea,
+  type NavigationDecision,
+} from '../navigation/urlPolicy';
 import {
   browserReducer,
   initialBrowserState,
@@ -111,6 +118,8 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
   const [source, setSource] = useState<WebViewSource>(HOME_SOURCE);
   const webViewRef = useRef<WebViewInstance | null>(null);
   const externalPromptOpen = useRef(false);
+  /** Area of the current top-level page, from the latest navigation report. */
+  const currentArea = useRef<AllowedArea | null>(null);
 
   // Android hardware back while Watch is focused: page history first, then the navigator and
   // system default (leave the app). Registered on focus so it runs before the navigator's handler.
@@ -200,6 +209,20 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
     }
   };
 
+  /** Opens an allowed new-window request in this WebView (see `buildNavigateScript`). */
+  const openInPlace = (url: string) => {
+    if (currentArea.current === 'youtube') {
+      webViewRef.current?.injectJavaScript(buildNavigateScript(url));
+      return;
+    }
+    // No YouTube page to navigate (for example a sign-in page): load it as the source, with a
+    // new WebView if the source would not change.
+    setSource({ uri: url });
+    if (url === source.uri) {
+      dispatch({ type: 'remount' });
+    }
+  };
+
   const handlers: BrowserHandlers = {
     // Must stay synchronous and cheap: Android allows the load if no answer arrives in 250 ms.
     // External prompts are scheduled, never awaited here.
@@ -214,17 +237,18 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
       }
       return decision.action === 'allow';
     },
-    // New windows (target=_blank, window.open). Without this handler Android hands the URL to a
-    // client-less WebView, which lets the system open it without any app check.
+    // New windows (target=_blank, window.open) on iOS. Android opens them in this WebView
+    // instead (`setSupportMultipleWindows={false}` in YouTubeWebView), where they pass
+    // onShouldStartLoadWithRequest like any other navigation.
     onOpenWindow: (event) => {
       const url = event.nativeEvent.targetUrl;
       const decision = decideNavigation(url, true);
-      if (decision.action === 'allow') {
-        if (!shorts.vetoNavigation(url)) {
-          setSource({ uri: url });
-        }
-      } else {
+      if (decision.action !== 'allow') {
         applyExternal(decision, url);
+        return;
+      }
+      if (!shorts.vetoNavigation(url)) {
+        openInPlace(url);
       }
     },
     onLoadProgress: (event) => dispatch({ type: 'progress', value: event.nativeEvent.progress }),
@@ -250,9 +274,11 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
     // the Shorts guard checks every reported URL (layer 3, independent of the veto above).
     onNavigationStateChange: (navigation) => {
       dispatch({ type: 'navigationChanged', canGoBack: navigation.canGoBack });
-      if (typeof navigation.url === 'string') {
-        resumeUrl.current = resumePoint(navigation.url, resumeUrl.current);
+      if (typeof navigation.url !== 'string') {
+        return;
       }
+      currentArea.current = pageArea(navigation.url);
+      resumeUrl.current = resumePoint(navigation.url, resumeUrl.current);
       shorts.onNavigation(navigation.url, navigation.canGoBack);
     },
     onRenderProcessGone: () => dispatch({ type: 'failed', error: { kind: 'renderer' } }),

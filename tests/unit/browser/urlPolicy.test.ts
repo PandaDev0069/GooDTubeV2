@@ -2,6 +2,7 @@ import {
   AUTH_HOSTS,
   decideNavigation,
   HOME_URL,
+  pageArea,
   parseHttpsUrl,
   YOUTUBE_HOSTS,
 } from '@/features/browser/navigation/urlPolicy';
@@ -132,4 +133,13 @@ describe('decideNavigation (sub-frame)', () => {
       expect(decideNavigation(url, false)).toEqual({ action: 'deny', reason: 'scheme' });
     },
   );
+});
+
+describe('reported pages (M6.3)', () => {
+  it('classifies the area of a reported top-level page', () => {
+    expect(pageArea('https://m.youtube.com/watch?v=abc')).toBe('youtube');
+    expect(pageArea('https://accounts.google.com/v3/signin')).toBe('auth');
+    expect(pageArea('https://evil.example/')).toBeNull();
+    expect(pageArea('about:blank')).toBeNull();
+  });
 });

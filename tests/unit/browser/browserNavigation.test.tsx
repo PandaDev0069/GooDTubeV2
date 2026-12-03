@@ -42,6 +42,8 @@ let openUrlSpy: jest.SpyInstance;
 beforeEach(() => {
   mockReload.mockClear();
   mockGoBack.mockClear();
+  mockInject.mockClear();
+  mockStopLoading.mockClear();
   mockMountCount = 0;
   mockWindow = { width: 390, height: 844 };
   backHandlers = [];
@@ -190,6 +192,42 @@ describe('new windows', () => {
     await emit('onOpenWindow', { targetUrl: 'javascript:alert(1)' });
     expect(alertSpy).not.toHaveBeenCalled();
     expect(webView().props.source).toEqual({ uri: 'https://m.youtube.com/' });
+  });
+
+  it('navigates the current YouTube page, also when the same link is opened again (M6.1)', async () => {
+    const redirect = 'https://www.youtube.com/redirect?q=https%3A%2F%2Fshop.example%2F';
+    await renderWatch();
+    await navigationChanged({ url: 'https://m.youtube.com/watch?v=abc', canGoBack: true });
+    await emit('onOpenWindow', { targetUrl: redirect });
+    await emit('onOpenWindow', { targetUrl: redirect });
+    expect(mockInject).toHaveBeenCalledTimes(2);
+    expect(mockInject.mock.calls[0]?.[0]).toContain(JSON.stringify(redirect));
+    expect(webView().props.source).toEqual({ uri: 'https://m.youtube.com/' });
+    expect(mockMountCount).toBe(1);
+  });
+
+  it('loads a repeated request as a new WebView when no YouTube page is shown', async () => {
+    await renderWatch();
+    await navigationChanged({ url: 'https://accounts.google.com/signin', canGoBack: true });
+    await emit('onOpenWindow', { targetUrl: 'https://www.youtube.com/watch?v=abc' });
+    expect(webView().props.source).toEqual({ uri: 'https://www.youtube.com/watch?v=abc' });
+    expect(mockMountCount).toBe(1);
+    await emit('onOpenWindow', { targetUrl: 'https://www.youtube.com/watch?v=abc' });
+    expect(mockMountCount).toBe(2);
+    expect(mockInject).not.toHaveBeenCalled();
+  });
+
+  it('refuses Shorts in a new window', async () => {
+    await renderWatch();
+    await navigationChanged({ url: 'https://m.youtube.com/', canGoBack: false });
+    await emit('onOpenWindow', { targetUrl: 'https://m.youtube.com/shorts/abcdefghijk' });
+    expect(mockInject).not.toHaveBeenCalled();
+    expect(webView().props.source).toEqual({ uri: 'https://m.youtube.com/' });
+  });
+
+  it('opens Android new windows in this WebView instead of hidden popups', async () => {
+    await renderWatch();
+    expect(webView().props.setSupportMultipleWindows).toBe(false);
   });
 });
 

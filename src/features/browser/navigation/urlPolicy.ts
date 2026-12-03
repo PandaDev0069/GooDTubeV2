@@ -106,3 +106,12 @@ export function decideNavigation(url: string, isTopFrame: boolean): NavigationDe
   }
   return { action: 'external', host: parsed.host };
 }
+
+/**
+ * The area of a top-level page the WebView reports: `youtube`, `auth`, or `null` for anything the
+ * policy would not load (including `about:blank` and other schemes).
+ */
+export function pageArea(url: string): AllowedArea | null {
+  const decision = decideNavigation(url, true);
+  return decision.action === 'allow' ? (decision.area ?? null) : null;
+}
