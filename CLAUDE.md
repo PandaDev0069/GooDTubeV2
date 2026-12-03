@@ -23,5 +23,8 @@ Build a new iOS/Android application using React Native, Expo and strict TypeScri
 - Keep the project local-first. No analytics, crash-report uploads, remote rule updates or cloud account sync in MVP. Logs must omit URL query strings, tokens, cookies, account names and video history.
 - For well-being, enforce gates outside the WebView; do not rely on DOM or a JS overlay to stop playback. Define foreground time clearly. Recheck on resume, midnight, settings updates and navigation. Never describe this as device-wide parental control.
 
+## Project state (end of M6, 2026-12-03)
+MVP implementation is complete on Android and awaits the system engineer's review; see `docs/MVP-ACCEPTANCE.md`. iOS stays NOT RUN until the owner runs `docs/IOS-TEST-CHECKLIST.md`. No post-MVP feature work without a new authorization. Maintenance procedures (dependencies, Shorts rules, database, native modules, logs) are in `docs/MAINTENANCE.md`; the standalone Android build is in `README.md`. The app identifier is still a placeholder and the standalone build uses the template debug key (ADR-044): ask the owner before final signing.
+
 ## Completion report template
 Milestone / Commit / Files changed / Commands and results / Android evidence / iOS evidence / Acceptance IDs passed, failed or untested / Known limitations / Decisions required / Recommended next step.

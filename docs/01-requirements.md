@@ -29,6 +29,11 @@ Y04 "clear site data" (M4, 2026-12-03, ADR-024; awaiting review): implemented on
 
 W01–W06 status (M5, 2026-12-03; awaiting system engineer review): usage tracking (W03) and enforcement (W04) are implemented, together with the blocked screen and the live dashboard (W05). Verified on Android (emulator, development build); the iPhone check (Expo Go) is pending. Foreground time is defined as time while GooDTube is the active app, the Watch tab is focused, access is allowed and the WebView exists; it includes browsing, searching, loading and full screen, and excludes the background, a locked screen, the Usage, Settings and editor screens, blocked periods, and the loading and storage-error screens. Details and measurements are in STATUS.md (M5 report) and ADR-028 to ADR-031.
 
+Status at the end of M6 (2026-12-03, awaiting system engineer review; details in `docs/MVP-ACCEPTANCE.md`):
+- Android (one emulator, development and standalone builds): Y01–Y03, Y05, Y06 (signed out, English and Japanese), W01–W06, Q01–Q03 pass. Y04 passed in M1 and M5 (signed-in session, persistence, clearing); the signed-in M6 re-run of Y04 and of Y06 in Japanese was deferred by the owner and is NOT RUN.
+- iOS: NOT RUN since M2 (owner decision); earlier evidence is preliminary (Expo Go). The cross-platform MVP is not fully accepted until `docs/IOS-TEST-CHECKLIST.md` has passed.
+- Y07: not implemented (ADR-020).
+
 ## Screens
 - Watch: persistent WebView while allowed, compact native home/back/reload and settings access. Website handles search, subscriptions, channel views and playback. Keep branding distinct from official YouTube.
 - Dashboard: usage today, daily limit, remaining time, seven-day chart, upcoming restrictions. Native UI, no website dependency.

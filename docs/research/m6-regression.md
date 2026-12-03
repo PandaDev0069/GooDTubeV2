@@ -24,7 +24,7 @@ Emulator `Pixel_10_Pro_XL` (Android 17, API 37, user build), Android System WebV
 
 Restored after the runs: automatic time and time zone (Asia/Tokyo), app language, font scale 1.0, light mode, automatic rotation, network on, the baseline settings (limit off at 5 min, one weekday window 22:00–07:00).
 
-Not yet run (need the owner, planned with the M6.6 standalone build): signed-in Japanese Shorts surfaces, login persistence across restarts, and clearing a signed-in session.
+Not yet run (need the owner; deferred by the owner on 2026-12-03): signed-in Japanese Shorts surfaces, login persistence across restarts, and clearing a signed-in session.
 
 ## M6.5 UI and usability review
 
@@ -45,3 +45,25 @@ Checked without change:
 - Dark mode: no light edges around the new safe-area padding. The off-state switch track has low contrast on dark cards (platform default); the thumb stays visible.
 - In landscape the tab bar and the toolbar are hidden to leave the height to the video (M4 design). Android Back returns from Usage or Settings to Watch; rotating to portrait shows the tabs. Recorded in `docs/KNOWN-LIMITATIONS.md`.
 - A font size or language change relaunches the Android activity and the app opens on Watch; an open editor and its unsaved changes are not restored. Recorded in `docs/KNOWN-LIMITATIONS.md`.
+
+## M6.6 Standalone Android build
+
+Release variant built with `.\gradlew.bat assembleRelease` from `android/` at `42b0b4e` (build 2 min 37 s after a first build of 18 min 46 s), installed with `adb install -r` over the development build on the same emulator, `adb reverse` removed so Metro was unreachable. Signed with the template debug key (test build; final signing is an open owner decision). Codex ran an independent release smoke test at `163922a` on a separate fresh emulator (`docs/CODEX-TEST-REPORT.md`); its results are summarized in the last table.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Not debuggable | `pkgFlags` without `DEBUGGABLE` | runtime |
+| Starts without Metro | Cold start to YouTube Home with no reverse port mapping | runtime |
+| Production bundle, SQLite | Settings and usage history from the development build were read by the release build (same signature); a saved limit persisted across force-stops | runtime |
+| Native modules | `GooDTubeWebViewGuard`: "unloaded 1 WebView page(s)" on Home with a page open, "unloaded 0" while blocked (no WebView exists); the page returned on resume | runtime |
+| Shorts | Signed-out Home: no node in the page's accessibility tree named Shorts; Home and You tabs present. DevTools is not available in release, so the deeper surface checks rely on the development-build runs above (same JavaScript) | runtime (partial) |
+| Daily limit | Limit set so less than a minute remained; Watch closed at the boundary with "The daily limit is reached", no WebView in the tree, no started audio player; stayed blocked after Home and resume | runtime |
+| Codex fixes `61c322c`, `2c81d96`, `bb4a19d`, `42b0b4e` | Delete confirmation named the saved "Weekdays · 22:00–07:00 (next day)" while Monday was deselected unsaved; app links to a missing and a new period, delivered to a running app and to a cold start, closed to Settings; Usage read "Remaining: less than 1 min" and "Watch closes after less than 1 min more today"; the keyboard closed after Save | runtime |
+| Release logging | App process log: no `ReactNativeJS` lines, 0 Chromium console lines, 0 lines with `http`/`youtube.com`; remaining lines are emulator graphics and WebView start-up messages | runtime |
+| WebView debugging | No `devtools_remote` socket | runtime |
+| Resources | App PSS 150 MB, renderer RSS 268 MB on Home (development build: 369 MB and 300 MB) | runtime |
+| Sign-in, signed-in data clearing, login persistence | Not run (owner-assisted run deferred) | — |
+
+Codex release smoke test (`163922a`, fresh emulator, signed out; summary of `docs/CODEX-TEST-REPORT.md`): not debuggable and offline cold start without Metro; playback, fullscreen and rotation; offline error view and Try again; background media stop; daily limit and blocked time enforced with no WebView and no media; blocked after a cold start; usage clearing; signed-out website-data clearing; no URL patterns in logs and no debugging socket — pass. Its observations led to the four fixes above (`docs/CODEX-QA-REPORT.md`). Not covered there: signed-in cases, direct Shorts URLs and external-link confirmations in release (covered in development-build runtime runs, same JavaScript).
+
+Restored afterwards: limit off at 5 minutes, the weekday window 22:00–07:00 unchanged. The release build stays installed on the emulator; `npm run android` reinstalls the development build over it.

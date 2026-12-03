@@ -1,6 +1,6 @@
 # Development status — living record
 
-Current state (2026-12-03): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) approved as a completed feasibility investigation: no ad filter and no toggle (ADR-020, ADR-021). M4 (well-being foundation) conditionally approved (2026-12-03). M5 (tracking and enforcement) conditionally approved on Android evidence (2026-12-03); ADR-028 to ADR-031 provisionally accepted. M4 and M5 iPhone checks are deferred by the owner until MVP development is complete. M6 (stabilization, verification and MVP acceptance) authorized and in progress. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
+Current state (2026-12-03): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) approved as a completed feasibility investigation: no ad filter and no toggle (ADR-020, ADR-021). M4 (well-being foundation) conditionally approved (2026-12-03). M5 (tracking and enforcement) conditionally approved on Android evidence (2026-12-03); ADR-028 to ADR-031 provisionally accepted. M4 and M5 iPhone checks are deferred by the owner until MVP development is complete. M6 (stabilization, verification and MVP acceptance) implemented and documented; awaiting system engineer review. Android passes on the emulator except the owner-deferred signed-in re-run; iOS NOT RUN; the cross-platform MVP is not accepted (`docs/MVP-ACCEPTANCE.md`). The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
 
 | Milestone | State | Commit | Android | iOS |
 |---|---|---|---|---|
@@ -10,10 +10,10 @@ Current state (2026-12-03): M0 and M1 complete and approved by the system engine
 | M3 Content filter | COMPLETE (feasibility only) — APPROVED (system engineer, 2026-12-02); Y07 not implemented by owner decision (ADR-020) | `deef191`, `73abe06` | Survey done (emulator, dev build; signed in and out, EN and JA) | Owner-reported: no ads seen (Expo Go, preliminary) |
 | M4 Policies/storage | CONDITIONALLY APPROVED (system engineer, 2026-12-03); iPhone check pending | `fd93284`, `f341f7d`, `9c465cb`, `dc93cc4` (+ docs) | PASS (emulator, dev build, signed out) | NOT RUN (owner-assisted Expo Go check pending) |
 | M5 Enforcement | CONDITIONALLY APPROVED (system engineer, 2026-12-03); iPhone check deferred (owner) | `8f3d5a0` (M5.0), `0827143` (+ docs) | PASS (emulator, dev build; signed in and out) | NOT RUN (deferred by owner until MVP development is complete) |
-| M6 Acceptance | IN PROGRESS (authorized 2026-12-03): M6.1–M6.3 done, M6.4 signed-out runs and M6.5 done; signed-in runs, M6.6 build, M6.7 and M6.8 open | `31fafcc` … `6d7b601` (pending final) | IN PROGRESS (emulator, dev build, signed out) | NOT RUN |
+| M6 Acceptance | COMPLETE ON ANDROID, AWAITING REVIEW (2026-12-03): M6.1–M6.6 and M6.8 done; signed-in M6.4 re-run deferred by the owner; M6.7 iPhone checklist NOT RUN | `31fafcc` … final docs commit (see M6 report) | PASS (emulator; development and standalone builds; signed out; signed-in re-run NOT RUN) | NOT RUN |
 
 ## Next step (2026-12-03)
-M6 in progress. Done: M6.1 defect fixes and the M6.2 and M6.3 audits with their fixes (`31fafcc` to `04dad18`; `CHANGELOG.md`, `docs/research/m6-audit.md`), the signed-out M6.4 regression and the M6.5 UI review (`docs/research/m6-regression.md`), with fixes for a time-zone change (`16d0793`), screen-reader exposure of covered pages (`da99899`), the website's built-in Shorts tab (`befb5f8`), landscape insets (`5525e42`), switch labels (`a1a0fe2`), limit validation (`668b80a`), the week chart scale (`8d6774b`) and 48 dp touch targets (`6d7b601`). Next: the M6.6 standalone Android build, then one owner-assisted session on it for the signed-in M6.4 cases (Japanese Shorts surfaces, login persistence, clearing a signed-in session), then M6.8. The owner will run the combined iPhone checklist after MVP development is complete; iOS stays NOT RUN until then. No post-MVP feature work.
+M6 is complete on Android and awaits the system engineer's review (report below, "M6 completion report"). Open, by owner decision: the signed-in Android re-run (Japanese Shorts surfaces, sign-in across restarts, clearing a signed-in session), the iPhone checklist (`docs/IOS-TEST-CHECKLIST.md`), the final application identifier and the signing method (ADR-044). No post-MVP feature work.
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
@@ -55,7 +55,8 @@ Recorded 2026-12-02 by implementation engineer. No credentials or account identi
 - Website Google login: works in the Android System WebView (emulator, dev build; M1.4). Also works on the physical iPhone in Expo Go (owner-reported, preliminary; M1.6). Not verified in an iOS native build (no Apple Developer membership).
 - Ad filtering: not built (owner decision ADR-020, accepted by the system engineer 2026-12-02). YouTube's help text says blocking its ads violates its Terms.
 - iOS: no native/dev-client build path without paid Apple Developer membership (system engineer: do not purchase yet). iOS verification is limited to Expo Go, which is preliminary only and cannot validate native-build behavior. `react-native-webview` is included in Expo Go, so M1 website smoke tests can be attempted there and must be labeled preliminary.
-- App identifier `com.placeholder.goodtube` (iOS/Android) is a placeholder; owner must choose the final ID before any signing.
+- App identifier `com.placeholder.goodtube` (iOS/Android) is a placeholder; owner must choose the final ID before any signing. Owner, 2026-12-03: keep the placeholder and the template debug key for the standalone test build for now; decide before final signing (ADR-044).
+- Commit `61c322c` (a Codex fix) also added `docs/MAINTENANCE.md`, `docs/CODEX-QA-REPORT.md` and `docs/CODEX-TEST-REPORT.md` by mistake. Their content was checked (no personal data); the owner chose to keep the history unchanged (2026-12-03).
 - No LICENSE (system engineer: do not add yet).
 - Proposed defaults in requirements/ADRs await product owner changes if needed.
 
@@ -205,6 +206,55 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 - Repository hygiene: `.idea/` (Android Studio per-machine settings and caches) added to `.gitignore` on 2026-12-02; the two `.idea` files Android Studio had staged were unstaged (kept on disk).
 
 ## Milestone reports
+
+### 2026-12-03 — M6 Stabilization, verification and acceptance (complete on Android; awaiting system engineer review)
+
+#### M6 completion report
+Written for: the system engineer (via the owner).
+
+- **Milestone:** M6.1–M6.8. M6.4 signed-in cases and M6.7 (iPhone) NOT RUN by owner decision.
+- **Commits:** `31fafcc`, `e84964a`, `5d7a696`, `bc18956`, `90899f6`, `f938136`, `0610899`, `8c0ed74`, `04dad18`, `b2dd48d`, `d9b9b3a`, `8c25b70`, `16d0793`, `da99899`, `befb5f8`, `5525e42`, `a1a0fe2`, `668b80a`, `8d6774b`, `6d7b601`, `163922a`, `61c322c`, `2c81d96`, `bb4a19d`, `42b0b4e`, `e7a3d2b`, and the final documentation commit that adds this report. Every fix is a separate commit with regression tests (`CHANGELOG.md`).
+- **Files changed (M6 overall):**
+  - Browser: `src/features/browser/` (new windows, decision-timeout recovery, media hold, accessibility hiding), `modules/webview-guard` (keep sign-in pages).
+  - Well-being and storage: `src/features/wellbeing/state/` and `policy/` (bounded evaluation, engine handover), `src/storage/` (bounded open, `busy_timeout`), `src/platform/timeZone.ts`.
+  - Filtering: `src/features/filtering/shorts/rules.ts` and `script/pageScript.ts` (fallback Shorts tab).
+  - UI: `src/shared/components/` (`ScreenSafeArea`, 48 dp targets), `src/shared/layout/useIsLandscape.ts`, the Usage, Settings and editor screens.
+  - Tests: `tests/`.
+  - Docs: README, CLAUDE.md, `docs/01`–`05`, STATUS, `MVP-ACCEPTANCE.md`, `KNOWN-LIMITATIONS.md`, `MAINTENANCE.md`, `IOS-TEST-CHECKLIST.md`, `CHANGELOG.md`, `docs/research/m6-audit.md`, `docs/research/m6-regression.md`.
+- **Commands and results (2026-12-03):**
+  - `npm run check` (lint, typecheck, Prettier, Jest with coverage): exit 0, 32 suites, 633 tests.
+  - Clean clone of `e7a3d2b` (`git clone`, `npm ci`: 1 334 packages; `npm run check`): exit 0, 32 suites, 633 tests.
+  - `npm run doctor` (expo-doctor 1.21.9): exit 0, 20/20.
+  - `.\gradlew.bat assembleRelease`: BUILD SUCCESSFUL (18 min 46 s first, 2 min 37 s after the Codex fixes).
+  - `npm audit --omit=dev`: the known moderate `glob`/`minimatch` advisories in build tooling (see "Known issues"); nothing new.
+- **Android evidence:** emulator `Pixel_10_Pro_XL`, Android 17, WebView 145. Codex also ran a separate fresh `Medium_Phone_API_37.0` emulator.
+  - M6.2/M6.3 audit: `docs/research/m6-audit.md`.
+  - M6.4 signed-out regression and M6.5 UI review: `docs/research/m6-regression.md`.
+  - M6.6 standalone build: same file, section "M6.6", and `docs/CODEX-TEST-REPORT.md`.
+  - Each result is labeled runtime, simulated or unit. Screenshots stay outside the repository.
+- **iOS evidence:** none in M6. NOT RUN (owner unavailable until MVP development is complete). The checklist is `docs/IOS-TEST-CHECKLIST.md` (I-01 to I-25 in Expo Go, N-01 to N-04 native).
+- **Acceptance IDs:** see `docs/MVP-ACCEPTANCE.md`.
+  - Android PASS: Y01, Y02, Y03, Y05, Y06 signed out (EN, JA), W01–W06, Q01–Q03.
+  - Y04: PASS from M1 and M5; the M6 re-run is NOT RUN.
+  - Y06 signed-in Japanese: NOT RUN.
+  - Y07: not implemented (ADR-020).
+  - iOS: all NOT RUN in M6.
+- **Known limitations:** `docs/KNOWN-LIMITATIONS.md`, including:
+  - the 30 s gap bounds;
+  - the app-switcher overview and notification shade;
+  - test signing with a placeholder identifier;
+  - Shorts checked only on the signed-out home page in the standalone build.
+- **Decisions required:**
+  - Review ADR-032 to ADR-041.
+  - The gap threshold (ADR-042; recommend keeping 30 s).
+  - The app-switcher overview (ADR-043; recommend accepting it for the MVP).
+  - Owner: final identifier and signing (ADR-044); a time for the signed-in re-run and the iPhone checklist.
+- **Recommended next step:**
+  1. System engineer review of M6.
+  2. The owner-assisted signed-in Android re-run on the standalone build.
+  3. The owner's iPhone checklist.
+  4. Final signing after the owner's identifier decision.
+  - No post-MVP features until authorized.
 
 ### 2026-12-03 — M5 Tracking and enforcement (conditionally approved by the system engineer 2026-12-03; iPhone check deferred)
 

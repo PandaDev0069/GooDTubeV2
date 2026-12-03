@@ -70,6 +70,31 @@ ADR-022 to ADR-027 provisionally accepted on their summaries. The Android websit
 ## Decisions from the M5 review (system engineer, 2026-12-03)
 ADR-028 to ADR-031 provisionally accepted. The Android `webview-guard` module, the 5-second checkpoints with clock-change detection, and reopening the last allowed page after the background are kept. Ad filtering stays out of scope. The signed-in Android website-data reset verification is accepted. No Apple Developer membership without owner approval. M5 is conditionally approved on Android evidence; the iPhone checks remain pending by owner decision.
 
+## Proposals from M6 (implementation, 2026-12-03; awaiting system engineer review)
+Each item fixes a defect found in M6 or records a choice the fix needed. Evidence is in `docs/research/m6-audit.md` and `docs/research/m6-regression.md`; commits are listed in `CHANGELOG.md`.
+- ADR-032: Android loads links that open a new window (`target=_blank`, `window.open`) in the main WebView (`setSupportMultipleWindows={false}`), through the same URL policy. This closes the popup WebView leak deferred by ADR-016; iOS keeps `onOpenWindow` with the policy (`e84964a`).
+- ADR-033: every top-level page the WebView reports is checked against the URL policy again, because react-native-webview 14.0.1 allows a load when the JavaScript decision takes longer than 250 ms on Android. A page the policy would not load is stopped and left: Back, or Home without history (`5d7a696`). No library patch.
+- ADR-034: bounded storage and evaluation.
+  - Opening the database has a 10 s limit, with an error screen and Try again. Retries share one open connection attempt (`31fafcc`).
+  - An evaluation that does not finish within 10 s withdraws access (storage error "did not respond in time"), and its late result is discarded (`0610899`).
+  - A limit timer that fires more than 2 s late (a JavaScript stall) gives the evaluation one more period instead of failing; a real hang is still withdrawn (`04dad18`).
+- ADR-035: one well-being engine per app process.
+  - An Android activity relaunch (language, font size or display size) mounts a second React root. The new engine retires the old one: it stops it, saves its usage and closes its database connection (`8c0ed74`).
+  - Connections wait up to 3 s for each other's writes (`busy_timeout`).
+  - A development Fast Refresh keeps the running engine (`f938136`).
+- ADR-036: after a return from the background, the reopened page holds its media until the user touches the page, so a video never starts on its own (`bc18956`). This amends ADR-030.
+- ADR-037: a Google sign-in page is kept, not unloaded, when the app goes to the background, and no script is sent to it (`90899f6`). The guard keeps only pages on the sign-in hosts; YouTube pages are unloaded as before. This amends ADR-030.
+- ADR-038: the device calendar reads the time zone from `Intl` at every evaluation and takes UTC offsets from an `Intl` formatter for that zone (cached per quarter hour). Hermes keeps the zone of `Date` from the moment the engine starts, so a time-zone change was ignored until a restart (`16d0793`). Replaces the `getTimezoneOffset` calendar of M4.
+- ADR-039: while a native view covers the WebView (error view, Shorts notice, degraded state, loading), the WebView and the library's own error page are hidden from accessibility services (`da99899`).
+- ADR-040: the bottom navigation is the one surface where Shorts rules use classes (`.pivot-bar-item-tab.pivot-shorts`, `.pivot-bar-item-tab.shorts`), because the website renders that tab without its own element or link. The second class covers the website's built-in fallback tab, shown when its tab data does not load (rule set `2026.12.03-1`, `befb5f8`).
+- ADR-041: layout rules from the M6.5 review.
+  - Native screens stay clear of the side safe-area insets, and of the bottom inset wherever no tab bar is shown (landscape, the schedule editor) (`5525e42`).
+  - Every touch target is at least 48 dp (`6d7b601`).
+  - Switches are named by what they control (`a1a0fe2`).
+- ADR-042 (open; recommendation): keep the 30 s gap rule of ADR-028 for the MVP. A JavaScript stall over 30 s is not counted; one up to 30 s at the moment the app leaves the foreground can be counted (measured worst case about 15 s). Alternatives are a 15 s threshold or a post-MVP native foreground signal (`docs/research/m6-audit.md`).
+- ADR-043 (open; recommendation): accept for the MVP that the Android app-switcher overview does not pause the app. A native window-focus signal would be a post-MVP item.
+- ADR-044 (owner, 2026-12-03): the standalone Android build keeps the placeholder identifier `com.placeholder.goodtube` and the template debug signing key for now. It is a test build for the owner's own devices. The final identifier and the signing method are decided before final signing. The keystore and its passwords never enter the repository. Nothing is published.
+
 ## Risks
 | Risk | Severity | Mitigation / fallback |
 |---|---|---|
@@ -84,7 +109,8 @@ ADR-028 to ADR-031 provisionally accepted. The Android `webview-guard` module, t
 | Incomplete website data reset | Medium | M4: only `deleteBrowsingData` is used, after a feature check; the older calls left Cache Storage behind. Verified with sentinel cookie, localStorage, IndexedDB and Cache Storage entries on the emulator. Unavailable platforms say so instead of clearing partially. |
 | WebView security/credential exposure | High | Official HTTPS, strict origin policy, no credential capture/copy, no auth injection or sensitive logs. |
 | SPA route races | High | Native guard plus bounded DOM/SPA monitoring, block known route and recover last allowed; test visible flash and regressions. |
-| Android navigation decision timeout | High | react-native-webview 14.0.1 allows a top-level load when the JS decision takes over 250 ms. Shorts enforcement must also detect and recover after navigation (M2), not only veto it. |
+| Android navigation decision timeout | High | react-native-webview 14.0.1 allows a top-level load when the JS decision takes over 250 ms. Shorts enforcement detects and recovers after navigation (M2), and every reported top-level page is checked again and left if denied (ADR-033). Such a page can render for under a second. |
+| Standalone build signed with a public key | Medium | The test APK uses the template debug key (ADR-044), so anyone could sign an APK that installs over it. Install only from your own build; switch to the owner's keystore before relying on the app long-term. |
 
 ## Official references (reviewed 2026-12-02 for planning; verify again at implementation)
 - Expo environment: https://docs.expo.dev/get-started/set-up-your-environment/

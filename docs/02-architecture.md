@@ -4,7 +4,7 @@
 Expo-managed React Native + TypeScript strict, Expo Router, react-native-webview (WKWebView on iOS, Android System WebView on Android), expo-sqlite, Zustand for ephemeral shared UI state only, Jest/jest-expo and React Native Testing Library, Maestro for native flows where supported. Expo dev client and EAS for iOS cloud builds from Windows. Prefer built-in primitives over a large UI kit. No Redux, server, API client or web browser extension required. Validate versions during M0 rather than inventing a version combination. Expo Go is a preliminary smoke tool; native build is authoritative. React Native web preview can render mock shell only; it cannot establish native WebView behavior.
 
 ## Repository tree
-Actual layout after M5 (the original proposal used `app/` at the root and different well-being file names; Expo Router's `src/app` convention is used instead):
+Actual layout after M6 (the original proposal used `app/` at the root and different well-being file names; Expo Router's `src/app` convention is used instead):
 ```text
 GooDTubeV2/
   CLAUDE.md, README.md, app.config.ts, eas.json, package.json, package-lock.json, tsconfig.json
@@ -38,7 +38,8 @@ GooDTubeV2/
       settings/components/       # Settings screen, blocked time editor, time field
     platform/                    # clock.ts (wall and monotonic clocks, scheduler), appLifecycle.ts
     storage/                     # SQLite connection, queue, transactions, migrations, row parsing
-    shared/                      # ui components, theme, logging
+    platform/timeZone.ts         # device calendar from Intl (M6, ADR-038)
+    shared/                      # ui components, ScreenSafeArea, useIsLandscape, theme, logging
   tests/
     unit/                        # browser, filtering, storage, wellbeing, navigation, theme
     support/                     # node:sqlite connection, IANA-zone calendars, fake time and
@@ -139,7 +140,7 @@ Recovery: the Usage and Settings screens show a storage error with "Try again" a
 Pure schedule functions take local weekday/time and windows. Same-day windows [start,end); overnight applies on selected start day after start and following day before end. Union of enabled windows; adjacent intervals contiguous. Use a timezone-aware date calculation, not fixed 24h UTC offsets. For DST, use actual local wall time for schedule matches, actual elapsed time for usage. Midnight splits usage; do not add an entire spanning interval to one day. On clock/time-zone change recompute access; acknowledge users can evade local limits by changing device clock or data.
 
 Implemented in M4 (`src/features/wellbeing/domain/`, pure and independent of React and storage):
-- `calendar.ts`: a `TimeZoneCalendar` built from an offset function. The device calendar uses `Date#getTimezoneOffset`; tests use IANA zones through `Intl` (New York, Tokyo, Lord Howe, Santiago). A wall time skipped by a DST change maps to the transition instant; a repeated wall time maps to its earlier occurrence. A calendar is taken for every evaluation, so a time-zone change applies at the next evaluation.
+- `calendar.ts`: a `TimeZoneCalendar` built from an offset function. The device calendar (`src/platform/timeZone.ts`) reads the zone and its offsets from `Intl` (M6, ADR-038; Hermes keeps the start zone for `Date#getTimezoneOffset`); tests use IANA zones through `Intl` (New York, Tokyo, Lord Howe, Santiago). A wall time skipped by a DST change maps to the transition instant; a repeated wall time maps to its earlier occurrence. A calendar is taken for every evaluation, so a time-zone change applies at the next evaluation.
 - `schedule.ts`: each occurrence of a blocked period becomes a real-time interval `[start, end)`. Recurrence is decided by the start day; overlapping and touching intervals are merged. Consequences on DST days (ADR-023): a period ends at the first time the clock shows its end (on the long day, the repeated hour is not blocked again), and a period lying entirely inside a skipped hour does not occur that day. Overlap information for the editor compares weekly wall-clock spans and ignores disabled periods.
 - `dailyLimit.ts`: 1–1440 minutes; the limit is reached exactly at equality; remaining time never negative.
 - `access.ts`: `evaluateAccess` returns `{allowed:true, remainingMs, nextScheduleStart}` or `{allowed:false, reasons, nextAllowedAt}` with every applying reason (schedule first). `nextAllowedTime` steps through blocked intervals and local midnights (later days start with no usage) and returns `null` when nothing is free within eight days. `STORAGE_UNAVAILABLE` is the fail-closed decision for M5.
@@ -164,6 +165,17 @@ monotonic clock, scheduler ───┘          │               └─► Usa
 - **Unknown app links** (`src/app/+not-found.tsx`) redirect to the Watch tab, so every entry point passes the gate; link paths are never handed to the WebView.
 
 Track only when app is active, Watch is focused, browser access is granted and WebView is present. Foreground reading/search/loading counts intentionally; settings/dashboard/background/blocked screen do not. Use monotonic elapsed time via an injected Clock; local wall clock determines day and schedule. Flush every ~5 seconds (configurable), and on blur/background/unmount/limit/boundary. Check access using persisted + pending usage every second and at exact scheduled boundaries; flush before opening a new session. Serialize tracker operations; protect against duplicate start/stop and asynchronous lifecycle races. Use generation tokens for stale async work. If process dies unexpectedly, up to checkpoint interval may be lost; record measured behavior, no claims of tamper resistance. If database unavailable fail closed for browser; settings/help remain usable. Re-evaluate whenever settings change, app resumes, midnight crosses, navigation changes, or a timer fires. Stop and unmount WebView at restriction; verify no lingering audio. No background usage or playback in MVP. Do not enable native background audio or PiP bypasses.
+
+### M6 changes (ADR-032 to ADR-041)
+- **Browser:** Android opens new-window links in the main WebView (no second WebView). Every top-level page the WebView reports is checked against the policy again and left if denied, which covers loads allowed by the library's 250 ms Android decision timeout. After a return from the background the page holds its media until a touch. The `webview-guard` module keeps Google sign-in pages instead of unloading them. While a native view covers the WebView, the WebView is hidden from accessibility services.
+- **Well-being engine:** opening the database and each evaluation are limited to 10 s; failure withdraws access with Try again, and a late timer after a JavaScript stall gets one more period. One engine per process: after an Android activity relaunch the new root retires the old engine (stop, save, close); connections use a 3 s `busy_timeout`.
+- **Shorts rules** `2026.12.03-1`: the bottom navigation markers include the website's built-in fallback tab.
+- **Layout:** `ScreenSafeArea` keeps Usage, Settings and the editor clear of side insets, and of the bottom inset where no tab bar is shown; `useIsLandscape` decides whether the tab bar and toolbar are shown. Touch targets are at least 48 dp.
+
+### Builds
+- Development build (`npm run android`): Metro, WebView debugging on, `devLog` writes to the console.
+- Standalone Android build (`assembleRelease`, M6.6): embedded bundle, no Metro, not debuggable, WebView debugging off, `devLog` silent. Signed with the template debug key until the owner decides (ADR-044). Steps in `README.md`.
+- iOS: Expo Go only (preliminary). No native iOS build without an Apple Developer membership (ADR-013).
 
 ## Security and observability
 Validate bridge events from unknown JSON via explicit schema and size limits, allowed event names and fields; verify associated WebView generation and current approved page; bridge status cannot authorize access or execute native commands. Never render arbitrary HTML from messages. Use sanitized development logs only (event category, rule version, errors, durations), no cookie values, credentials, titles, URL queries or personal identifiers. No analytics SDKs or remote config. Native builds use only required permissions. HTTPS errors are not ignored. Keep UI responsive with bounded DOM processing and asynchronous DB operations. Prefer local metrics and synthetic tests over account-based automated tests.

@@ -6,6 +6,9 @@ What the MVP does not do, or does only within bounds. Evidence and decisions are
 - **iOS is unverified.** No iPhone test has run since M2 (owner decision): results for M4–M6 are NOT RUN, and earlier iOS evidence comes from Expo Go only. A native iOS build needs an Apple Developer membership, which is not approved. The cross-platform MVP is not fully accepted until `docs/IOS-TEST-CHECKLIST.md` has passed.
 - **Android evidence comes from one emulator** (Pixel 10 Pro XL image, Android 17, Android System WebView 145). No physical Android phone was used.
 - **Personal installation only.** No store listing, no store review, no signing for distribution.
+- **Test signing.** The standalone Android APK uses the placeholder identifier `com.placeholder.goodtube` and the Expo template's debug key, which is publicly known (owner decision, ADR-044). Changing either later installs a separate app; the old one must be uninstalled, which deletes its usage history, settings and sign-in.
+- **Signed-in checks of M6 not run.** Japanese Shorts surfaces while signed in, sign-in kept across restarts and clearing a signed-in session were last verified in M1–M5, not after the M6 changes (owner-assisted run deferred).
+- **Shorts in the standalone build** were checked on the signed-out home page only; the full surface checks ran in the development build with the same JavaScript.
 
 ## Website and sign-in
 - The app shows the official mobile website, so any change to that website can change what the app shows. The app has no control over the website's content, account features or availability.

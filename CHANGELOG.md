@@ -35,4 +35,8 @@ All notable changes to GooDTube. The format follows [Keep a Changelog](https://k
 - Daily limit: Save is available after any edit and explains an invalid value; it was greyed out without a reason (`668b80a`).
 - The Usage week chart is drawn against at least one hour, so a few minutes no longer fill a whole bar; day labels stay on one line at large font sizes (`8d6774b`).
 - Touch targets are at least 48 dp: toolbar, buttons, switches, weekday chips, time steps, the minutes field and blocked-time rows (several were 27-44 dp) (`6d7b601`).
-- Found by Codex QA: the delete confirmation names the saved period, not unsaved edits (`61c322c`); Close and Cancel leave an editor opened by an app link for Settings (`2c81d96`); Usage shows "less than 1 min" instead of "0 min" while time is left (`bb4a19d`); the keyboard closes after the daily limit is saved.
+- Found by Codex QA: the delete confirmation names the saved period, not unsaved edits (`61c322c`); Close and Cancel leave an editor opened by an app link for Settings (`2c81d96`); Usage shows "less than 1 min" instead of "0 min" while time is left (`bb4a19d`); the keyboard closes after the daily limit is saved (`42b0b4e`).
+
+### Documentation (M6)
+
+- Standalone Android build and installation (`README.md`), maintenance guide including Shorts rule updates (`docs/MAINTENANCE.md`), known limitations, iPhone checklist, MVP acceptance record (`docs/MVP-ACCEPTANCE.md`), M6 audit and regression records (`docs/research/`).

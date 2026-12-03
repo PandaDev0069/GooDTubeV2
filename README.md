@@ -1,5 +1,5 @@
 # GooDTube v2 — development handoff
-Revision 1 · 2026-12-02
+Revision 2 · 2026-12-03 (end of M6)
 
 A cross-platform native-shell browser for intentional YouTube use. Start from an empty project; do not reuse the Swift/OAuth implementation.
 
@@ -11,6 +11,8 @@ A cross-platform native-shell browser for intentional YouTube use. Start from an
 5. `docs/04-testing.md` — test matrix and release gates.
 6. `docs/05-decisions-and-risks.md` — assumptions, blockers and references.
 7. `docs/STATUS.md` — living implementation record.
+8. `docs/MVP-ACCEPTANCE.md` — what is accepted, on which platform, and what is still open.
+9. `docs/KNOWN-LIMITATIONS.md`, `docs/MAINTENANCE.md`, `docs/IOS-TEST-CHECKLIST.md`, `CHANGELOG.md`.
 
 Runtime behavior counts as verified only where `docs/STATUS.md` records evidence for a platform; everything else is unverified.
 
