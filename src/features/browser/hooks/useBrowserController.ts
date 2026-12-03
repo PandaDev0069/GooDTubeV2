@@ -7,6 +7,7 @@ import {
   useShortsGuard,
   type ShortsGuardStatus,
 } from '@/features/filtering/integration/useShortsGuard';
+import { devLog } from '@/shared/logging/devLog';
 
 import {
   confirmWithAlert,
@@ -19,6 +20,7 @@ import { useBrowserSession } from '../session/browserSession';
 import {
   decideNavigation,
   HOME_URL,
+  isUnauthorizedPage,
   pageArea,
   type AllowedArea,
   type NavigationDecision,
@@ -93,6 +95,9 @@ export interface BrowserControllerOptions {
 
 const HOME_SOURCE: WebViewSource = { uri: HOME_URL };
 
+/** Navigation reports for a page already being left are ignored for this long. */
+export const DUPLICATE_REPORT_MS = 3_000;
+
 const openWithLinking: OpenExternalUrl = (url) => Linking.openURL(url);
 
 /**
@@ -120,6 +125,8 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
   const externalPromptOpen = useRef(false);
   /** Area of the current top-level page, from the latest navigation report. */
   const currentArea = useRef<AllowedArea | null>(null);
+  /** The unauthorized page being left (in memory only), so repeated reports act once. */
+  const leaving = useRef<{ readonly url: string; readonly at: number } | null>(null);
 
   // Android hardware back while Watch is focused: page history first, then the navigator and
   // system default (leave the app). Registered on focus so it runs before the navigator's handler.
@@ -223,6 +230,26 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
     }
   };
 
+  /**
+   * A top-level page the policy denies was loaded anyway (Android's 250 ms fail-open): stop it
+   * and return to the previous page, or to the home page without history.
+   */
+  const leaveUnauthorizedPage = (url: string, canGoBack: boolean) => {
+    const at = Date.now();
+    // Load start, history update and load end can each report the same page.
+    if (leaving.current?.url === url && at - leaving.current.at < DUPLICATE_REPORT_MS) {
+      return;
+    }
+    leaving.current = { url, at };
+    devLog('browser', { event: 'unauthorized-page-left', action: canGoBack ? 'back' : 'home' });
+    webViewRef.current?.stopLoading();
+    if (canGoBack) {
+      webViewRef.current?.goBack();
+    } else {
+      goHome();
+    }
+  };
+
   const handlers: BrowserHandlers = {
     // Must stay synchronous and cheap: Android allows the load if no answer arrives in 250 ms.
     // External prompts are scheduled, never awaited here.
@@ -278,6 +305,10 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
         return;
       }
       currentArea.current = pageArea(navigation.url);
+      if (isUnauthorizedPage(navigation.url)) {
+        leaveUnauthorizedPage(navigation.url, navigation.canGoBack === true);
+        return;
+      }
       resumeUrl.current = resumePoint(navigation.url, resumeUrl.current);
       shorts.onNavigation(navigation.url, navigation.canGoBack);
     },

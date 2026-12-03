@@ -115,3 +115,13 @@ export function pageArea(url: string): AllowedArea | null {
   const decision = decideNavigation(url, true);
   return decision.action === 'allow' ? (decision.area ?? null) : null;
 }
+
+/**
+ * True for a top-level web page that the policy does not allow in the app. Android loads a
+ * top-level page when the JavaScript decision takes longer than 250 ms (react-native-webview
+ * 14.0.1 fails open), so the browser checks every reported page again and leaves such a page.
+ * Other schemes (for example `about:blank` from the background guard) are not web pages.
+ */
+export function isUnauthorizedPage(url: string): boolean {
+  return /^https?:/i.test(url) && decideNavigation(url, true).action !== 'allow';
+}

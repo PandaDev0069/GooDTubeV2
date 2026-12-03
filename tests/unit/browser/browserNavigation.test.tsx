@@ -231,6 +231,47 @@ describe('new windows', () => {
   });
 });
 
+describe('pages loaded despite the policy (Android 250 ms fail-open, M6.3)', () => {
+  it('stops an external page and goes back', async () => {
+    await renderWatch();
+    await navigationChanged({ url: 'https://evil.example/', canGoBack: true });
+    expect(mockStopLoading).toHaveBeenCalledTimes(1);
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it('acts once when several reports name the same page', async () => {
+    await renderWatch();
+    await navigationChanged({ url: 'https://evil.example/', canGoBack: true });
+    await navigationChanged({ url: 'https://evil.example/', canGoBack: true });
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
+    await navigationChanged({ url: 'https://other.example/', canGoBack: true });
+    expect(mockGoBack).toHaveBeenCalledTimes(2);
+  });
+
+  it('starts again at the home page when there is no history', async () => {
+    await renderWatch();
+    await navigationChanged({ url: 'http://insecure.example/', canGoBack: false });
+    expect(mockStopLoading).toHaveBeenCalledTimes(1);
+    expect(mockGoBack).not.toHaveBeenCalled();
+    expect(mockMountCount).toBe(2);
+    expect(webView().props.source).toEqual({ uri: 'https://m.youtube.com/' });
+  });
+
+  it('leaves allowed pages and non-web documents alone', async () => {
+    await renderWatch();
+    await navigationChanged({
+      url: 'https://m.youtube.com/results?search_query=x',
+      canGoBack: true,
+    });
+    await navigationChanged({ url: 'https://accounts.google.com/v3/signin', canGoBack: true });
+    await navigationChanged({ url: 'about:blank', canGoBack: true });
+    expect(mockStopLoading).not.toHaveBeenCalled();
+    expect(mockGoBack).not.toHaveBeenCalled();
+    expect(mockMountCount).toBe(1);
+  });
+});
+
 describe('back navigation', () => {
   it('leaves hardware back to the system when there is no page history', async () => {
     await renderWatch();

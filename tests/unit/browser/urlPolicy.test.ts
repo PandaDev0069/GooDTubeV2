@@ -2,6 +2,7 @@ import {
   AUTH_HOSTS,
   decideNavigation,
   HOME_URL,
+  isUnauthorizedPage,
   pageArea,
   parseHttpsUrl,
   YOUTUBE_HOSTS,
@@ -141,5 +142,17 @@ describe('reported pages (M6.3)', () => {
     expect(pageArea('https://accounts.google.com/v3/signin')).toBe('auth');
     expect(pageArea('https://evil.example/')).toBeNull();
     expect(pageArea('about:blank')).toBeNull();
+  });
+
+  it('flags only web pages that the policy would not load', () => {
+    expect(isUnauthorizedPage('https://evil.example/')).toBe(true);
+    expect(isUnauthorizedPage('https://m.youtube.com.evil.example/')).toBe(true);
+    expect(isUnauthorizedPage('http://m.youtube.com/')).toBe(true);
+    expect(isUnauthorizedPage('HTTPS://evil.example/')).toBe(true);
+    expect(isUnauthorizedPage('https://user@m.youtube.com/')).toBe(true);
+    expect(isUnauthorizedPage('https://m.youtube.com/watch?v=abc')).toBe(false);
+    expect(isUnauthorizedPage('https://accounts.youtube.com/accounts/SetSID')).toBe(false);
+    expect(isUnauthorizedPage('about:blank')).toBe(false);
+    expect(isUnauthorizedPage('data:text/html,x')).toBe(false);
   });
 });
