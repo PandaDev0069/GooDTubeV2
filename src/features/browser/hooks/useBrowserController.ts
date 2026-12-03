@@ -328,6 +328,10 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
     },
     onMessage: (event) => shorts.onMessage(event.nativeEvent.data, event.nativeEvent.url),
     onError: (event) => {
+      // Without this the library draws its own error view ("Error loading page", the native
+      // domain, code and description) next to the WebView: under the app's error view, where
+      // screen readers still reach it, or on its own for failures the app ignores.
+      event.preventDefault();
       const { code, domain } = event.nativeEvent;
       const kind = classifyLoadError({ code, domain });
       if (kind !== 'ignore') {

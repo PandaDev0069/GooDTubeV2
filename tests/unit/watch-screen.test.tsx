@@ -39,17 +39,24 @@ async function renderWatch() {
 }
 
 function webView() {
-  return screen.getByTestId('webview');
+  // Included while hidden from screen readers (under the error view).
+  return screen.getByTestId('webview', { includeHiddenElements: true });
 }
+
+const mockPreventDefault = jest.fn();
 
 async function emit(prop: string, nativeEvent: Record<string, unknown> = {}) {
   await act(async () => {
-    (webView().props[prop] as (event: unknown) => void)({ nativeEvent });
+    (webView().props[prop] as (event: unknown) => void)({
+      nativeEvent,
+      preventDefault: mockPreventDefault,
+    });
   });
 }
 
 beforeEach(() => {
   mockReload.mockClear();
+  mockPreventDefault.mockClear();
   mockMountCount = 0;
 });
 
@@ -101,8 +108,13 @@ describe('WatchScreen browser', () => {
 
   it('recreates the WebView when the first load fails and the user retries', async () => {
     await renderWatch();
+    expect(webView().props.importantForAccessibility).toBe('auto');
     await emit('onError', { code: -2, description: 'net::ERR_INTERNET_DISCONNECTED' });
     expect(screen.getByRole('header', { name: "Can't connect" })).toBeOnTheScreen();
+    // The library's own error view stays off, and the failed page is hidden from screen readers.
+    expect(mockPreventDefault).toHaveBeenCalledTimes(1);
+    expect(webView().props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(webView().props.accessibilityElementsHidden).toBe(true);
     expect(mockMountCount).toBe(1);
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
@@ -142,6 +154,9 @@ describe('WatchScreen browser', () => {
     await emit('onError', { code: 102, domain: 'WebKitErrorDomain' });
     await emit('onHttpError', { statusCode: 404, description: 'x' });
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeOnTheScreen();
+    // Ignored failures must not bring up the library's own error view either.
+    expect(mockPreventDefault).toHaveBeenCalledTimes(2);
+    expect(webView().props.accessibilityElementsHidden).toBe(false);
   });
 
   it('offers recovery after the renderer process ends', async () => {

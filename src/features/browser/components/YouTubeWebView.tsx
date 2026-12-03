@@ -21,6 +21,8 @@ interface Props {
   /** Shorts filter page script (src/features/filtering); it exits at once outside YouTube pages. */
   readonly injectedScript: string;
   readonly backgroundColor: string;
+  /** Hides the page from screen readers while a native view covers it (error view, sign-in cover). */
+  readonly hiddenFromAccessibility: boolean;
 }
 
 /**
@@ -35,6 +37,7 @@ export function YouTubeWebView({
   handlers,
   injectedScript,
   backgroundColor,
+  hiddenFromAccessibility,
 }: Props) {
   return (
     <WebView<object>
@@ -42,6 +45,8 @@ export function YouTubeWebView({
       source={source}
       originWhitelist={ALL_ORIGINS}
       style={[styles.webView, { backgroundColor }]}
+      importantForAccessibility={hiddenFromAccessibility ? 'no-hide-descendants' : 'auto'}
+      accessibilityElementsHidden={hiddenFromAccessibility}
       webviewDebuggingEnabled={__DEV__}
       injectedJavaScriptBeforeContentLoaded={injectedScript}
       injectedJavaScriptBeforeContentLoadedForMainFrameOnly

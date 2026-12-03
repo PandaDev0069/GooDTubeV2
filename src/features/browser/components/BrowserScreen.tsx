@@ -63,6 +63,7 @@ export function BrowserScreen({
               handlers={handlers}
               injectedScript={injectedScript}
               backgroundColor={palette.background}
+              hiddenFromAccessibility={state.error !== null || suspension === 'kept'}
             />
             {isInitialLoadVisible(state) ? <InitialLoadOverlay /> : null}
             {isProgressVisible(state) ? <ProgressBar progress={state.progress} /> : null}

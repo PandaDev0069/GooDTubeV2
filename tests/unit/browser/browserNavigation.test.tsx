@@ -90,9 +90,14 @@ function webView() {
   return screen.getByTestId('webview');
 }
 
+const mockPreventDefault = jest.fn();
+
 async function emit(prop: string, nativeEvent: Record<string, unknown> = {}) {
   await act(async () => {
-    (webView().props[prop] as (event: unknown) => void)({ nativeEvent });
+    (webView().props[prop] as (event: unknown) => void)({
+      nativeEvent,
+      preventDefault: mockPreventDefault,
+    });
   });
 }
 
