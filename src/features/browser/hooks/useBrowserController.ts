@@ -62,9 +62,11 @@ export interface WebViewSource {
 /**
  * The browser while the app is in the background (and until access is confirmed after its return):
  * - `none`: not suspended;
- * - `removed`: the WebView is removed, so no page media can play; a new one opens on return.
+ * - `removed`: the WebView is removed, so no page media can play; a new one opens on return;
+ * - `kept`: a sign-in page stays open, hidden behind a cover, so a sign-in that needs another app
+ *   (an authenticator, a message with a code) can continue. Sign-in pages play no media.
  */
-export type BrowserSuspension = 'none' | 'removed';
+export type BrowserSuspension = 'none' | 'kept' | 'removed';
 
 export interface BrowserController {
   readonly state: BrowserState;
@@ -99,8 +101,9 @@ export interface BrowserControllerOptions {
   readonly active?: boolean;
   /**
    * The app is in the background, or access is being confirmed after its return: the screen
-   * removes the WebView so no page media can keep playing (M5.3). On return a new WebView opens
-   * the last allowed page and holds its media until the user touches the page (M6.1).
+   * removes the WebView so no page media can keep playing (M5.3), except a sign-in page, which is
+   * kept and covered (see `BrowserSuspension`). On return a new WebView opens the last allowed page
+   * and holds its media until the user touches the page (M6.1).
    */
   readonly suspended?: boolean;
 }
@@ -139,6 +142,8 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
   const currentArea = useRef<AllowedArea | null>(null);
   /** The unauthorized page being left (in memory only), so repeated reports act once. */
   const leaving = useRef<{ readonly url: string; readonly at: number } | null>(null);
+  /** The current page is a sign-in page (from the latest navigation report). */
+  const [signInPage, setSignInPage] = useState(false);
   /** This WebView was created on the return from the background: hold its media (M6.1). */
   const [holdMedia, setHoldMedia] = useState(false);
   // Last top-level page the policy allowed, kept in memory only (never stored or logged), to
@@ -146,14 +151,15 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
   const [resumeUrl, setResumeUrl] = useState<string | null>(null);
   /** The WebView was removed for a suspension and has not been recreated yet. */
   const [awaitingRecreate, setAwaitingRecreate] = useState(false);
-  const requested: BrowserSuspension = suspended ? 'removed' : 'none';
+  const requested: BrowserSuspension = !suspended ? 'none' : signInPage ? 'kept' : 'removed';
   // A WebView removed for the background is recreated at the resume point when the suspension
-  // ends. Done during render (React's pattern for state that follows a prop), so no WebView with
-  // the previous source is ever created in between.
+  // ends; a kept sign-in page needs nothing. Done during render (React's pattern for state that
+  // follows a prop), so no WebView with the previous source is ever created in between.
   if (requested === 'removed' && !awaitingRecreate) {
     setAwaitingRecreate(true);
   } else if (requested === 'none' && awaitingRecreate) {
     setAwaitingRecreate(false);
+    setSignInPage(false);
     setHoldMedia(true);
     setSource({ uri: resumeUrl ?? HOME_URL });
     dispatch({ type: 'remount' });
@@ -185,9 +191,10 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
   }, [state.generation]);
 
   // Leaving Watch keeps the page but stops its media (best effort; see PAUSE_MEDIA_SCRIPT).
+  // Nothing is sent to a sign-in page, which plays no media (CLAUDE.md: no scripts on login pages).
   const wasActive = useRef(active);
   useEffect(() => {
-    if (wasActive.current && !active) {
+    if (wasActive.current && !active && currentArea.current !== 'auth') {
       webViewRef.current?.injectJavaScript(PAUSE_MEDIA_SCRIPT);
     }
     wasActive.current = active;
@@ -198,6 +205,7 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
   // storage are shared by WebView instances and are not affected.
   const remountAt = (uri: string) => {
     currentArea.current = null;
+    setSignInPage(false);
     setHoldMedia(false);
     setSource({ uri });
     dispatch({ type: 'remount' });
@@ -211,6 +219,7 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
     if (resetCount !== handledResets.current) {
       handledResets.current = resetCount;
       currentArea.current = null;
+      setSignInPage(false);
       setHoldMedia(false);
       setSource(HOME_SOURCE);
       dispatch({ type: 'remount' });
@@ -339,6 +348,7 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
         return;
       }
       currentArea.current = pageArea(navigation.url);
+      setSignInPage(currentArea.current === 'auth');
       if (isUnauthorizedPage(navigation.url)) {
         leaveUnauthorizedPage(navigation.url, navigation.canGoBack === true);
         return;

@@ -17,7 +17,8 @@ import { YouTubeWebView } from './YouTubeWebView';
  *
  * `suspended` is true while the app is in the background and until access is confirmed after its
  * return: the WebView is removed (unmounted), so no website audio or video can continue, and a new
- * one opens the last allowed page on return.
+ * one opens the last allowed page on return. A sign-in page is kept instead, behind a cover, so a
+ * sign-in that needs another app is not restarted (M6.3).
  *
  * `active` is false while another tab is shown: the WebView stays mounted (no reload, session and
  * page kept), hardware back is left to the navigator and website media is paused. In portrait the
@@ -74,6 +75,15 @@ export function BrowserScreen({
             ) : (
               <BrowserErrorView error={state.error} onRetry={retry} onGoHome={goHome} />
             )}
+            {suspension === 'kept' ? (
+              <View
+                testID="browser-suspended-cover"
+                accessibilityViewIsModal
+                // Takes every touch: the kept sign-in page cannot be used until access is confirmed.
+                onStartShouldSetResponder={() => true}
+                style={[styles.cover, { backgroundColor: palette.background }]}
+              />
+            ) : null}
           </>
         )}
       </View>
@@ -95,5 +105,8 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+  },
+  cover: {
+    ...StyleSheet.absoluteFill,
   },
 });

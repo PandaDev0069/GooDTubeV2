@@ -167,27 +167,38 @@ describe('Watch access enforcement (M5.3, M5.4)', () => {
     expect(mockMounts.at(-1)).toEqual({ source: { uri: WATCH_URL } });
   });
 
-  it('does not reopen a Shorts route or a sign-in page after the background', async () => {
-    await render();
-    const navigate = async (url: string) => {
-      await act(async () => {
-        screen
-          .getByTestId('webview', { includeHiddenElements: true })
-          .props.onNavigationStateChange({
-            url,
-            canGoBack: true,
-            loading: false,
-            title: '',
-            navigationType: 'other',
-          });
+  const navigate = async (url: string) => {
+    await act(async () => {
+      screen.getByTestId('webview', { includeHiddenElements: true }).props.onNavigationStateChange({
+        url,
+        canGoBack: true,
+        loading: false,
+        title: '',
+        navigationType: 'other',
       });
-    };
+    });
+  };
+
+  it('does not reopen a Shorts route after the background', async () => {
+    await render();
     await navigate(WATCH_URL);
     await navigate('https://m.youtube.com/shorts/abcdefghijk');
-    await navigate('https://accounts.google.com/signin');
     await lifecycle('background');
     await lifecycle('active');
     expect(mockMounts.at(-1)).toEqual({ source: { uri: WATCH_URL } });
+  });
+
+  it('keeps a sign-in page through the background instead of restarting it (M6.3)', async () => {
+    await render();
+    await navigate(WATCH_URL);
+    await navigate('https://accounts.google.com/v3/signin/challenge');
+    await lifecycle('background');
+    expect(webViewCount()).toBe(1);
+    expect(screen.getByTestId('browser-suspended-cover')).toBeOnTheScreen();
+    await lifecycle('active');
+    expect(mockMounts).toHaveLength(1);
+    expect(mockUnmountCount).toBe(0);
+    expect(screen.queryByTestId('browser-suspended-cover')).not.toBeOnTheScreen();
   });
 
   it('enforces a block that began in the background as soon as the app returns', async () => {
