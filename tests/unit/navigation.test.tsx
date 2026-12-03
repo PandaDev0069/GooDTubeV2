@@ -175,6 +175,20 @@ describe('primary navigation (M4.3)', () => {
     expect(safeAreaEdgesAround(await screen.findByText(text))).toEqual(SIDES_AND_BOTTOM);
   });
 
+  it.each([
+    ['a missing period', '/schedule-editor?id=999999', 'Close'],
+    ['a new period', '/schedule-editor', 'Cancel'],
+  ])(
+    'leaves the editor for Settings when an app link opened it with %s',
+    async (_name, url, action) => {
+      const router = await renderRouter(APP_DIR, { initialUrl: url });
+      await act(async () => {
+        fireEvent.press(await screen.findByRole('button', { name: action }));
+      });
+      expect(router.getPathname()).toBe('/settings');
+    },
+  );
+
   it('leaves hardware back to the navigator while Watch is not focused', async () => {
     await renderRouter(APP_DIR);
     const watchHandlers = backHandlers.length;

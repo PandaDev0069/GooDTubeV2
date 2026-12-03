@@ -12,6 +12,18 @@ function parseId(value: string | string[] | undefined): number | null {
   return Number.isSafeInteger(id) ? id : null;
 }
 
+/**
+ * Returns to the screen that opened the editor. Opened directly by an app link (cold start), there
+ * is no previous screen, so Settings, where the editor belongs, replaces it.
+ */
+function leaveEditor(): void {
+  if (router.canGoBack()) {
+    router.back();
+  } else {
+    router.replace('/settings');
+  }
+}
+
 export default function ScheduleEditorRoute() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const windowId = parseId(id);
@@ -21,7 +33,7 @@ export default function ScheduleEditorRoute() {
         options={{ title: windowId === null ? 'Add blocked time' : 'Edit blocked time' }}
       />
       <ScreenSafeArea tabScreen={false}>
-        <ScheduleEditorScreen windowId={windowId} onDone={() => router.back()} />
+        <ScheduleEditorScreen windowId={windowId} onDone={leaveEditor} />
       </ScreenSafeArea>
     </>
   );
