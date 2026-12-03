@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
+import { EVALUATION_TIMEOUT_MS } from '@/features/wellbeing/policy/accessCoordinator';
 import { STORAGE_LOAD_TIMEOUT_MS } from '@/features/wellbeing/state/wellbeingStore';
 
 import { settle } from '../../support/fakeTime';
@@ -276,5 +277,32 @@ describe('Watch access enforcement (M5.3, M5.4)', () => {
     });
     expect(webViewCount()).toBe(1);
     expect(mockDeps.openCount()).toBe(1);
+  });
+
+  it('removes the browser when storage stops answering during use (M6.1)', async () => {
+    let hold: Promise<void> | undefined;
+    let release: () => void = () => undefined;
+    mockDeps = createTestDeps({
+      now: Date.parse('2026-12-07T12:00:00+09:00'),
+      connection: { before: (sql) => (/^BEGIN/i.test(sql) ? hold : undefined) },
+    });
+    await render();
+    expect(webViewCount()).toBe(1);
+    hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await advance(5_000); // the checkpoint write never answers
+    expect(webViewCount()).toBe(1);
+    await advance(EVALUATION_TIMEOUT_MS);
+    expect(webViewCount()).toBe(0);
+    expect(screen.getByRole('header', { name: 'Watch is unavailable' })).toBeOnTheScreen();
+    expect(screen.getByText(/did not respond in time/)).toBeOnTheScreen();
+
+    hold = undefined;
+    await act(async () => {
+      release();
+      await settle();
+    });
+    expect(webViewCount()).toBe(1);
   });
 });

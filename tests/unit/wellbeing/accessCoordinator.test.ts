@@ -1,5 +1,6 @@
 import {
   createAccessCoordinator,
+  EVALUATION_TIMEOUT_MS,
   type AccessState,
 } from '@/features/wellbeing/policy/accessCoordinator';
 import { nextDeadline } from '@/features/wellbeing/policy/deadlines';
@@ -21,6 +22,21 @@ let deps: TestDeps;
 let engine: WellbeingEngine;
 let stops: (() => void)[] = [];
 let failSql: RegExp | null = null;
+/** Statements matching `pattern` wait for `gate` (storage that stops answering). */
+let holdSql: { readonly pattern: RegExp; readonly gate: Promise<void> } | null = null;
+
+/** Makes matching statements wait until the returned function is called. */
+function holdStatements(pattern: RegExp): () => void {
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  holdSql = { pattern, gate };
+  return () => {
+    holdSql = null;
+    release();
+  };
+}
 
 /** Mirrors the Watch route: the browser is mounted exactly while access is granted. */
 interface Gate {
@@ -41,7 +57,10 @@ async function boot(
   deps = createTestDeps({
     now: Date.parse(options.now ?? '2026-12-07T12:00:00+09:00'),
     timeZone: options.timeZone,
-    connection: { failWhen: (sql) => failSql !== null && failSql.test(sql) },
+    connection: {
+      failWhen: (sql) => failSql !== null && failSql.test(sql),
+      before: (sql) => (holdSql !== null && holdSql.pattern.test(sql) ? holdSql.gate : undefined),
+    },
   });
   if (options.seed !== undefined) {
     await deps.seed(...options.seed);
@@ -120,6 +139,7 @@ afterEach(() => {
   }
   stops = [];
   failSql = null;
+  holdSql = null;
 });
 
 describe('access coordinator: initialization (M5.2)', () => {
@@ -632,6 +652,53 @@ describe('access coordinator: events during an evaluation', () => {
     expect(state().revalidating).toBe(true);
     await releaseRead(); // the evaluation begun after the return ends
     expect(state().revalidating).toBe(false);
+  });
+});
+
+describe('access coordinator: unresponsive storage (M6.1)', () => {
+  it('withdraws access when an evaluation does not finish, and recovers', async () => {
+    const gate = await boot();
+    await deps.time.advance(5 * SECOND);
+    expect(await storedUsage()).toBe(5 * SECOND);
+    const release = holdStatements(/^BEGIN/i); // the next checkpoint write never answers
+    await deps.time.advance(5 * SECOND);
+    expect(access().decision?.allowed).toBe(true); // within the time limit
+    await deps.time.advance(EVALUATION_TIMEOUT_MS);
+    expect(access().status).toBe('error');
+    expect(access().errorCode).toBe('timeout');
+    expect(access().decision?.allowed).toBe(false);
+    expect(access().counting).toBe(false);
+    expect(gate.unmounts).toBe(1);
+
+    release();
+    await settle();
+    expect(access().status).toBe('ready');
+    expect(access().decision?.allowed).toBe(true);
+    expect(gate.mounts).toBe(2);
+    // The evaluation that hung began at 10 s, so access was withdrawn at 20 s. The browser was
+    // present until then: counted up to 20 s, exactly once.
+    expect(await storedUsage()).toBe(20 * SECOND);
+  });
+
+  it('discards the late result of an evaluation that exceeded the time limit', async () => {
+    // Monday 12:01–13:00 blocked; the app starts at 12:00.
+    const gate = await boot({
+      seed: [
+        'INSERT INTO blocked_windows (enabled, weekday_mask, start_minute, end_minute) VALUES (1, 1, 721, 780)',
+      ],
+    });
+    await deps.time.advance(50 * SECOND);
+    const release = holdStatements(/^BEGIN/i);
+    // The evaluation at 12:00:55 hangs; the period starts at 12:01 and its deadline waits behind it.
+    await deps.time.advance(5 * SECOND + EVALUATION_TIMEOUT_MS);
+    expect(access().errorCode).toBe('timeout');
+    expect(gate.unmounts).toBe(1);
+    release();
+    await settle();
+    // The hung evaluation decided "allowed" from its 12:00:55 clock reading; that decision is never
+    // published, so the browser does not come back. The next evaluation blocks.
+    expect(reasons()).toEqual(['schedule']);
+    expect(gate.mounts).toBe(1);
   });
 });
 

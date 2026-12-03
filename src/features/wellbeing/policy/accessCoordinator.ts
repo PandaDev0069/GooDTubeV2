@@ -16,6 +16,14 @@ import { nextDeadline, utcOffsetMinutes } from './deadlines';
 /** Interval of usage checkpoints and of the watchdog evaluation while the app is not in the background. */
 export const CHECKPOINT_INTERVAL_MS = 5_000;
 
+/**
+ * Longest an evaluation may take (M6.1). Its storage calls normally finish within milliseconds. An
+ * evaluation still running after this withdraws access at once (storage error `timeout`, counting
+ * stopped), because every later evaluation, including deadlines, waits for it; its own result is
+ * discarded when it ends, and a new evaluation follows.
+ */
+export const EVALUATION_TIMEOUT_MS = 10_000;
+
 /** A wall-clock change larger than this between two evaluations is reported as a clock change. */
 const CLOCK_CHANGE_TOLERANCE_MS = 2_000;
 
@@ -69,6 +77,7 @@ export interface AccessCoordinatorDeps {
   readonly store: WellbeingStore;
   readonly tracker: UsageTracker;
   readonly checkpointIntervalMs?: number;
+  readonly evaluationTimeoutMs?: number;
 }
 
 /**
@@ -114,6 +123,7 @@ function storeChanged(next: WellbeingState, previous: WellbeingState): boolean {
 export function createAccessCoordinator(deps: AccessCoordinatorDeps): AccessCoordinator {
   const { clock, monotonic, scheduler, tracker, store } = deps;
   const checkpointIntervalMs = deps.checkpointIntervalMs ?? CHECKPOINT_INTERVAL_MS;
+  const evaluationTimeoutMs = deps.evaluationTimeoutMs ?? EVALUATION_TIMEOUT_MS;
 
   const state = createStore<AccessState>()(() => ({
     status: 'initializing',
@@ -169,7 +179,7 @@ export function createAccessCoordinator(deps: AccessCoordinatorDeps): AccessCoor
         const triggers = queuedTriggers;
         queuedTriggers = [];
         if (running) {
-          await run(triggers);
+          await runWithinTimeLimit(triggers);
         }
       })
       .catch((error: unknown) => {
@@ -238,7 +248,33 @@ export function createAccessCoordinator(deps: AccessCoordinatorDeps): AccessCoor
     });
   };
 
-  const run = async (triggers: readonly EvaluationTrigger[]) => {
+  /** Runs one evaluation; past `evaluationTimeoutMs` access is withdrawn (EVALUATION_TIMEOUT_MS). */
+  const runWithinTimeLimit = async (triggers: readonly EvaluationTrigger[]) => {
+    const attempt = { expired: false };
+    const timer = scheduler.setTimeout(() => {
+      if (!running) {
+        return;
+      }
+      attempt.expired = true;
+      devLog('policy', { event: 'evaluation-timeout', trigger: triggers.join('+') });
+      clearTimers();
+      stopCountingNow();
+      publishUnavailable('error', 'timeout');
+    }, evaluationTimeoutMs);
+    try {
+      await run(triggers, attempt);
+    } finally {
+      scheduler.clearTimeout(timer);
+    }
+    if (attempt.expired && running) {
+      void evaluate('retry');
+    }
+  };
+
+  const run = async (
+    triggers: readonly EvaluationTrigger[],
+    attempt: { readonly expired: boolean },
+  ) => {
     const epoch = lifecycleEpoch;
     const wellbeing = store.getState();
 
@@ -314,6 +350,9 @@ export function createAccessCoordinator(deps: AccessCoordinatorDeps): AccessCoor
       browserMounted,
     });
 
+    if (attempt.expired) {
+      return; // Access was withdrawn meanwhile; the evaluation that follows decides again.
+    }
     const previous = state.getState();
     // Only an evaluation that read the clocks after the last lifecycle change, outside the
     // background, may confirm a decision after a return from the background.
