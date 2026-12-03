@@ -1,7 +1,8 @@
 import path from 'node:path';
 
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
-import { BackHandler } from 'react-native';
+import { router } from 'expo-router';
+import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
+import { BackHandler, StyleSheet } from 'react-native';
 
 import { PAUSE_MEDIA_SCRIPT } from '@/features/browser/navigation/pauseMediaScript';
 
@@ -146,7 +147,7 @@ describe('primary navigation (M4.3)', () => {
   });
 
   // The header above each screen handles the top inset. Usage and Settings leave the bottom to the
-  // tab bar while it is shown; in landscape the tab bar is hidden and the cutout is at a side.
+  // tab bar, which they show in both orientations (M7.2); in landscape the cutout is at a side.
   const SIDES = { top: 'off', right: 'additive', bottom: 'off', left: 'additive' };
   const SIDES_AND_BOTTOM = { top: 'off', right: 'additive', bottom: 'additive', left: 'additive' };
   const USAGE_TEXT =
@@ -166,13 +167,13 @@ describe('primary navigation (M4.3)', () => {
   });
 
   it.each([
-    ['/usage', USAGE_TEXT],
-    ['/settings', 'Limit daily use'],
-    ['/schedule-editor', EDITOR_TEXT],
-  ])('keeps %s clear of the side and bottom insets in landscape', async (url, text) => {
+    ['/usage', USAGE_TEXT, SIDES],
+    ['/settings', 'Limit daily use', SIDES],
+    ['/schedule-editor', EDITOR_TEXT, SIDES_AND_BOTTOM],
+  ])('keeps %s clear of the insets in landscape', async (url, text, edges) => {
     mockWindow = { width: 844, height: 390 };
     await renderRouter(APP_DIR, { initialUrl: url });
-    expect(safeAreaEdgesAround(await screen.findByText(text))).toEqual(SIDES_AND_BOTTOM);
+    expect(safeAreaEdgesAround(await screen.findByText(text))).toEqual(edges);
   });
 
   it.each([
@@ -198,5 +199,60 @@ describe('primary navigation (M4.3)', () => {
     expect(backHandlers.length).toBe(watchHandlers - 1);
     await pressTab('Watch');
     expect(backHandlers.length).toBe(watchHandlers);
+  });
+});
+
+/** Flattened style of the nearest ancestor of a tab button that sets a height: the tab bar. */
+function tabBarStyle(): Record<string, unknown> {
+  for (let node = tab('Watch').parent; node !== null; node = node.parent) {
+    const style = StyleSheet.flatten(node.props.style) as Record<string, unknown> | undefined;
+    if (style !== undefined && typeof style.height === 'number') {
+      return style;
+    }
+  }
+  throw new Error('No tab bar container found');
+}
+
+describe('native navigation (M7.2)', () => {
+  it('shows exactly three tabs, each with an icon and a label', async () => {
+    await renderRouter(APP_DIR);
+    expect(screen.getAllByRole('button', { name: /, tab, [1-3] of 3$/ })).toHaveLength(3);
+    for (const name of ['Watch', 'Usage', 'Settings']) {
+      expect(within(tab(name)).getByText(name)).toBeOnTheScreen();
+    }
+  });
+
+  it('uses a compact bar of 58 dp plus the bottom inset, with no shadow', async () => {
+    await renderRouter(APP_DIR);
+    const style = tabBarStyle();
+    expect(style.height).toBe(58);
+    expect(style.elevation).toBe(0);
+    expect(style.borderTopWidth).toBe(StyleSheet.hairlineWidth);
+  });
+
+  it('has no native Back, Home or Reload button on Watch', async () => {
+    await renderRouter(APP_DIR);
+    for (const name of ['Back', 'Home', 'Reload']) {
+      expect(screen.queryByRole('button', { name })).not.toBeOnTheScreen();
+    }
+  });
+
+  it('hides the tab bar on Watch in landscape and shows it on Usage and Settings', async () => {
+    // A hidden tab bar (display: none) is out of the accessibility tree, so its tabs are not found.
+    const shown = (name: string) =>
+      screen.queryByRole('button', { name: new RegExp(`^${name}, tab, [1-3] of 3$`) }) !== null;
+    mockWindow = { width: 844, height: 390 };
+    await renderRouter(APP_DIR);
+    expect(shown('Usage')).toBe(false);
+    await act(async () => {
+      router.navigate('/usage');
+    });
+    expect(shown('Watch')).toBe(true);
+    await pressTab('Settings');
+    expect(await screen.findByRole('header', { name: 'Blocked times' })).toBeOnTheScreen();
+    expect(shown('Watch')).toBe(true);
+    await pressTab('Watch');
+    expect(shown('Usage')).toBe(false);
+    expect(mockMountCount).toBe(1);
   });
 });

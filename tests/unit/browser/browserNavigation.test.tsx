@@ -290,62 +290,92 @@ describe('back navigation', () => {
     expect(await pressBack()).toBe(true);
     expect(mockGoBack).toHaveBeenCalledTimes(1);
   });
-
-  it('enables the toolbar Back button only with page history', async () => {
-    await renderWatch();
-    const back = () => screen.getByRole('button', { name: 'Back' });
-    expect(back()).toBeDisabled();
-    await navigationChanged({ canGoBack: true });
-    expect(back()).toBeEnabled();
-    await act(async () => {
-      fireEvent.press(back());
-    });
-    expect(mockGoBack).toHaveBeenCalledTimes(1);
-  });
 });
 
-describe('toolbar', () => {
-  it('gives each button at least 48 dp', async () => {
+describe('no native browser toolbar (M7.2)', () => {
+  it.each([
+    ['portrait', { width: 390, height: 844 }],
+    ['landscape', { width: 844, height: 390 }],
+  ])('shows no Back, Home or Reload control in %s', async (_name, window) => {
+    mockWindow = window;
     await renderWatch();
+    await emit('onLoad');
+    await navigationChanged({ canGoBack: true, url: 'https://m.youtube.com/results?q=x' });
     for (const name of ['Back', 'Home', 'Reload']) {
-      const button = screen.getByRole('button', { name });
-      expect(StyleSheet.flatten(button.props.style).minHeight).toBeGreaterThanOrEqual(48);
+      expect(screen.queryByRole('button', { name })).not.toBeOnTheScreen();
+      expect(screen.queryByText(name)).not.toBeOnTheScreen();
     }
   });
 
-  it('reloads the current page', async () => {
+  it('keeps hardware back working without a toolbar', async () => {
     await renderWatch();
-    await emit('onLoad');
-    await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Reload' }));
-    });
-    expect(mockReload).toHaveBeenCalledTimes(1);
+    await navigationChanged({ canGoBack: true, url: 'https://m.youtube.com/watch?v=abc' });
+    expect(await pressBack()).toBe(true);
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
   });
 
-  it('retries through the error flow when the page has failed', async () => {
+  it('keeps the error view recovery: Try again and Go to home page', async () => {
     await renderWatch();
+    await emit('onLoad');
     await emit('onError', { code: -2 });
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Reload' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     });
-    expect(mockMountCount).toBe(2);
-    expect(mockReload).not.toHaveBeenCalled();
-  });
-
-  it('returns to a fresh home page', async () => {
-    await renderWatch();
-    await emit('onLoad');
-    await emit('onOpenWindow', { targetUrl: 'https://www.youtube.com/watch?v=abc' });
+    expect(mockReload).toHaveBeenCalledTimes(1);
+    await emit('onError', { code: -2 });
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Home' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Go to home page' }));
     });
     expect(webView().props.source).toEqual({ uri: 'https://m.youtube.com/' });
     expect(mockMountCount).toBe(2);
   });
 
-  it('is hidden in landscape to leave the height to the video', async () => {
-    mockWindow = { width: 844, height: 390 };
+  it('gives each error view button at least 48 dp', async () => {
     await renderWatch();
-    expect(screen.queryByRole('button', { name: 'Reload' })).not.toBeOnTheScreen();
+    await emit('onError', { code: -2 });
+    for (const name of ['Try again', 'Go to home page']) {
+      const button = screen.getByRole('button', { name });
+      expect(StyleSheet.flatten(button.props.style).minHeight).toBeGreaterThanOrEqual(48);
+    }
+  });
+});
+
+describe('areas around the page (M7.2)', () => {
+  const edgeColor = () =>
+    StyleSheet.flatten(screen.getByTestId('browser-screen').props.style).backgroundColor;
+
+  it('takes the dark website background around a watch page, also in light mode', async () => {
+    await renderWatch();
+    expect(edgeColor()).toBe('#FFFFFF');
+    await navigationChanged({ canGoBack: true, url: 'https://m.youtube.com/watch?v=abc' });
+    expect(edgeColor()).toBe('#0F0F0F');
+    expect(StyleSheet.flatten(webView().props.style).backgroundColor).toBe('#0F0F0F');
+    await navigationChanged({ canGoBack: true, url: 'https://m.youtube.com/results?q=x' });
+    expect(edgeColor()).toBe('#FFFFFF');
+  });
+
+  it('returns to the light background when the home page is restarted', async () => {
+    await renderWatch();
+    await navigationChanged({ canGoBack: true, url: 'https://m.youtube.com/watch?v=abc' });
+    await emit('onError', { code: -2 });
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Go to home page' }));
+    });
+    expect(edgeColor()).toBe('#FFFFFF');
+  });
+
+  // The tab bar below handles the bottom inset in portrait; Watch hides it in landscape.
+  it.each([
+    ['portrait', { width: 390, height: 844 }, 'off'],
+    ['landscape', { width: 844, height: 390 }, 'additive'],
+  ])('handles the bottom inset in %s: %s', async (_name, window, bottom) => {
+    mockWindow = window;
+    await renderWatch();
+    expect(screen.getByTestId('browser-screen').props.edges).toEqual({
+      top: 'additive',
+      right: 'additive',
+      bottom,
+      left: 'additive',
+    });
   });
 });

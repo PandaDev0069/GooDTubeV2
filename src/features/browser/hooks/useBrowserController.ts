@@ -16,6 +16,7 @@ import {
 } from '../navigation/externalLinks';
 import { MEDIA_HOLD_SCRIPT } from '../navigation/mediaHoldScript';
 import { buildNavigateScript } from '../navigation/navigateScript';
+import { pageTone, type PageTone } from '../navigation/pageTone';
 import { PAUSE_MEDIA_SCRIPT } from '../navigation/pauseMediaScript';
 import { useBrowserSession } from '../session/browserSession';
 import {
@@ -85,9 +86,14 @@ export interface BrowserController {
     readonly continueHome: () => void;
     readonly retryFilter: () => void;
   };
-  readonly goBack: () => void;
-  readonly reload: () => void;
+  /**
+   * Background tone of the page last reported, for the native areas around the WebView (M7.2).
+   * Derived from the URL only; `system` until a page reports.
+   */
+  readonly pageTone: PageTone;
+  /** Recreates the WebView at the home page (error view, Shorts recovery). */
   readonly goHome: () => void;
+  /** Retries a failed load: reload in place, or a new WebView (error view). */
   readonly retry: () => void;
 }
 
@@ -136,6 +142,7 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
 
   const [state, dispatch] = useReducer(browserReducer, initialBrowserState);
   const [source, setSource] = useState<WebViewSource>(HOME_SOURCE);
+  const [tone, setTone] = useState<PageTone>('system');
   const webViewRef = useRef<WebViewInstance | null>(null);
   const externalPromptOpen = useRef(false);
   /** Area of the current top-level page, from the latest navigation report. */
@@ -206,6 +213,7 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
   const remountAt = (uri: string) => {
     currentArea.current = null;
     setSignInPage(false);
+    setTone(pageTone(uri));
     setHoldMedia(false);
     setSource({ uri });
     dispatch({ type: 'remount' });
@@ -220,6 +228,7 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
       handledResets.current = resetCount;
       currentArea.current = null;
       setSignInPage(false);
+      setTone('system');
       setHoldMedia(false);
       setSource(HOME_SOURCE);
       dispatch({ type: 'remount' });
@@ -353,6 +362,7 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
       }
       currentArea.current = pageArea(navigation.url);
       setSignInPage(currentArea.current === 'auth');
+      setTone(pageTone(navigation.url));
       if (isUnauthorizedPage(navigation.url)) {
         leaveUnauthorizedPage(navigation.url, navigation.canGoBack === true);
         return;
@@ -373,20 +383,6 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
     }
   };
 
-  const reload = () => {
-    if (state.error === null) {
-      webViewRef.current?.reload();
-    } else {
-      retry();
-    }
-  };
-
-  const goBack = () => {
-    if (state.canGoBack) {
-      webViewRef.current?.goBack();
-    }
-  };
-
   return {
     state,
     source,
@@ -401,8 +397,7 @@ export function useBrowserController(options: BrowserControllerOptions = {}): Br
       continueHome: shorts.continueHome,
       retryFilter: shorts.retryFilter,
     },
-    goBack,
-    reload,
+    pageTone: tone,
     goHome,
     retry,
   };

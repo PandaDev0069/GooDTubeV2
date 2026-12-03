@@ -39,6 +39,12 @@ jest.mock('react-native-webview', () => {
   return { WebView };
 });
 
+let mockWindow = { width: 390, height: 844 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ ...mockWindow, scale: 3, fontScale: 1 }),
+}));
+
 jest.mock('@/features/wellbeing/state/productionDeps', () => ({
   createProductionDeps: () => mockDeps,
 }));
@@ -46,6 +52,7 @@ jest.mock('@/features/wellbeing/state/productionDeps', () => ({
 const LIMIT_1_MIN = 'UPDATE app_settings SET daily_limit_enabled = 1, daily_limit_minutes = 1';
 
 beforeEach(() => {
+  mockWindow = { width: 390, height: 844 };
   mockDeps = createTestDeps({ now: Date.parse('2026-12-07T12:00:00+09:00') });
   mockMounts = [];
   mockUnmountCount = 0;
@@ -304,5 +311,35 @@ describe('Watch access enforcement (M5.3, M5.4)', () => {
       await settle();
     });
     expect(webViewCount()).toBe(1);
+  });
+});
+
+describe('tab bar in landscape (M7.2)', () => {
+  // A hidden tab bar (display: none) is out of the accessibility tree, so its tabs are not found.
+  const tabShown = (name: string) =>
+    screen.queryByRole('button', { name: new RegExp(`^${name}, tab, [1-3] of 3$`) }) !== null;
+
+  it('hides the tab bar over the browser, leaving the height to the video', async () => {
+    mockWindow = { width: 844, height: 390 };
+    await render();
+    expect(webViewCount()).toBe(1);
+    expect(tabShown('Usage')).toBe(false);
+  });
+
+  it('keeps the tab bar over the blocked screen, so Usage and Settings stay one tap away', async () => {
+    mockWindow = { width: 844, height: 390 };
+    await render(LIMIT_1_MIN, "INSERT INTO daily_usage VALUES ('2026-12-07', 60000)");
+    expect(screen.getByRole('header', { name: 'Watch is blocked' })).toBeOnTheScreen();
+    expect(tabShown('Usage')).toBe(true);
+    expect(tabShown('Settings')).toBe(true);
+  });
+
+  it('shows the tab bar again when the limit closes Watch in landscape', async () => {
+    mockWindow = { width: 844, height: 390 };
+    await render(LIMIT_1_MIN);
+    expect(tabShown('Usage')).toBe(false);
+    await advance(60_000);
+    expect(webViewCount()).toBe(0);
+    expect(tabShown('Usage')).toBe(true);
   });
 });

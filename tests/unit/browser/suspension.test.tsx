@@ -70,13 +70,20 @@ describe('browser suspension (M5.3, M6.1, M6.3)', () => {
     expect(webView().props.injectedJavaScriptBeforeContentLoaded).toContain(MEDIA_HOLD_SCRIPT);
   });
 
-  it('drops the hold for a WebView the user starts again from Home', async () => {
+  it('drops the hold for a WebView the user starts again at the home page', async () => {
     const view = await render(screenWith(false));
     await view.rerender(screenWith(true));
     await view.rerender(screenWith(false));
     expect(webView().props.injectedJavaScriptBeforeContentLoaded).toContain(MEDIA_HOLD_SCRIPT);
+    // With no native toolbar (M7.2), the home page is restarted from the error view.
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Home' }));
+      (webView().props.onError as (event: unknown) => void)({
+        nativeEvent: { code: -2 },
+        preventDefault: () => undefined,
+      });
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Go to home page' }));
     });
     expect(webView().props.injectedJavaScriptBeforeContentLoaded).not.toContain(MEDIA_HOLD_SCRIPT);
   });
