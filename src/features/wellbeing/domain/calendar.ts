@@ -9,8 +9,8 @@ export interface LocalDateTime {
 
 /**
  * Converts between instants (epoch milliseconds) and local wall time in one time zone. Schedules
- * use wall time; usage uses elapsed time. A new calendar is taken whenever the time zone may have
- * changed (M5 re-evaluates on resume and at boundaries).
+ * use wall time; usage uses elapsed time. Callers take a new calendar for each evaluation, so a
+ * time-zone change applies at the next one (the device calendar is in `state/deviceCalendar.ts`).
  */
 export interface TimeZoneCalendar {
   toLocal(instant: number): LocalDateTime;
@@ -72,11 +72,6 @@ export function createCalendar(offsetMinutesAt: OffsetAt): TimeZoneCalendar {
   };
 
   return { toLocal, toInstant };
-}
-
-/** Calendar of the device's current time zone (JavaScript `Date`). */
-export function createDeviceCalendar(): TimeZoneCalendar {
-  return createCalendar((instant) => -new Date(instant).getTimezoneOffset());
 }
 
 /** First instant of the local day containing `instant`. */

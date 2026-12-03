@@ -1,6 +1,5 @@
 import {
   createCalendar,
-  createDeviceCalendar,
   startOfLocalDay,
   startOfNextLocalDay,
 } from '@/features/wellbeing/domain/calendar';
@@ -13,6 +12,7 @@ import {
   parseLocalDate,
   weekdayOf,
 } from '@/features/wellbeing/domain/localDate';
+import { createDeviceCalendar } from '@/features/wellbeing/state/deviceCalendar';
 
 import { at, zoneCalendar } from '../../support/zoneCalendar';
 
@@ -134,5 +134,21 @@ describe('time-zone calendar', () => {
     });
     const local = device.toLocal(instant);
     expect(device.toInstant(local.date, local.minuteOfDay)).toBe(instant);
+  });
+
+  it('device calendar follows a device time-zone change at the next calendar (M6.2)', () => {
+    let zone = 'Europe/London';
+    const instant = at('2026-12-03T04:36:00Z');
+    expect(createDeviceCalendar(() => zone).toLocal(instant).minuteOfDay).toBe(4 * 60 + 36);
+    zone = 'Asia/Tokyo';
+    expect(createDeviceCalendar(() => zone).toLocal(instant).minuteOfDay).toBe(13 * 60 + 36);
+  });
+
+  it('device calendar falls back to the runtime zone without a usable device zone', () => {
+    const instant = at('2026-12-07T10:15:00Z');
+    const date = new Date(instant);
+    const expected = date.getHours() * 60 + date.getMinutes();
+    expect(createDeviceCalendar(() => null).toLocal(instant).minuteOfDay).toBe(expected);
+    expect(createDeviceCalendar(() => 'Not/A_Zone').toLocal(instant).minuteOfDay).toBe(expected);
   });
 });

@@ -3,8 +3,8 @@ import { systemClock, systemMonotonicClock, systemScheduler } from '@/platform/c
 import { openAppDatabase } from '@/storage/appDatabase';
 import { deleteExpoDatabase, openExpoConnection } from '@/storage/expoConnection';
 
-import { createDeviceCalendar } from '../domain/calendar';
 import { createWellbeingRepositories } from '../repositories';
+import { createDeviceCalendar } from './deviceCalendar';
 import { createEngineSlot } from './engineSlot';
 import type { WellbeingDeps } from './wellbeingStore';
 
@@ -23,7 +23,7 @@ export function createProductionDeps(): WellbeingDeps {
     monotonic: systemMonotonicClock,
     scheduler: systemScheduler,
     lifecycle: systemLifecycle,
-    calendar: createDeviceCalendar,
+    calendar: () => createDeviceCalendar(),
     engineSlot: processEngineSlot,
   };
 }

@@ -29,7 +29,7 @@ What the MVP does not do, or does only within bounds. Evidence and decisions are
 - If the app process is killed, up to about 5 s (one checkpoint interval) plus the write time is lost. Unknown time is never added.
 - If JavaScript does not run for more than 30 s while the app stays in the foreground, the whole interval is not counted (measured: a 41 s gap was not counted). If it stops for up to 30 s just as the app leaves the foreground, up to 30 s can be counted although the app was in the background (measured: about 15 s). Neither happened in normal use, where the longest gap is about 5 s. See `docs/research/m6-audit.md`.
 - After an Android activity relaunch (language, font size or display size change), the previous app root may count for up to about a second before it is replaced.
-- A wall-clock or time-zone change takes effect within 5 s.
+- A wall-clock or time-zone change takes effect within 5 s (Android, measured). On iOS a time-zone change is unverified and may take effect only after the app restarts.
 
 ## Enforcement
 - Enforcement removes the browser inside the app only. It is not parental control: it does not block YouTube in other apps or browsers, and the user can change settings, the device clock or app data (ADR-007). There is no override, snooze or tamper resistance.

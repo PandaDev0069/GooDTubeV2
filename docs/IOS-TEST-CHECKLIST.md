@@ -45,12 +45,13 @@ Until the native items pass, the cross-platform MVP is not fully accepted (`docs
 | I-22 | Restart recovery (M5) | Watch for 1 minute, then close Expo Go completely. Reopen and check Usage. | That minute is kept (at most about 5 s lost); nothing is stuck on "Checking viewing limits". |
 | I-23 | Website data clearing (M4) | Settings → Website data. | The section says clearing is not available here (it needs the Android development build). Nothing claims that data was cleared. Signing out works on the website (You → Switch account → Sign out). |
 | I-24 | Appearance and accessibility (M6.5) | Switch Light/Dark mode; set a large text size (Settings → Display & Brightness → Text Size); try VoiceOver on the tabs, toolbar and Settings. | Text stays readable and nothing is cut off or overlaps; controls have spoken names; the layout respects the notch and the home indicator. |
+| I-25 | Time-zone change (M6.2) | Have a blocked time that covers the current time in another time zone (for example weekdays 22:00–07:00, then choose a zone where it is night now). Settings → General → Date & Time: turn off Set Automatically and choose that zone. Return to the app on Watch and wait 10 s. Choose your own zone again and turn Set Automatically back on. | Within about 5 s of returning, Watch is blocked and the times shown are in the chosen zone. After restoring your zone, Watch returns within about 5 s. If either only happens after closing and reopening the app, record FAIL. |
 
 ### Native iOS acceptance (development build; NOT RUN until approved)
 
 | ID | Steps | Expected outcome |
 |---|---|---|
-| N-01 | Install a GooDTube development build (EAS) and repeat I-01 to I-24. | Same outcomes as in Expo Go. |
+| N-01 | Install a GooDTube development build (EAS) and repeat I-01 to I-25. | Same outcomes as in Expo Go. |
 | N-02 | I-18 and I-19 in the native build. | No background audio: the native build declares no background audio mode. |
 | N-03 | Open `goodtube://` and `goodtube://watch?v=x` links from Notes. | The app opens on the gated Watch tab; unknown paths lead to Watch, never around a block. |
 | N-04 | Website data clearing on iOS (if built for iOS). | Either it clears (and says so only after it did) or it says that it is not available. |
