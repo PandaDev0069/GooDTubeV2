@@ -1,6 +1,6 @@
 # Development status — living record
 
-Current state (2026-12-03): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) approved as a completed feasibility investigation: no ad filter and no toggle (ADR-020, ADR-021). M4 (well-being foundation) implemented and verified on Android; the iPhone (Expo Go) check is pending, and the milestone awaits system engineer review. M5–M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
+Current state (2026-12-03): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) approved as a completed feasibility investigation: no ad filter and no toggle (ADR-020, ADR-021). M4 (well-being foundation) conditionally approved (2026-12-03); its iPhone (Expo Go) check is pending. M5 (tracking and enforcement) implemented and verified on Android; the iPhone check, login persistence and the signed-in website-data reset need the owner; awaiting system engineer review. M6 not started. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
 
 | Milestone | State | Commit | Android | iOS |
 |---|---|---|---|---|
@@ -8,12 +8,12 @@ Current state (2026-12-03): M0 and M1 complete and approved by the system engine
 | M1 Browser/login | COMPLETE — APPROVED (system engineer, 2026-12-02); Y04 clear site data deferred to M4 | `25713b2`, `c1c45fd`, `e5fe750`, `1cad562`, `a0d3b96` | PASS (emulator, dev build) | PRELIMINARY PASS (physical iPhone, Expo Go) |
 | M2 Shorts | COMPLETE — APPROVED (system engineer, 2026-12-02); signed-in JA, direct iOS Shorts URLs and the Android popup leak deferred to M6 | `63057bd`, `22776d8`, `6a886dd`, `b5cc5bc` (+ docs) | PASS (emulator, dev build; signed-in JA untested) | PRELIMINARY PASS (physical iPhone, Expo Go) |
 | M3 Content filter | COMPLETE (feasibility only) — APPROVED (system engineer, 2026-12-02); Y07 not implemented by owner decision (ADR-020) | `deef191`, `73abe06` | Survey done (emulator, dev build; signed in and out, EN and JA) | Owner-reported: no ads seen (Expo Go, preliminary) |
-| M4 Policies/storage | IMPLEMENTED — awaiting system engineer review; iPhone check pending | `fd93284`, `f341f7d`, `9c465cb`, `dc93cc4` (+ docs) | PASS (emulator, dev build, signed out) | NOT RUN (owner-assisted Expo Go check pending) |
-| M5 Enforcement | NOT STARTED | — | NOT RUN | NOT RUN |
+| M4 Policies/storage | CONDITIONALLY APPROVED (system engineer, 2026-12-03); iPhone check pending | `fd93284`, `f341f7d`, `9c465cb`, `dc93cc4` (+ docs) | PASS (emulator, dev build, signed out) | NOT RUN (owner-assisted Expo Go check pending) |
+| M5 Enforcement | IMPLEMENTED — awaiting system engineer review; owner-assisted checks pending | `8f3d5a0` (M5.0), `0827143` (+ docs) | PASS (emulator, dev build, signed out) | NOT RUN (owner-assisted Expo Go check pending) |
 | M6 Acceptance | NOT STARTED | — | NOT RUN | NOT RUN |
 
 ## Next step (2026-12-03)
-M4 report below, for system engineer review. The owner will do the iPhone check (Expo Go) later (owner, 2026-12-03); steps are in the report, and iOS stays NOT RUN until then. No M5 usage tracking or access enforcement until approved. The Android emulator is signed out (website data was cleared in the M4 test); the owner chose to sign in again later.
+M5 report below, for system engineer review. Owner-assisted items: sign in on the Android emulator (login persistence after M5, then the signed-in website-data reset requested before M6), and the iPhone (Expo Go) checks for M4 and M5. No M6 work before review.
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
@@ -26,16 +26,17 @@ Recorded 2026-12-02 by implementation engineer. No credentials or account identi
 | Node / npm | Node v26.12.1 (Active LTS) / npm 11.11.1; `.node-version` pins 26.12.1; `engines.node >=22.13.0` | `node -v`, `npm -v` |
 | Package manager | npm with `package-lock.json` | — |
 | Git | 2.56.1.windows.1 | `git --version` |
-| Expo SDK | 58 (`expo@58.1.0`), latest stable per docs.expo.dev/versions/latest | official docs, 2026-12-02 |
+| Expo SDK | 58 (`expo@58.1.1` since M5.0, 2026-12-03; was 58.1.0), latest stable per docs.expo.dev/versions/latest | official docs, `npx expo install` |
 | React Native / React | 0.88.1 / 19.3.0 (react-dom pinned 19.3.0) | SDK 58 table |
 | Reanimated / Worklets / Gesture Handler | 4.7.1 / 0.13.0 / 3.3.0 (SDK-pinned; required transitively by expo-router and expo-modules-core) | `npx expo install` |
 | TypeScript | 6.0.3, `strict` + `noUncheckedIndexedAccess`, `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch` | — |
-| Expo Router | 58.0.33 (routes under `src/app/`) | — |
+| Expo Router | 58.0.34 since M5.0 (was 58.0.33; routes under `src/app/`) | `npx expo install` |
 | Test | jest 30.5.2, jest-expo 58.0.16, @testing-library/react-native 14.1.1 (SDK 58 requires Jest 30) | docs.expo.dev/develop/unit-testing |
 | Lint/format | eslint 9.39.5 flat config + eslint-config-expo 58.0.4 + eslint-config-prettier 10.1.9; prettier 3.10.1 | docs.expo.dev/guides/using-eslint |
 | Dev client | expo-dev-client 58.0.22 | — |
 | Storage / state (M4) | expo-sqlite 58.0.18 (`npx expo install`), zustand 5.1.0; dev: @types/node 26.6.11 (for `node:sqlite` in tests) | `package-lock.json` |
 | Local native module (M4) | `modules/site-data` (Android), depends on `androidx.webkit:webkit:1.14.0`, the version react-native-webview resolves | `modules/site-data/android/build.gradle` |
+| Local native module (M5) | `modules/webview-guard` (Android), no extra dependencies | `modules/webview-guard/android/build.gradle` |
 | expo-doctor | 1.21.9 (via npx, pinned in `npm run doctor`) | — |
 | JDK | Microsoft OpenJDK 17.0.21.1 (winget `Microsoft.OpenJDK.17`, owner-approved UAC); machine JAVA_HOME + PATH set by MSI | `java -version` |
 | Android Studio | 2026.2.2.11 (winget `Google.AndroidStudio`, owner-approved UAC) | winget |
@@ -49,13 +50,30 @@ Recorded 2026-12-02 by implementation engineer. No credentials or account identi
 ## Current blockers / decisions
 - Deferred to M6 (approved 2026-12-02): the Android popup WebView leak (earlier only if it causes security or stability problems), signed-in Japanese testing and direct Shorts URL testing on iOS.
 - Y04 clear site data (M4): implemented on Android dev builds through AndroidX `deleteBrowsingData` (ADR-024, awaiting review). Not available on iOS or in Expo Go; the app says so and points to signing out on the website.
-- Expo Doctor (2026-12-03): 19/20. New patch releases appeared upstream during M4: expo 58.1.1 (installed 58.1.0) and expo-router 58.0.34 (installed 58.0.33). Not upgraded mid-milestone, so the device evidence stays valid; decision requested in the M4 report.
+- Expo Doctor (2026-12-03, after M5): 20/20. expo 58.1.1 and expo-router 58.0.34 installed in M5.0 (`8f3d5a0`).
 - Website Google login: works in the Android System WebView (emulator, dev build; M1.4). Also works on the physical iPhone in Expo Go (owner-reported, preliminary; M1.6). Not verified in an iOS native build (no Apple Developer membership).
 - Ad filtering: not built (owner decision ADR-020, accepted by the system engineer 2026-12-02). YouTube's help text says blocking its ads violates its Terms.
 - iOS: no native/dev-client build path without paid Apple Developer membership (system engineer: do not purchase yet). iOS verification is limited to Expo Go, which is preliminary only and cannot validate native-build behavior. `react-native-webview` is included in Expo Go, so M1 website smoke tests can be attempted there and must be labeled preliminary.
 - App identifier `com.placeholder.goodtube` (iOS/Android) is a placeholder; owner must choose the final ID before any signing.
 - No LICENSE (system engineer: do not add yet).
 - Proposed defaults in requirements/ADRs await product owner changes if needed.
+
+## System engineer M4 conditional approval and M5 authorization (2026-12-03)
+M4 conditionally approved: the Android implementation evidence is accepted; the owner-assisted iPhone check is still pending and is not marked passed. Approved decisions:
+- ADR-022 to ADR-027 provisionally accepted.
+- The Android website-data module is kept; clearing stays explicitly unavailable on iOS and in Expo Go.
+- Clearing a real signed-in Android session must be verified before M6 acceptance.
+- The M4 iPhone checks are completed when the owner is available.
+
+M5 authorized:
+- **M5.0** Upgrade expo and expo-router to the SDK patch versions with Expo's install command; rebuild Android, run regression and Expo Doctor; commit separately; no unrelated upgrades.
+- **M5.1 Usage tracker**, central and independent of UI. Counts foreground Watch time (browsing, searching, full screen); excludes background, screen lock, Usage and Settings, blocked periods, database initialization and error screens. Monotonic clock for elapsed time, wall clock for calendar boundaries; no "one callback = one second". Checkpoints about every 5 s, flushed on lifecycle changes, on leaving Watch and on policy changes, through the idempotent session repository with no duplicate sessions, accounting or overlapping intervals. Never count unknown time after process termination; document the maximum loss.
+- **M5.2 Access coordinator**, single and authoritative: settings, usage, uncommitted usage, time, schedules, lifecycle and database readiness. Evaluates on startup, resume, entering Watch, settings changes, limit exhaustion, schedule boundaries, midnight, and clock or time-zone changes. No access before initialization; deadline-based scheduling; revalidate on resume; with two restrictions, access returns only when both permit it.
+- **M5.3 Enforcement:** stop playback and audio, prevent WebView interaction, remove or suspend the WebView with a verified mechanism, then show the native blocked screen. An overlay alone is not enough, and the website's pause must not be relied on alone. Preserve login cookies. Verify during playback, full screen, scrolling or searching, return from background, a blocked-period boundary, limit exhaustion, and back navigation or external entry points. Implement background playback prevention. Settings and Usage stay accessible; no OS-wide restrictions.
+- **M5.4 Blocked screen:** reason, remaining time, next permitted time, today's usage and limit, loading and error states; overlapping restrictions; automatic re-evaluation when a restriction ends; no automatic playback resume; no emergency override, snooze or bypass. Settings stay user-editable; no tamper-resistance claim.
+- **M5.5 Dashboard:** actual tracked data (today, live remaining allowance, seven days, current status, upcoming restrictions). Remove the M4 placeholder only after tracking is verified. Clearing usage causes no duplicate accounting; settings changes update the policy immediately.
+- **M5.6 Tests:** elapsed accuracy, delayed and suspended timers, duplicate lifecycle events, rapid tab switching, background and foreground, termination and checkpoint recovery, midnight and overnight, DST and time-zone changes, manual clock changes, overlapping restrictions, exact limit exhaustion, database write failures, clearing during a session, policy initialization failures, playback termination, full screen enforcement. Short limits and temporary schedules at runtime; Android verification and owner-assisted iPhone testing. Measure enforcement latency and accounting error. Never pass a feature on unit tests alone.
+- **M5.7 Completion:** all checks, Expo Doctor and runtime regression including M1/M2 (login persistence, Shorts protection); update STATUS, architecture, requirements and ADRs; commit each verified checkpoint; report tracker architecture, policy transitions, accounting accuracy, enforcement latency, playback-termination evidence, screenshots, platform results, limitations and decisions. Stop after M5; no M6 before review.
 
 ## System engineer M3 approval and M4 authorization (2026-12-02)
 M3 formally approved as a completed feasibility investigation. Approved decisions (ADR-020 accepted, ADR-021 recorded):
@@ -167,7 +185,101 @@ Keep Expo SDK 58 and compatible versions; accept `src/app` convention; preserve 
 
 ## Milestone reports
 
-### 2026-12-03 — M4 Well-being foundation (implemented — awaiting system engineer review)
+### 2026-12-03 — M5 Tracking and enforcement (implemented — awaiting system engineer review)
+
+#### M5 completion report
+
+- **Milestone:** M5 (M5.0–M5.7). Built: usage tracking, the access coordinator, enforcement on the Watch route with background playback prevention, the native blocked screen and the live Usage dashboard. The M4 placeholders ("not enforced yet", `USAGE_TRACKING_ACTIVE`) are removed. No override, snooze or emergency access exists.
+- **Commits:**
+  - `8f3d5a0` chore(deps): update expo and expo-router to SDK 58 patch releases (M5.0)
+  - `0827143` feat: enforce local viewing limits and schedules (M5.1–M5.5, tests, ADR-028 to ADR-031, architecture, requirements, plan and testing notes, screenshots)
+  - this report, in a `docs(status):` commit
+- **Files changed (`0827143`):**
+  - new: `src/features/wellbeing/tracking/usageTracker.ts`, `policy/accessCoordinator.ts`, `policy/deadlines.ts`, `state/wellbeingEngine.ts`, `components/WatchGate.tsx`, `components/BlockedScreen.tsx`, `src/platform/appLifecycle.ts`, `src/app/+not-found.tsx`, `modules/webview-guard/` (Android)
+  - changed: `src/platform/clock.ts` (monotonic clock, scheduler), the well-being store, provider and production dependencies, `BrowserScreen` and `useBrowserController` (suspension and resume point), the Watch route, the Usage and Settings screens, `presentation/format.ts`
+  - removed: `src/features/wellbeing/trackingStatus.ts`
+  - tests: `tests/support/fakeTime.ts`; `usageTracker.test.ts`, `accessCoordinator.test.ts`, `enforcement.test.tsx`, `m5Helpers.test.ts`; updated screen tests and test dependencies
+- **Tracker architecture (M5.1, ADR-028):**
+  - Counting = app `active` ∧ Watch focused ∧ access allowed ∧ WebView mounted. This includes browsing, searching, loading and full screen. It excludes the background, a locked screen, iOS `inactive`, the Usage, Settings and editor screens, blocked periods, and the loading and storage-error screens.
+  - Elapsed time is the difference of `performance.now()` readings, taken when each operation is called (so a stop queued behind a write adds nothing). It is assigned to local dates by the wall clock at the end of each span and split at local midnight. No per-tick counting.
+  - Checkpoints are numbered and written every 5 s while counting and on every stop (lifecycle change, leaving Watch, a block, a settings change). A failed checkpoint is resent unchanged before anything new, so a write whose reply was lost is a duplicate and is ignored. A session row opens at the first checkpoint and closes on stop.
+  - A gap above 30 s between measurements (the JS thread did not run) is not counted. On startup, sessions left open by a killed process are closed at their last checkpoint: unknown time is never counted, and the maximum loss is one checkpoint interval (5 s) plus the time a write takes.
+- **Policy transitions (M5.2, ADR-029):**
+  - States: `initializing` (blocked screen, "Checking viewing limits") → `ready` (allowed or blocked) or `error` (storage; blocked screen with Try again). Nothing is allowed before the first evaluation.
+  - Evaluations are serialized and run on startup, lifecycle changes, Watch focus, browser presence, settings changes, usage clearing, retry, the next deadline (limit exhaustion while counting, blocked period start or end, local midnight) and a 5 s watchdog while not in the background. The watchdog also detects wall-clock and UTC-offset changes.
+  - Allowed → blocked: limit reached, a blocked period starts, storage fails, or usage cannot be saved. Blocked → allowed: only when every applying restriction has ended (the next allowed time accounts for all of them).
+  - After a return from the background the previous decision is not trusted (`revalidating`) until an evaluation begun after the return has finished; the browser stays suspended meanwhile.
+- **Enforcement (M5.3, ADR-030, ADR-031):** when access is not granted, `WatchGate` renders `BlockedScreen` instead of the browser, so the WebView is unmounted (its renderer process ends). No overlay and no page script decide anything. In the background the browser is suspended (unmounted); on Android `modules/webview-guard` loads `about:blank` in every WebView in the native pause callback, because Fabric applies the unmount only after the activity resumes. Cookies and storage are not touched. When access returns, Watch opens at the home page; after the background it reopens the last allowed page (never a Shorts route or sign-in page). Unknown app links redirect to the gated Watch tab.
+- **Commands and results** (2026-12-03, at `0827143`):
+  - `npm run check`: exit 0 — lint, typecheck, Prettier check, 26 suites / 561 tests.
+  - Coverage: all files 96.7% statements, 90.8% branches. `wellbeing/policy` 95.0% / 98.1% (`deadlines.ts` 100%); `wellbeing/tracking` 98.2% / 90.9%; `WatchGate.tsx` 100%; `BlockedScreen.tsx` 96.7% / 81.3%; `UsageScreen.tsx` 100% / 95.3%.
+  - `npm run doctor`: exit 0, 20/20.
+  - Android build: the development build with `webview-guard` was built with `npx expo run:android --device emulator-5554 --no-bundler` during M5 (exit 0); no native change since.
+  - M5.0 (`8f3d5a0`): `npx expo install expo expo-router` (patch releases only), Android rebuild and runtime regression passed before the commit; Expo Doctor 20/20 above.
+- **Automated tests (M5.6):** elapsed accuracy; delayed and suspended timers; duplicate lifecycle events; rapid tab switching; background and foreground; kill and checkpoint recovery; midnight and overnight; DST and time-zone changes; manual clock changes (forward and back); overlapping restrictions; exact limit exhaustion (blocked at 60 000 ms, not at 59 999); write failures (access denied until a save succeeds, time then counted once); clearing during a session; storage initialization failures and retry; WebView removal at exhaustion, at a schedule start, in the background, and when a block began in the background (with a slow checkpoint write, the case found on the device); no browser before the policy is known; unknown app links; events arriving during an evaluation. Playback termination and full screen are verified on the device only (tests use a stand-in WebView).
+- **Android evidence** (emulator `Pixel_10_Pro_XL`, API 37, WebView 145, development build, signed out, Asia/Tokyo, Thursday 2026-12-03 09:50–11:30). Evidence comes from `[policy]`/`[usage]` development logs, `GooDTubeWebViewGuard`, `dumpsys audio`, ActivityManager renderer-process records, UI hierarchy dumps (WebView present or not) and a copy of the app database read with `node:sqlite`. Short limits (1 min) and temporary 5-minute blocked times were used.
+
+| Run | Situation | Decision latency (after the deadline) | Media / WebView end | Result |
+|---|---|---|---|---|
+| R2 | 1-min limit during playback | 78 ms (09:57:51.861) | audio player stopped +120 ms; no WebView, no DevTools page | PASS |
+| R4 | full screen playback at a blocked-period start (10:15) | 42 ms | audio stopped +215 ms; full screen gone, no WebView | PASS |
+| R3a | browsing the home page at 10:25 | 24 ms | renderer process ended +162 ms | PASS |
+| R3b | search results page at 10:45 | 75 ms | renderer ended +223 ms | PASS |
+| R3c | swiping continuously 10:54:56–10:55:07 across 10:55 | 65 ms | renderer ended +446 ms; later swipes landed on the blocked screen | PASS |
+| R8 | block ends while on Usage (10:30), on Watch (10:40, 11:25) | 12, 8, 9 ms | Usage switched to "available"; Watch reopened at `/`, nothing playing | PASS |
+| R10 | block starts while in the background (11:05, 11:20) | blocked 130 ms after resume (11:20) | no new WebView renderer started (11:20) | FAIL at 11:05, fixed, PASS at 11:20 |
+| R5 | background during playback | — | guard unloaded the page within ms, audio stopped +580 ms; 0 active players 5 s later | PASS |
+
+  - **R10 defect, found and fixed:** at 11:05 the resume showed the stale "allowed" decision for 605 ms; a new WebView renderer started and was destroyed 0.4 s later (no audio was observed). Fixed with the `revalidating` state and a regression test that fails without it; repeated at 11:20 with no renderer started.
+  - **Settings change (R9):** raising the limit, moving a blocked time and switching the limit applied immediately (`trigger=settings`), in both directions.
+  - **Kill (R6):** process killed 2.63 s after the last checkpoint; on relaunch the session was closed at that checkpoint and the startup total equalled the database total. Loss 2.63 s (bound 5 s).
+  - **Back and external entry points (R7):** Back on the blocked screen leaves to the launcher; launcher relaunch, `goodtube://`, `goodtube:///watch` and `goodtube:///shorts/…` all show the blocked screen with 0 WebViews; `goodtube:///usage` opens Usage. Before the `+not-found` route, `goodtube:///watch` showed expo-router's "Unmatched Route" page (no WebView, but a Sitemap link); now it redirects to Watch.
+  - **Accounting accuracy:** R2 counted 60 052 ms to the block, about 2 ms from the logged interval. Session 11 counted 20 028 ms, equal to its timestamps. After clearing usage, a session counted 22 240 ms against 22 209 ms from its start to the stop request (+31 ms, 0.14%), and the day total equalled the session. While blocked, the total moved by 1–3 ms (rounding at the stop).
+  - **Clear usage (M5.5):** the total went to 0 and the next session counted only new time; no duplicate.
+  - **Dashboard:** today, the live remaining time, seven days, current status and upcoming restrictions from tracked data (`android-usage-live.png`, `android-usage-while-blocked.png`).
+  - **M1/M2 regression (11:25–11:27):** search results: 27 Shorts elements, 0 visible, 38 visible video links; filter health `ok=true css=true`. A Shorts link click (`blocked=click`) and a direct Shorts navigation (`blocked=navigation-veto`) were refused; the page stayed on results. A video played after a tap (an ad was showing first). Background during playback and resume: the page reopened at `/watch`, the website autoplayed it muted, no app audio player active. Full screen: see R4.
+  - **Not run:** login persistence and the signed-in website-data reset (need the owner to sign in); a device time-zone or clock change (covered by unit tests only).
+  - **Screenshots** (native screens only, `docs/evidence/m5/`): `android-blocked-limit.png` (limit, overlapping with the 22:00–07:00 period: "Tomorrow at 07:00"), `android-blocked-schedule-after-fullscreen.png`, `android-blocked-schedule-countdown.png`, `android-usage-live.png`, `android-usage-while-blocked.png`.
+- **iOS evidence:** NOT RUN (owner and iPhone needed, Expo Go). Expo Go has no `webview-guard`; iOS relies on the system suspending the app. Steps:
+  1. `npm run start:go`, open the project in Expo Go.
+  2. Settings: limit on, 1 minute. Play a video on Watch; within about a minute of foreground time the blocked screen should appear and the sound stop. Note the time it took.
+  3. Usage and Settings must stay usable; switch the limit off: Watch should return at the home page with nothing playing.
+  4. Add a blocked time starting in 2–3 minutes; play a video in full screen; at the start time the video should close and the blocked screen show a countdown. Wait for the end: Watch returns by itself.
+  5. Play a video, press Home or lock the phone for 30 s: no sound in the background. Reopen: the page returns, nothing plays aloud.
+  6. Delete the temporary blocked time and switch the limit off.
+  7. The M4 steps (in the M4 report) can be done in the same session.
+- **Acceptance:**
+
+| ID | Result | Evidence / note |
+|---|---|---|
+| W01 daily limit | PASS on Android; iOS NOT RUN | R2, R9; unit tests (exact exhaustion, midnight reset) |
+| W02 blocked periods | PASS on Android; iOS NOT RUN | R3, R4, R8, R10; unit tests (overnight, overlap, DST) |
+| W03 usage tracking | PASS on Android; iOS NOT RUN | Accounting figures above; R6; unit tests |
+| W04 enforcement | PASS on Android after the R10 fix; iOS NOT RUN | Table above; R7 |
+| W05 dashboard | PASS on Android; iOS NOT RUN | Screenshots; clear usage |
+| W06 local preferences | PASS on Android (M4); unchanged | — |
+| Y02 audio stops when blocked | PASS on Android | R2, R4, R5 |
+| M1/M2 regression | PASS on Android except login persistence (NOT RUN, owner) | Above |
+
+- **Known limitations:**
+  - A wall-clock or time-zone change is noticed by the 5 s watchdog, so it can take up to 5 s to apply. Android has no broadcast for it without more native code.
+  - After the background, the last page reloads and the website autoplays its video muted; the app does not prevent website autoplay.
+  - The background guard exists only in Android development and native builds; Expo Go (iOS) has none.
+  - A kill loses up to 5 s plus the write time; usage is never invented.
+  - No tamper resistance: the user can change settings, the device clock or app data (ADR-007).
+  - In-stream ads now appear (a sponsored pre-roll at 10:07 and an ad on a watch page at 11:26). M3 found none; ADR-020 assumed "no ads show". Nothing was changed.
+  - Development builds only: once, at 10:20, a block did not end on time in a JS instance that had just hot-reloaded a new route file while the "Unmatched Route" page was shown. It stayed blocked (fail closed) until a JS reload. Not reproduced in five boundaries afterwards, including one with the same hot reload (8–81 ms). A full JS reload also logs one `write-failed` from the old instance (dev only).
+  - If storage never answers at startup, Watch stays on "Checking viewing limits" without a retry button (no timeout).
+- **Decisions required (system engineer):**
+  1. Approve ADR-028 to ADR-031 (tracker, coordinator, enforcement with the Android `webview-guard` module and the resume rule, return at home with no override).
+  2. The 5 s detection of clock and time-zone changes: accept, or add native time-change broadcasts in M6?
+  3. Resume after the background reopens the last allowed page (muted autoplay by the website). Keep, or always return at the home page?
+  4. Ads are now observed on the website. ADR-020 was based on "no ads show": does the owner want to revisit it? (No action taken.)
+  5. A timeout and Try again for a storage open that never answers: M6?
+  6. Gate: approve M5 on Android evidence with the owner-assisted checks (login persistence, signed-in reset, iPhone) to follow, or wait for them?
+- **Recommended next step:** the owner signs in on the emulator for the login-persistence check and the signed-in website-data reset, and does the iPhone checks; then system engineer review. No M6 work until approved.
+
+### 2026-12-03 — M4 Well-being foundation (conditionally approved by the system engineer 2026-12-03; iPhone check pending)
 
 #### M4 completion report
 
