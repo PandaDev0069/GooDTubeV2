@@ -1,5 +1,9 @@
-import { createWellbeingStore } from '@/features/wellbeing/state/wellbeingStore';
+import {
+  createWellbeingStore,
+  STORAGE_LOAD_TIMEOUT_MS,
+} from '@/features/wellbeing/state/wellbeingStore';
 
+import { settle } from '../../support/fakeTime';
 import { createTestDeps } from '../../support/wellbeingDeps';
 
 const morning = { enabled: true, weekdayMask: 0b1, startMinute: 420, endMinute: 540 };
@@ -152,27 +156,124 @@ describe('well-being store', () => {
     });
   });
 
-  it('ignores the result of a load that a newer load replaced', async () => {
+  it('lets a newer load share the open in progress', async () => {
     const deps = createTestDeps();
-    let releaseFirst: () => void = () => undefined;
-    let calls = 0;
-    const store = createWellbeingStore({
-      ...deps,
-      open: async () => {
-        calls += 1;
-        if (calls === 1) {
-          await new Promise<void>((resolve) => {
-            releaseFirst = resolve;
-          });
-          throw new Error('stale failure');
-        }
-        return deps.open();
-      },
-    });
+    const held = deps.holdOpen();
+    const store = createWellbeingStore(deps);
     const first = store.getState().load();
-    await store.getState().load();
-    releaseFirst();
-    await first;
-    expect(store.getState().status).toBe('ready');
+    const second = store.getState().load();
+    held.release();
+    await Promise.all([first, second]);
+    expect(deps.openCount()).toBe(1);
+    expect(store.getState()).toMatchObject({ status: 'ready', storageGeneration: 1 });
+  });
+
+  it('ignores the result of a load that a reset replaced', async () => {
+    const deps = createTestDeps();
+    const held = deps.holdOpen();
+    const store = createWellbeingStore(deps);
+    const first = store.getState().load();
+    await settle();
+    const reset = store.getState().resetStorage();
+    held.release();
+    await Promise.all([first, reset]);
+    // The first load read from the connection that the reset closed; its outcome is discarded.
+    expect(store.getState()).toMatchObject({ status: 'ready', storageGeneration: 2 });
+    expect(deps.deleteCount()).toBe(1);
+  });
+
+  describe('bounded initialization (M6.1)', () => {
+    it('reports a timeout when opening does not answer, and keeps one open for retries', async () => {
+      const deps = createTestDeps();
+      const held = deps.holdOpen();
+      const store = createWellbeingStore(deps);
+      const first = store.getState().load();
+      await settle();
+      expect(store.getState().status).toBe('loading');
+      await deps.time.advance(STORAGE_LOAD_TIMEOUT_MS - 1);
+      expect(store.getState().status).toBe('loading');
+      await deps.time.advance(1);
+      await first;
+      expect(store.getState()).toMatchObject({ status: 'error', errorCode: 'timeout' });
+      expect(store.getState().repositories()).toBeNull();
+
+      // Try again while the first open is still pending: no second connection is started.
+      const retry = store.getState().load();
+      await settle();
+      expect(deps.openCount()).toBe(1);
+      expect(store.getState().status).toBe('loading');
+      held.release();
+      await retry;
+      expect(store.getState()).toMatchObject({ status: 'ready', storageGeneration: 1 });
+      expect(deps.openCount()).toBe(1);
+    });
+
+    it('uses an open that finished after the timeout on the next retry', async () => {
+      const deps = createTestDeps();
+      const held = deps.holdOpen();
+      const store = createWellbeingStore(deps);
+      const first = store.getState().load();
+      await deps.time.advance(STORAGE_LOAD_TIMEOUT_MS);
+      await first;
+      expect(store.getState().errorCode).toBe('timeout');
+      held.release();
+      await settle();
+      // Nothing changes on its own: the error stays until the user retries.
+      expect(store.getState().status).toBe('error');
+      await store.getState().load();
+      expect(store.getState()).toMatchObject({ status: 'ready', storageGeneration: 1 });
+      expect(deps.openCount()).toBe(1);
+    });
+
+    it('starts a new open after a late failure', async () => {
+      const deps = createTestDeps();
+      const held = deps.holdOpen();
+      const store = createWellbeingStore(deps);
+      const first = store.getState().load();
+      await deps.time.advance(STORAGE_LOAD_TIMEOUT_MS);
+      await first;
+      held.fail();
+      await settle();
+      expect(store.getState().errorCode).toBe('timeout');
+      await store.getState().load();
+      expect(deps.openCount()).toBe(2);
+      expect(store.getState().status).toBe('ready');
+    });
+
+    it('does not delete the database while a connection may still be opening', async () => {
+      const deps = createTestDeps();
+      const held = deps.holdOpen();
+      const store = createWellbeingStore(deps);
+      const first = store.getState().load();
+      await deps.time.advance(STORAGE_LOAD_TIMEOUT_MS);
+      await first;
+
+      const reset = store.getState().resetStorage();
+      await deps.time.advance(STORAGE_LOAD_TIMEOUT_MS);
+      await expect(reset).resolves.toEqual({ ok: false, code: 'timeout' });
+      expect(deps.deleteCount()).toBe(0);
+      expect(store.getState()).toMatchObject({ status: 'error', errorCode: 'timeout' });
+
+      // Once the open has finished, a reset closes that connection, deletes and opens again.
+      held.release();
+      await settle();
+      await expect(store.getState().resetStorage()).resolves.toEqual({ ok: true });
+      expect(deps.deleteCount()).toBe(1);
+      expect(store.getState()).toMatchObject({ status: 'ready', storageGeneration: 2 });
+      expect(deps.openCount()).toBe(2);
+    });
+
+    it('resets after an open that failed while the reset waited', async () => {
+      const deps = createTestDeps();
+      const held = deps.holdOpen();
+      const store = createWellbeingStore(deps);
+      void store.getState().load();
+      await settle();
+      const reset = store.getState().resetStorage();
+      held.fail();
+      await expect(reset).resolves.toEqual({ ok: true });
+      expect(deps.deleteCount()).toBe(1);
+      expect(store.getState().status).toBe('ready');
+    });
   });
 });

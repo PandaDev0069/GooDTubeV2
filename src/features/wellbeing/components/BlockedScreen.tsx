@@ -3,7 +3,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton, BodyText, Section, StateMessage } from '@/shared/components/ui';
 import { usePalette } from '@/shared/theme/usePalette';
-import type { StorageErrorCode } from '@/storage/storageError';
 
 import {
   describeInstant,
@@ -11,17 +10,8 @@ import {
   formatCountdown,
   formatDuration,
 } from '../presentation/format';
+import { STORAGE_ERROR_MESSAGES } from '../presentation/storageMessages';
 import { useAccess, useAccessCoordinator, useNow, useWellbeing } from '../state/WellbeingProvider';
-
-const STORAGE_MESSAGES: Readonly<Record<StorageErrorCode, string>> = {
-  unavailable: 'Local data could not be opened.',
-  'schema-too-new': 'Local data was saved by a newer version of GooDTube.',
-  'migration-failed': 'Local data could not be upgraded to this version.',
-  'invalid-data': 'Local data is damaged.',
-  'invalid-input': 'Local data could not be read.',
-  'not-found': 'Local data could not be read.',
-  'query-failed': 'Local data could not be read.',
-};
 
 export interface BlockedScreenProps {
   /** Whether the Watch screen is focused (the countdown runs only then). */
@@ -63,7 +53,7 @@ export function BlockedScreen({ focused, onOpenUsage, onOpenSettings }: BlockedS
   const storageProblem = decision.reasons.includes('storage');
   const storageText = usageNotSaved
     ? 'Viewing time could not be saved, so Watch stays closed until saving works again.'
-    : `${STORAGE_MESSAGES[errorCode ?? 'unavailable']} Watch stays closed until your limits can be read.`;
+    : `${STORAGE_ERROR_MESSAGES[errorCode ?? 'unavailable']} Watch stays closed until your limits can be read.`;
   const remaining = decision.nextAllowedAt === null ? null : decision.nextAllowedAt - now;
 
   return (

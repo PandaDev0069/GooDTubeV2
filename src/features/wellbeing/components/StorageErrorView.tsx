@@ -1,19 +1,9 @@
 import { Alert, View } from 'react-native';
 
 import { ActionButton, StateMessage } from '@/shared/components/ui';
-import type { StorageErrorCode } from '@/storage/storageError';
 
+import { STORAGE_ERROR_MESSAGES } from '../presentation/storageMessages';
 import { useWellbeing } from '../state/WellbeingProvider';
-
-const MESSAGES: Readonly<Record<StorageErrorCode, string>> = {
-  unavailable: 'Local data could not be opened.',
-  'schema-too-new': 'Local data was saved by a newer version of GooDTube.',
-  'migration-failed': 'Local data could not be upgraded to this version.',
-  'invalid-data': 'Local data is damaged.',
-  'invalid-input': 'Local data could not be read.',
-  'not-found': 'Local data could not be read.',
-  'query-failed': 'Local data could not be read.',
-};
 
 /**
  * Shown by the Usage and Settings screens when storage cannot be loaded. Retry first; deleting the
@@ -38,7 +28,7 @@ export function StorageErrorView() {
   return (
     <StateMessage
       title="Settings unavailable"
-      message={`${MESSAGES[errorCode ?? 'unavailable']} Limits cannot be shown or changed until this is fixed.`}
+      message={`${STORAGE_ERROR_MESSAGES[errorCode ?? 'unavailable']} Limits cannot be shown or changed until this is fixed.`}
     >
       <View>
         <ActionButton label="Try again" onPress={() => void load()} />

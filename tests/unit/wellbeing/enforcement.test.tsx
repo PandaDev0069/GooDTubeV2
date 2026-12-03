@@ -2,6 +2,8 @@ import path from 'node:path';
 
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
+import { STORAGE_LOAD_TIMEOUT_MS } from '@/features/wellbeing/state/wellbeingStore';
+
 import { settle } from '../../support/fakeTime';
 import { createTestDeps, type TestDeps } from '../../support/wellbeingDeps';
 
@@ -238,5 +240,30 @@ describe('Watch access enforcement (M5.3, M5.4)', () => {
       await settle();
     });
     expect(webViewCount()).toBe(1);
+  });
+
+  it('shows a storage error with Try again when storage never answers (M6.1)', async () => {
+    const held = mockDeps.holdOpen();
+    await render();
+    expect(screen.getByRole('header', { name: 'Checking viewing limits' })).toBeOnTheScreen();
+    await advance(STORAGE_LOAD_TIMEOUT_MS);
+    expect(screen.getByRole('header', { name: 'Watch is unavailable' })).toBeOnTheScreen();
+    expect(screen.getByText(/did not respond in time/)).toBeOnTheScreen();
+    expect(mockMounts).toHaveLength(0);
+
+    // Try again while the first open is still pending: still blocked, and no second open.
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+      await settle();
+    });
+    expect(mockDeps.openCount()).toBe(1);
+    expect(webViewCount()).toBe(0);
+
+    await act(async () => {
+      held.release();
+      await settle();
+    });
+    expect(webViewCount()).toBe(1);
+    expect(mockDeps.openCount()).toBe(1);
   });
 });

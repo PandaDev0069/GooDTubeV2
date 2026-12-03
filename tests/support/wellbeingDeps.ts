@@ -20,6 +20,13 @@ export interface TestDeps extends WellbeingDeps {
   readonly fakeLifecycle: FakeLifecycle;
   /** Makes `open()` fail until cleared. */
   failOpen(fail: boolean): void;
+  /**
+   * Makes the next `open()` calls wait (a database that does not answer) until the returned
+   * functions let them continue normally or fail.
+   */
+  holdOpen(): { readonly release: () => void; readonly fail: () => void };
+  /** Number of `open()` calls so far. */
+  openCount(): number;
   deleteCount(): number;
 }
 
@@ -40,6 +47,8 @@ export function createTestDeps(
   let current: SqlDatabase | null = null;
   let shouldFail = false;
   let deletes = 0;
+  let opens = 0;
+  let gate: Promise<void> | null = null;
   let calendar = zoneCalendar(options.timeZone ?? 'Asia/Tokyo');
 
   const ensureOpen = async (): Promise<SqlDatabase> => {
@@ -59,6 +68,10 @@ export function createTestDeps(
 
   return {
     open: async () => {
+      opens += 1;
+      if (gate !== null) {
+        await gate;
+      }
       if (shouldFail) {
         throw new Error('disk I/O error');
       }
@@ -94,6 +107,20 @@ export function createTestDeps(
     failOpen: (fail) => {
       shouldFail = fail;
     },
+    holdOpen: () => {
+      let settle: (fail: boolean) => void = () => undefined;
+      const held = new Promise<boolean>((resolve) => {
+        settle = resolve;
+      });
+      gate = held.then((fail) => {
+        gate = null;
+        if (fail) {
+          throw new Error('disk I/O error');
+        }
+      });
+      return { release: () => settle(false), fail: () => settle(true) };
+    },
+    openCount: () => opens,
     deleteCount: () => deletes,
   };
 }

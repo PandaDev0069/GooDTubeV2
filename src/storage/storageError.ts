@@ -16,7 +16,9 @@ export type StorageErrorCode =
   /** The row to change does not exist (for example, deleted on another screen). */
   | 'not-found'
   /** A read or write failed in SQLite. */
-  | 'query-failed';
+  | 'query-failed'
+  /** Opening or reading the database did not finish within the time limit. */
+  | 'timeout';
 
 export class StorageError extends Error {
   override readonly name = 'StorageError';
