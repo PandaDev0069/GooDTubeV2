@@ -196,7 +196,8 @@ function BlockedTimesSection({ onEditWindow }: Pick<SettingsScreenProps, 'onEdit
               ) : null}
             </Pressable>
             <Switch
-              accessibilityLabel={`${description} on`}
+              // Screen readers add the state ("switch, off"), so the label names only the period.
+              accessibilityLabel={`Use ${description}`}
               value={window.enabled}
               onValueChange={(enabled) => void toggle(window.id, enabled)}
             />

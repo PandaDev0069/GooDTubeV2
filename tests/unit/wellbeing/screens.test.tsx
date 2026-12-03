@@ -100,7 +100,7 @@ describe('Settings screen', () => {
     expect(screen.getAllByText('Overlaps another blocked time')).toHaveLength(2);
     await act(async () => {
       fireEvent(
-        screen.getByRole('switch', { name: 'Fri · 23:00–02:00 (next day) on' }),
+        screen.getByRole('switch', { name: 'Use Fri · 23:00–02:00 (next day)' }),
         'valueChange',
         true,
       );
@@ -263,7 +263,11 @@ describe('Schedule editor', () => {
     await renderWith(<ScheduleEditorScreen windowId={firstId} onDone={onDone} />);
     expect(screen.getByText(/Overlaps with Weekdays · 22:00–07:00 \(next day\)/)).toBeOnTheScreen();
     await act(async () => {
-      fireEvent(screen.getByRole('switch', { name: 'Blocked time on' }), 'valueChange', false);
+      fireEvent(
+        screen.getByRole('switch', { name: 'Use this blocked time' }),
+        'valueChange',
+        false,
+      );
     });
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));

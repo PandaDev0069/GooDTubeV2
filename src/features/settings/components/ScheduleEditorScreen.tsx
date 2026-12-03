@@ -202,9 +202,9 @@ function EditorForm({
 
       <Section title="Status">
         <View style={styles.switchRow}>
-          <Text style={[styles.switchLabel, { color: palette.text }]}>On</Text>
+          <Text style={[styles.switchLabel, { color: palette.text }]}>Use this blocked time</Text>
           <Switch
-            accessibilityLabel="Blocked time on"
+            accessibilityLabel="Use this blocked time"
             value={draft.enabled}
             onValueChange={(enabled) => setDraft((current) => ({ ...current, enabled }))}
           />
@@ -279,8 +279,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
   },
   switchLabel: {
+    flex: 1,
     fontSize: 16,
   },
   messages: {

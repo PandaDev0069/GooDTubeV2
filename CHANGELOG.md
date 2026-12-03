@@ -30,4 +30,5 @@ All notable changes to GooDTube. The format follows [Keep a Changelog](https://k
 - A device time-zone change applies within 5 s instead of after an app restart: the JavaScript engine kept the time zone it started with (`16d0793`).
 - The screen reader no longer reaches the library's built-in error page or a page covered by a native view (`da99899`).
 - Shorts rule set `2026.12.03-1`: the website's built-in Shorts tab, shown when its tab data does not load, is hidden too (`befb5f8`).
-- In landscape, Usage, Settings and the schedule editor keep their content clear of the display cutout and the gesture bar; the editor also in portrait.
+- In landscape, Usage, Settings and the schedule editor keep their content clear of the display cutout and the gesture bar; the editor also in portrait (`5525e42`).
+- Blocked-time switches are named by what they control ("Use Weekdays · 22:00–07:00", "Use this blocked time"); screen readers previously announced "… on, switch, off".
