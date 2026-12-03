@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Alert, type AlertButton, StyleSheet } from 'react-native';
+import { Alert, type AlertButton, Keyboard, StyleSheet } from 'react-native';
 
 import { UsageScreen } from '@/features/dashboard/components/UsageScreen';
 import { ScheduleEditorScreen } from '@/features/settings/components/ScheduleEditorScreen';
@@ -87,6 +87,27 @@ describe('Settings screen', () => {
     });
     expect(screen.getByText('Saved: 1 h 30 min per day.')).toBeOnTheScreen();
     expect(await storedSettings()).toEqual({ enabled: 0, minutes: 90 });
+  });
+
+  it('closes the keyboard after a successful save only', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    await renderSettings();
+    const input = screen.getByLabelText('Minutes per day');
+    await act(async () => {
+      fireEvent.changeText(input, '0');
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    });
+    expect(dismiss).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.changeText(input, '45');
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    });
+    expect(screen.getByText('Saved: 45 min per day.')).toBeOnTheScreen();
+    expect(dismiss).toHaveBeenCalledTimes(1);
   });
 
   it('explains an invalid daily limit when Save is pressed', async () => {

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   Alert,
+  Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -97,6 +98,10 @@ function DailyLimitSection() {
       return;
     }
     const result = await saveDailyLimit({ enabled: dailyLimit.enabled, minutes: parsed });
+    if (result.ok) {
+      // The keyboard would otherwise stay over the tab bar; it stays open after an error.
+      Keyboard.dismiss();
+    }
     setMessage(
       result.ok
         ? { error: false, text: `Saved: ${formatDuration(parsed * 60_000)} per day.` }
