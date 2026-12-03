@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { useWindowDimensions } from 'react-native';
 
+import { useIsLandscape } from '@/shared/layout/useIsLandscape';
 import { usePalette } from '@/shared/theme/usePalette';
 
 /**
@@ -13,8 +13,7 @@ import { usePalette } from '@/shared/theme/usePalette';
  */
 export default function TabsLayout() {
   const palette = usePalette();
-  const { width, height } = useWindowDimensions();
-  const landscape = width > height;
+  const landscape = useIsLandscape();
   return (
     <Tabs
       backBehavior="firstRoute"

@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { ScheduleEditorScreen } from '@/features/settings/components/ScheduleEditorScreen';
+import { ScreenSafeArea } from '@/shared/components/ScreenSafeArea';
 
 /** Parses the optional `id` parameter; anything but a positive integer opens a new period. */
 function parseId(value: string | string[] | undefined): number | null {
@@ -19,7 +20,9 @@ export default function ScheduleEditorRoute() {
       <Stack.Screen
         options={{ title: windowId === null ? 'Add blocked time' : 'Edit blocked time' }}
       />
-      <ScheduleEditorScreen windowId={windowId} onDone={() => router.back()} />
+      <ScreenSafeArea tabScreen={false}>
+        <ScheduleEditorScreen windowId={windowId} onDone={() => router.back()} />
+      </ScreenSafeArea>
     </>
   );
 }

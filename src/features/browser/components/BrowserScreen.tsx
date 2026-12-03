@@ -1,7 +1,8 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ShortsOverlays } from '@/features/filtering/components/ShortsOverlays';
+import { useIsLandscape } from '@/shared/layout/useIsLandscape';
 import { usePalette } from '@/shared/theme/usePalette';
 
 import { useBrowserController } from '../hooks/useBrowserController';
@@ -30,8 +31,7 @@ export function BrowserScreen({
   suspended = false,
 }: { readonly active?: boolean; readonly suspended?: boolean } = {}) {
   const palette = usePalette();
-  const { width, height } = useWindowDimensions();
-  const isLandscape = width > height;
+  const isLandscape = useIsLandscape();
   const {
     state,
     source,
