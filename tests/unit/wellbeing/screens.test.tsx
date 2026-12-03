@@ -89,6 +89,27 @@ describe('Settings screen', () => {
     expect(await storedSettings()).toEqual({ enabled: 0, minutes: 90 });
   });
 
+  it('explains an invalid daily limit when Save is pressed', async () => {
+    await renderSettings();
+    const input = screen.getByLabelText('Minutes per day');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    for (const bad of ['0', '1441', '']) {
+      await act(async () => {
+        fireEvent.changeText(input, bad);
+      });
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+      await act(async () => {
+        fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+      });
+      expect(screen.getByText(/Enter a whole number of minutes from 1 to 1440/)).toBeOnTheScreen();
+      expect(await storedSettings()).toEqual({ enabled: 0, minutes: 60 });
+    }
+    await act(async () => {
+      fireEvent.changeText(input, ' 60 ');
+    });
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
   it('lists blocked times, toggles them and opens the editor', async () => {
     await deps.seed(
       'INSERT INTO blocked_windows (enabled, weekday_mask, start_minute, end_minute) VALUES (1, 31, 420, 540), (1, 1, 480, 600), (0, 16, 1380, 120)',

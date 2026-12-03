@@ -77,7 +77,8 @@ function DailyLimitSection() {
   );
 
   const parsed = parseLimitMinutes(text);
-  const changed = parsed !== null && parsed !== dailyLimit.minutes;
+  // Save stays available for an invalid value, so pressing it explains what is accepted.
+  const edited = text.trim() !== String(dailyLimit.minutes);
 
   const toggle = async (enabled: boolean) => {
     setMessage(null);
@@ -133,7 +134,7 @@ function DailyLimitSection() {
             maxLength={4}
             style={[styles.input, { color: palette.text, backgroundColor: palette.background }]}
           />
-          <ActionButton label="Save" disabled={!changed} onPress={() => void saveMinutes()} />
+          <ActionButton label="Save" disabled={!edited} onPress={() => void saveMinutes()} />
         </View>
       </View>
       {message === null ? null : (

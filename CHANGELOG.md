@@ -31,4 +31,5 @@ All notable changes to GooDTube. The format follows [Keep a Changelog](https://k
 - The screen reader no longer reaches the library's built-in error page or a page covered by a native view (`da99899`).
 - Shorts rule set `2026.12.03-1`: the website's built-in Shorts tab, shown when its tab data does not load, is hidden too (`befb5f8`).
 - In landscape, Usage, Settings and the schedule editor keep their content clear of the display cutout and the gesture bar; the editor also in portrait (`5525e42`).
-- Blocked-time switches are named by what they control ("Use Weekdays · 22:00–07:00", "Use this blocked time"); screen readers previously announced "… on, switch, off".
+- Blocked-time switches are named by what they control ("Use Weekdays · 22:00–07:00", "Use this blocked time"); screen readers previously announced "… on, switch, off" (`a1a0fe2`).
+- Daily limit: Save is available after any edit and explains an invalid value; it was greyed out without a reason.
