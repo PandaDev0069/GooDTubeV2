@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 import { AppSwitch } from '@/shared/components/AppSwitch';
 import { Icon } from '@/shared/components/Icon';
@@ -72,14 +73,38 @@ describe('switch colors', () => {
     expect(contrast(palette.switchThumbOff, palette.switchTrackOff)).toBeGreaterThanOrEqual(3);
   });
 
-  it('gives the platform switch the accent and neutral tracks', async () => {
+  it('gives the iOS switch the accent track and nothing behind it', async () => {
     await render(<AppSwitch accessibilityLabel="Example" value onValueChange={() => undefined} />);
-    // The iOS host switch (the Jest platform) receives the on track and the off track/background.
+    // The iOS host switch (the Jest platform). A background colour would be drawn as a rectangle
+    // that, on iOS 26, showed as a grey block below the switch.
     const control = screen.getByRole('switch', { name: 'Example' });
     expect(control.props.onTintColor).toBe(palettes.light.accent);
-    expect(control.props.tintColor).toBe(palettes.light.switchTrackOff);
-    expect(screen.getByRole('switch', { name: 'Example' })).toBeOnTheScreen();
+    expect(control.props.tintColor).toBeUndefined();
+    expect(control.props.thumbTintColor).toBeUndefined();
+    expect(StyleSheet.flatten(control.props.style)).not.toHaveProperty('backgroundColor');
   });
+
+  it.each([true, false])(
+    'gives the Android switch the app tracks and thumbs (on: %s)',
+    async (value) => {
+      jest.replaceProperty(Platform, 'OS', 'android');
+      try {
+        await render(
+          <AppSwitch accessibilityLabel="Example" value={value} onValueChange={() => undefined} />,
+        );
+        // The Jest renderer does not treat the Android host switch as a switch role; find it by label.
+        const control = screen.getByLabelText('Example');
+        expect(control.props.trackTintColor).toBe(
+          value ? palettes.light.accent : palettes.light.switchTrackOff,
+        );
+        expect(control.props.thumbTintColor).toBe(
+          value ? palettes.light.onAccent : palettes.light.switchThumbOff,
+        );
+      } finally {
+        jest.restoreAllMocks();
+      }
+    },
+  );
 });
 
 describe('shared components', () => {

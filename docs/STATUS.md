@@ -1,6 +1,6 @@
 # Development status — living record
 
-Current state (2026-12-03): M0 and M1 complete and approved by the system engineer. M2 (Shorts-free browser) complete and approved with documented limitations (2026-12-02). M3 (content/ad filtering) approved as a completed feasibility investigation: no ad filter and no toggle (ADR-020, ADR-021). M4 (well-being foundation) conditionally approved (2026-12-03). M5 (tracking and enforcement) conditionally approved on Android evidence (2026-12-03); ADR-028 to ADR-031 provisionally accepted. M4 and M5 iPhone checks are deferred by the owner until MVP development is complete. M6 (stabilization, verification and MVP acceptance) approved by the system engineer with the documented acceptance limitations (2026-12-03); ADR-032 to ADR-043 accepted. Android passes on the emulator except the owner-deferred signed-in re-run; iOS NOT RUN; the cross-platform MVP is not fully accepted (`docs/MVP-ACCEPTANCE.md`). M7.0 (native UI audit) approved (2026-12-03). M7.1 (design system) and M7.2 (native navigation: browser toolbar removed, icon tab bar) implemented and submitted for system engineer review; ADR-045 to ADR-049 proposed. The system engineer reviews reports pasted by the owner and has no direct access to the machine or repository.
+Current state (2026-12-03): M0–M3 are approved. M3 ended with the exclusion of ad filtering (ADR-020 and ADR-021). M4 and M5 are conditionally approved on Android evidence. M6 was approved with documented limitations. The signed-in Android re-run and iPhone acceptance are still open (`docs/MVP-ACCEPTANCE.md`). M7.0 is approved, M7.1 is conditionally approved, and M7.2 needs a landscape navigation correction. The system engineer reviewed the source, commits and device results directly. The onboarding review also reopened the local-only storage check because the release APK allows Android Auto Backup.
 
 | Milestone | State | Commit | Android | iOS |
 |---|---|---|---|---|
@@ -12,17 +12,65 @@ Current state (2026-12-03): M0 and M1 complete and approved by the system engine
 | M5 Enforcement | CONDITIONALLY APPROVED (system engineer, 2026-12-03); iPhone check deferred (owner) | `8f3d5a0` (M5.0), `0827143` (+ docs) | PASS (emulator, dev build; signed in and out) | NOT RUN (deferred by owner until MVP development is complete) |
 | M6 Acceptance | APPROVED WITH DOCUMENTED LIMITATIONS (system engineer, 2026-12-03); signed-in M6.4 re-run and M6.7 iPhone checklist stay open | `31fafcc` … `bbdcfa3` (see M6 report) | PASS (emulator; development and standalone builds; signed out; signed-in re-run NOT RUN) | NOT RUN |
 | M7.0 UI audit | APPROVED (system engineer, 2026-12-03); no application code changed | `f21ecf0` | Screenshots captured (emulator, standalone build, signed out) | NOT RUN (no iOS capture) |
-| M7.1 Design system | SUBMITTED FOR REVIEW (2026-12-03) | `7d8bc2b` | PASS (emulator; development and standalone builds; signed out) | NOT RUN |
-| M7.2 Native navigation | SUBMITTED FOR REVIEW (2026-12-03) | `7a30857` (+ docs) | PASS (emulator; development and standalone builds; signed out; signed-in re-run NOT RUN) | NOT RUN |
-| M7.4 Blocked-time wheel picker | SUBMITTED FOR REVIEW (2026-12-03); authorized by the owner, M7.3 still pending | this commit (`feat(settings): add wheel picker for blocked times`) | PASS (emulator, development build, signed out; TalkBack adjustment NOT RUN) | NOT RUN |
+| M7.1 Design system | CONDITIONALLY APPROVED (2026-12-03) | `7d8bc2b` | Verified on the signed-out standalone emulator and in automated checks | NOT RUN |
+| M7.2 Native navigation | CHANGES REQUESTED (2026-12-03) | `7a30857` (`b6628f8` for docs and evidence) | Portrait tabs and toolbar removal verified. Usage and Settings are unreachable from ordinary landscape Watch. Signed-in re-run NOT RUN. | NOT RUN |
+| M7.4 Blocked-time wheel picker | CORRECTIONS SUBMITTED FOR REVIEW (2026-12-06). Owner approved ADR-050 for Android only. | `58e0485`; corrections pending | The two review defects are corrected and covered by tests. On the standalone emulator, rotating to the short layout at 2× text kept 02 and applied 07:02. TalkBack adjustment and the injected touch cancellation on the device NOT RUN. | Owner reported three iPhone UI defects (Expo Go). The fixes are untested on the iPhone. |
 
 ## Next step (2026-12-03)
-M7.1 and M7.2 are submitted for system engineer review (report below, "M7.1 and M7.2 completion report"). Stop here: no further M7 work, and no redesign of Usage, Settings, the schedule editor, the blocked screens or branding, until a new authorization. Still open, by owner decision: the signed-in Android re-run (Japanese Shorts surfaces, sign-in across restarts, clearing a signed-in session), the iPhone checklist (`docs/IOS-TEST-CHECKLIST.md`, updated for M7.2), the final application identifier and the signing method (ADR-044).
+Pending owner approval, correct M7.2 so the three tabs are reachable from Watch in landscape outside full-screen playback. Review the OS-level backup policy as a separate privacy correction. M7.3 and later phases remain pending approval. The signed-in Android re-run covers Japanese Shorts surfaces, sign-in across restarts and clearing a signed-in session. The iPhone checklist, final application identifier and signing method remain open.
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
+## System engineer onboarding review (2026-12-03)
+
+- Reviewed `b6628f8`. `npm run check` passed lint, strict TypeScript, formatting and all 673 Jest tests in 35 suites. Expo Doctor passed 20 of 20 checks. A clean dependency install at the M6 snapshot `bbdcfa3` reproduced 633 tests in 32 suites and Expo Doctor 20 of 20. Android and iOS JavaScript exports passed. The incremental offline Android release build succeeded and retained the same APK fingerprint (`25030c2669a38fc58f78fea5af1827e9c01f962d68cfd592aa7f590333fcd0d1`).
+- The standalone APK launched without a Metro connection on an isolated, signed-out `Medium_Phone_API_37.0` emulator with Android System WebView 145. The three tabs displayed in light and dark. Cold offline startup and Try again worked in dark mode at 2× text. A public video played, Android Back exited full screen and then returned to search. A one-minute limit removed the WebView and stopped the active media stream during landscape playback. On cold restart the block persisted.
+- Usage and Settings showed the bar in landscape when opened first. Ordinary landscape Watch, including the offline error, provided no way to tap either tab. The existing test enters Usage programmatically and misses the blocked path from Watch. Local run evidence is in `%TEMP%\GooDTube-onboarding-20261203-191914`.
+- ADR-045 and ADR-046 are accepted for the M7.1 implementation, with iPhone UI verification still due. ADR-047's toolbar removal and recovery design are accepted, with iOS gestures still due. ADR-048 needs revision for landscape access. ADR-049 is acceptable for the current native color treatment. The reviewed flash capture places the white strip inside the website area while the native edges are dark.
+- P1 privacy finding, predating M7. The release manifest permits Android Auto Backup and the well-being database uses the default Expo SQLite directory, which is eligible for backup. No actual upload was tested or observed. Verify iOS backup exclusions before making a native iOS local-only claim. [Android Auto Backup](https://developer.android.com/identity/data/autobackup) · [Apple file storage and backups](https://developer.apple.com/documentation/foundation/using-the-file-system-effectively)
+- P2 browser hardening, predating M7. Filter bridge messages lack a current-page and WebView-generation check. An untrusted version string is sent to development logs before comparison with the rule version. Keep URL enforcement independent of filter reports and log only trusted diagnostic fields.
+- Reconcile the Y03 acceptance text and B01 with ADR-047. The maintenance claim about backups and the W06 all-data reset requirement also need reconciliation. Normal Settings clears usage history, while the full well-being database reset is offered during storage recovery.
+
 ## M7.4 blocked-time wheel picker (2026-12-03)
-Implemented on the owner's instruction of 2026-12-03 and submitted for system engineer review (report under "Milestone reports"). Scope is the Start and End fields of Add/Edit Blocked Time only; ADR-050 replaces ADR-027's steppers. Not done in this change: the M7.2 landscape correction, the Android backup correction, M7.3. Open for M7.4: TalkBack adjustment by gesture (adb-injected gestures are not recognised by TalkBack 17), a standalone release build with M7.4, and the iPhone check I-26 in Expo Go (VoiceOver, 12-hour device setting).
+Submitted for system engineer review on 2026-12-03 (report under "Milestone reports"). Scope is the Start and End fields of Add/Edit Blocked Time only. ADR-050 records the proposed replacement for ADR-027's steppers. The implementation report asks the owner to confirm explicit authorization. M7.2 landscape navigation, Android backup and M7.3 remain separate. Open device checks include TalkBack wheel adjustment and iPhone I-26.
+
+### System engineer review (2026-12-06)
+
+- Reviewed `58e0485`. `npm run check` passed all 693 tests in 37 suites. Expo Doctor passed all 20 checks. The source diff is confined to the editor, supporting UI logic and tests. The database, policy and enforcement source files are unchanged.
+- Built the standalone APK offline in a separate output directory. It ran without Metro on an isolated Android 17 emulator. The picker applied 22:01, Android Back dismissed the End picker, and Settings listed the saved 22:01–07:00 period. The previous APK fingerprint was preserved. Review evidence is in `%TEMP%\GooDTube-m74-review-20261206-204627`.
+- P2. When switching to the short dialog layout that wraps the card in a scroll view, both wheels remount using the original time. The dialog retains the latest selection separately. In the standalone APK, rotating a 290 dp phone viewport at 2× text reset the visible minute to 00. The accessibility value stayed at 02 and Done applied 22:02. The isolated component test also reproduced this mismatch. Keep the centered row, the accessibility value and the applied value in sync across the layout change.
+- P2. A cancelled drag without an end-drag event leaves the wheel marked as dragging. Done remained pending after two seconds in the standalone APK with an injected touch cancellation and in the isolated component test. Clear the drag state on cancellation and settle from the current offset.
+- ADR-050's interaction is technically acceptable. M7.4 approval awaits the two corrections, TalkBack wheel adjustment and iPhone I-26. The product owner owns explicit design and scope authorization.
+
+### Owner decision and corrections (2026-12-06)
+
+- **Owner decision.** The owner approved ADR-050 for Android only. The iOS approval waits for the iPhone check.
+- **Owner iPhone findings.** Found in Expo Go on iOS 26:
+  - The editor's back button read "(tabs)".
+  - The native header overlapped the days row.
+  - Every switch had a grey block below it, about twice the switch's height.
+- **P2 layout remount, corrected.** `TimeWheelDialog` always renders its scroll view and enables it only in the short layout, so the wheels are no longer remounted.
+  - Regression test: a resize to the short layout keeps both wheel instances and the accessibility value 02, and Done applies 07:02. It fails on `58e0485`.
+- **P2 cancelled drag, corrected.** `onTouchCancel` clears both the touch and drag flags, and the wheel then settles from its current offset. React Native's `ReactScrollView.kt` sends the JavaScript touch cancellation before `onScrollBeginDrag`, so an ordinary drag stays a drag.
+  - Regression test: a drag ended only by a touch cancellation now commits 05:00. It fails on `58e0485`.
+  - A second test keeps the Android order (cancel, then begin drag) active until the drag ends.
+- **iPhone fixes (ADR-051).**
+  - The iOS switch no longer gets `ios_backgroundColor`, the off-track color or the thumb color.
+  - The editor's back title is now "Settings".
+  - The editor's scroll view uses automatic content-inset adjustment.
+  - The Android switch colors are unchanged and covered by a test.
+- **Checks.**
+  - `npm run check` exits 0: lint (the three existing warnings in the enforcement test file), strict TypeScript, Prettier, and 698 tests in 37 suites.
+  - `gradlew assembleRelease --offline` exits 0. The APK SHA-256 is `006287e4d7a2b3011bf9b9122cc88af6538ac01912a1708b6a3cf2c33a29a189`, and it is installed on `Pixel_10_Pro_XL`.
+- **Android evidence (standalone build, no Metro).**
+  - Settings and the editor look unchanged. The Android switches match the earlier screenshots.
+  - At 2× text, minute 02 was selected in portrait and the device was rotated to landscape, the one-row scrolling layout. The visible minute was 02, the accessibility value was `Minute, 02`, and Done applied `End 07:02`.
+  - Nothing was saved, and the emulator's rotation and font settings were restored.
+  - A font-scale change recreates the activity and returns to Watch. This is existing Android behaviour.
+- **Not run.**
+  - Injected touch cancellation on the device (covered by unit tests).
+  - TalkBack wheel adjustment.
+  - iPhone I-26 and an iPhone re-check of the three UI fixes.
 
 ## Environment
 Recorded 2026-12-02 by implementation engineer. No credentials or account identifiers.

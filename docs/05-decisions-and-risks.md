@@ -128,6 +128,14 @@ M7.0 approved. The authorization supersedes all earlier navigation proposals and
   - Rows are a whole number of dp (`max(48, ceil(28 × font scale) + 16)`), used for both layout and `snapToInterval`. The dialog shows 5, 3 or 1 rows, whichever fits inside the safe area with the title, labels and buttons; if even one does not fit, the card scrolls so Cancel and Done stay reachable.
   - A wheel is settled when it is not touched or dragged, not in momentum, and rests on a row: at momentum end, or 120 ms after the last event when there is no momentum. Done waits for both wheels to settle and then uses their final values, so a quick tap cannot commit a stale value. During momentum only a 1 s fallback applies (Android showed that a shorter quiet timer let a busy JavaScript thread interrupt a fling).
   - Accessibility: each column is one adjustable control ("Hour", value "22") with increment and decrement actions; its rows are hidden. Focus moves to the dialog title on open and back to the row on close; Android uses a hover-enter event for this, because TalkBack ignores React Native's `focus` event on views without keyboard focus.
+  - Owner approval (2026-12-06): approved for Android only. iOS stays unapproved until the iPhone check I-26 has been run.
+  - Review corrections (2026-12-06):
+    - The card's scroll view is always rendered and is enabled only when the card does not fit. Before, the wrapper appeared only in the short layout, and adding it remounted the wheels at their opening values.
+    - A cancelled touch now also ends a drag and settles the wheel from its current offset. Android cancels the JavaScript touch before it reports the start of a drag, so an ordinary drag stays a drag until it ends.
+- ADR-051 (iPhone findings, 2026-12-06):
+  - On iOS, `AppSwitch` sets only the accent on-track. It passes no off-track color, `ios_backgroundColor` or thumb color. React Native paints `ios_backgroundColor` as a rounded rectangle behind the switch, and on iOS 26 that showed as a grey block below each switch. Android keeps the ADR-045 colors.
+  - The editor's back button is titled "Settings" instead of the route group name "(tabs)".
+  - The editor's scroll view uses `contentInsetAdjustmentBehavior="automatic"`. On iOS 26, react-native-screens lays the screen out under the native header, and the owner's iPhone (Expo Go) showed the days row under the header. UIKit insets only by the part of the header that actually covers the view, so the content is never inset twice. All three changes still need the owner's iPhone check.
 
 ## Risks
 | Risk | Severity | Mitigation / fallback |

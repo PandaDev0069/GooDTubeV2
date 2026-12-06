@@ -185,6 +185,9 @@ function EditorForm({
       style={{ backgroundColor: palette.background }}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
+      // iOS 26 lays the screen out under the native header. UIKit then insets the content by the
+      // part of the header that actually covers this view, so it is never inset twice.
+      contentInsetAdjustmentBehavior="automatic"
     >
       <Section title="Days" footer="The period repeats every week on the days it starts.">
         <View style={styles.days}>

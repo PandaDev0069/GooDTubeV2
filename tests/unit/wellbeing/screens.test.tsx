@@ -1,5 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { AccessibilityInfo, Alert, type AlertButton, Keyboard, StyleSheet } from 'react-native';
+import {
+  AccessibilityInfo,
+  Alert,
+  type AlertButton,
+  Dimensions,
+  Keyboard,
+  StyleSheet,
+} from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { UsageScreen } from '@/features/dashboard/components/UsageScreen';
@@ -512,6 +519,88 @@ describe('Schedule editor', () => {
       expect(screen.getByRole('button', { name: 'Start 05:00' })).toBeOnTheScreen(),
     );
     expect(screen.queryByTestId('time-wheel-dialog')).not.toBeOnTheScreen();
+  });
+
+  it('settles after a cancelled touch that ends a drag without an end-drag event', async () => {
+    // M7.4 review: the system took the gesture; no end-drag event followed and Done stalled.
+    await renderWith(<ScheduleEditorScreen windowId={null} onDone={onDone} />);
+    await openPicker('Start');
+    const hour = scrollView('hour');
+    await act(async () => {
+      fireEvent(hour, 'touchStart');
+      fireEvent(hour, 'scrollBeginDrag', scrollEvent(22 * ROW));
+      fireEvent.scroll(hour, scrollEvent(5 * ROW + 10));
+      fireEvent(hour, 'touchCancel');
+    });
+    await pressDone();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Start 05:00' })).toBeOnTheScreen(),
+    );
+    expect(screen.queryByTestId('time-wheel-dialog')).not.toBeOnTheScreen();
+  });
+
+  it('keeps a drag active after the touch cancellation that starts it on Android', async () => {
+    // Android cancels the JavaScript touch just before it reports the start of a drag.
+    await renderWith(<ScheduleEditorScreen windowId={null} onDone={onDone} />);
+    await openPicker('Start');
+    const hour = scrollView('hour');
+    await act(async () => {
+      fireEvent(hour, 'touchStart');
+      fireEvent(hour, 'touchCancel');
+      fireEvent(hour, 'scrollBeginDrag', scrollEvent(22 * ROW));
+      fireEvent.scroll(hour, scrollEvent(10 * ROW + 20));
+    });
+    await pressDone();
+    // The finger still holds the wheel: nothing is committed while it rests there.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 4 * WHEEL_QUIET_MS));
+    });
+    expect(dialog()).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Start 22:00' })).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent(hour, 'scrollEndDrag', scrollEvent(9 * ROW));
+    });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Start 09:00' })).toBeOnTheScreen(),
+    );
+  });
+
+  it('keeps the selection when a rotation switches to the short scrolling layout', async () => {
+    // M7.4 review: the short layout remounted the wheels at their opening values, so the wheel
+    // showed 00 while its accessibility value and Done used 02.
+    const window = Dimensions.get('window');
+    const screenSize = Dimensions.get('screen');
+    const resize = async (height: number) => {
+      await act(async () => {
+        Dimensions.set({ window: { ...window, height }, screen: { ...screenSize, height } });
+      });
+    };
+    try {
+      await renderWith(<ScheduleEditorScreen windowId={null} onDone={onDone} />);
+      await openPicker('End');
+      await fling('minute', 2);
+      const hour = scrollView('hour');
+      const minute = scrollView('minute');
+      const outer = screen.getByTestId('time-wheel-dialog-scroll');
+      expect(outer.props.scrollEnabled).toBe(false);
+
+      await resize(200);
+      expect(screen.getByTestId('time-wheel-dialog-scroll').props.scrollEnabled).toBe(true);
+      // The same wheels stay mounted, so their scroll position (the visible value) is kept.
+      expect(scrollView('hour')).toBe(hour);
+      expect(scrollView('minute')).toBe(minute);
+      expect(wheel('Minute')).toHaveAccessibilityValue({ text: '02' });
+
+      await resize(window.height);
+      expect(screen.getByTestId('time-wheel-dialog-scroll').props.scrollEnabled).toBe(false);
+      expect(scrollView('minute')).toBe(minute);
+      await pressDone();
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'End 07:02' })).toBeOnTheScreen(),
+      );
+    } finally {
+      Dimensions.set({ window, screen: screenSize });
+    }
   });
 
   it('commits the value where a fling stops, not where Done was tapped', async () => {

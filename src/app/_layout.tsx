@@ -19,7 +19,12 @@ export default function RootLayout() {
           <StatusBar style="auto" />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="schedule-editor" options={{ headerShown: true }} />
+            <Stack.Screen
+              name="schedule-editor"
+              // The editor opens from Settings. Without a back title iOS shows the group's route
+              // name, "(tabs)", next to the back arrow.
+              options={{ headerShown: true, headerBackTitle: 'Settings' }}
+            />
           </Stack>
         </WellbeingProvider>
       </ThemeProvider>

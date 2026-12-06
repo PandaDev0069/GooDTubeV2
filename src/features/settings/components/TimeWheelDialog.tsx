@@ -201,18 +201,31 @@ function DialogBody({
         },
       ]}
     >
-      {layout.overflow ? <OverflowScroll>{card}</OverflowScroll> : card}
+      <OverflowScroll enabled={layout.overflow}>{card}</OverflowScroll>
     </View>
   );
 }
 
-/** Lets the card scroll when even one wheel row does not fit, so the buttons stay reachable. */
-function OverflowScroll({ children }: { readonly children: ReactNode }) {
+/**
+ * Lets the card scroll when even one wheel row does not fit, so the buttons stay reachable. It is
+ * always rendered and only enabled when needed: wrapping the card only in the short layout
+ * remounted both wheels at their opening values when a rotation or text size crossed the
+ * threshold, while Done still applied the latest selection (M7.4 review).
+ */
+function OverflowScroll({
+  enabled,
+  children,
+}: {
+  readonly enabled: boolean;
+  readonly children: ReactNode;
+}) {
   return (
     <ScrollView
+      testID="time-wheel-dialog-scroll"
       style={styles.overflow}
       contentContainerStyle={styles.overflowContent}
-      showsVerticalScrollIndicator
+      scrollEnabled={enabled}
+      showsVerticalScrollIndicator={enabled}
     >
       {children}
     </ScrollView>
@@ -330,6 +343,17 @@ function WheelColumn({
     schedule();
   };
 
+  /**
+   * A cancelled touch may end a drag without an end-drag event (the system took the gesture), so
+   * the drag is cleared as well and the wheel settles from its current offset. Android reports the
+   * cancellation of the JavaScript touch before `onScrollBeginDrag` when a drag starts, so an
+   * ordinary drag still counts as dragging until it ends.
+   */
+  const cancelTouch = () => {
+    dragging.current = false;
+    endTouch();
+  };
+
   const adjust = (event: AccessibilityActionEvent) => {
     const { actionName } = event.nativeEvent;
     const delta = actionName === 'increment' ? 1 : actionName === 'decrement' ? -1 : 0;
@@ -391,7 +415,7 @@ function WheelColumn({
           }}
           onTouchStart={startTouch}
           onTouchEnd={endTouch}
-          onTouchCancel={endTouch}
+          onTouchCancel={cancelTouch}
           onScrollBeginDrag={(event) => {
             readOffset(event);
             dragging.current = true;
