@@ -20,11 +20,12 @@ const config: ExpoConfig = {
   },
   android: {
     package: PLACEHOLDER_APP_ID,
+    // Owner-supplied GooDTube artwork (2026-12-06). The foreground keeps the emblem and wordmark
+    // inside the 66 dp safe circle; the background is the artwork's own off-white. No monochrome
+    // layer: themed-icon launchers show the full-color icon.
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      backgroundColor: '#FDF9FA',
       foregroundImage: './assets/images/android-icon-foreground.png',
-      backgroundImage: './assets/images/android-icon-background.png',
-      monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
   },
