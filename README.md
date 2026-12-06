@@ -8,40 +8,33 @@ GooDTube is an independent project. It is not affiliated with, endorsed by or sp
 
 [Release page](https://github.com/PandaDev0069/GooDTubeV2/releases/tag/v1.0.0)
 
-**Android test build.** The APK uses a shared development signing key. Download it only from the release page and verify its SHA-256 before installing.
-
 | Platform | File | Requirements |
 |---|---|---|
-| Android | [GooDTube-1.0.0-android.apk](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.0/GooDTube-1.0.0-android.apk) (96 MB) | Android 7.0 or later, with an up-to-date Android System WebView |
 | iPhone | [GooDTube-1.0.0-ios-unsigned.ipa](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.0/GooDTube-1.0.0-ios-unsigned.ipa) (12.7 MB) | iOS 16.4 or later. **Unsigned:** you sign it yourself, see below |
-| Checksums | [SHA256SUMS.txt](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.0/SHA256SUMS.txt) | — |
+| Android | Temporarily unavailable | See [Android](#android) |
+| Checksum | [SHA256SUMS.txt](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.0/SHA256SUMS.txt) | — |
 
-SHA-256:
-- APK: `f2d33ad791cff8a907864dbeb8981db1751f36f39b6b8ac4ebabafb21c29c7a3`
-- IPA: `d071376ffeaa6fdbdf3be8ae0bf01661742dcc1733c3d89664bd260161d7a957`
+IPA SHA-256: `d071376ffeaa6fdbdf3be8ae0bf01661742dcc1733c3d89664bd260161d7a957`
 
-Both files were built from commit `a16bb47`. The tag `v1.0.0` adds only documentation and this license. Inside the apps, the version still reads 0.1.0 (build 1). The app identifier is `com.placeholder.goodtube` on both platforms.
+The IPA was built from commit `a16bb47`. The tag `v1.0.0` adds only documentation and this license. Inside the app, the version still reads 0.1.0 (build 1), and the app identifier is `com.placeholder.goodtube`.
 
 To check a download on Windows, run the following, and compare the result with the value above:
 
 ```powershell
-Get-FileHash .\GooDTube-1.0.0-android.apk -Algorithm SHA256
+Get-FileHash .\GooDTube-1.0.0-ios-unsigned.ipa -Algorithm SHA256
 ```
 
 On macOS, use `shasum -a 256 <file>`.
 
-## Install on Android
+## Android
 
-1. On the phone, open the APK link above. Alternatively, download it on a computer and copy it to the phone.
-2. Open the downloaded file. When Android asks, allow your browser or file manager to install unknown apps. You can also set this under Settings → Apps → Special app access → Install unknown apps. Turn it off again afterwards if you like.
-3. Keep Google Play Protect enabled. Let it scan the APK if prompted. If it blocks the installation or flags the app as harmful, stop. A matching SHA-256 confirms that the downloaded file matches the release asset. [Google Play Protect](https://support.google.com/android/answer/2812853)
-4. Open GooDTube from the app list.
+The Android download was withdrawn from v1.0.0 on 2026-12-07. It was a test build signed with a shared development key, and anyone with that key can sign an APK that Android would accept as an update to it. A later release will bring an Android build signed with a private key. Until then, there is no Android download.
 
-With USB debugging enabled, you can instead install from a computer with `adb install GooDTube-1.0.0-android.apk`.
-
-**Signing key and future updates.** Anyone with the template's debug key can sign an APK that Android would accept as an update. Only install GooDTube updates from this repository's releases.
-- A build with the same app identifier and a different key requires removing this installation first. That removes its local usage history, settings and website sign-in.
-- A build with a new app identifier can install alongside this one. It will have its own settings, usage history and website sign-in.
+If you already installed the withdrawn test APK:
+- It keeps working. Its SHA-256 was `f2d33ad791cff8a907864dbeb8981db1751f36f39b6b8ac4ebabafb21c29c7a3`.
+- Do not install GooDTube updates from anywhere other than this repository's releases.
+- The later build may use a new app identifier. It then installs alongside the test build, with its own settings, usage history and website sign-in.
+- If it uses the same identifier, the test build has to be removed first. Removing it deletes its local usage history, settings and website sign-in.
 
 ## Install on iPhone
 

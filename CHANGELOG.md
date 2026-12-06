@@ -8,7 +8,7 @@ First public release: the MVP, declared done by the owner on 2026-12-07 (`docs/M
 
 ### Downloads
 
-- **Android.** `GooDTube-1.0.0-android.apk` is a release build signed with the public Android debug key (ADR-044).
+- **Android.** `GooDTube-1.0.0-android.apk` was a release build signed with the public Android debug key (ADR-044). It was withdrawn on 2026-12-07 after the release review; a build signed with a private key will follow in a later release.
 - **iPhone.** `GooDTube-1.0.0-ios-unsigned.ipa` is an unsigned Release build from GitHub Actions (ADR-054), to be signed by the user.
 
 ### Added (release)

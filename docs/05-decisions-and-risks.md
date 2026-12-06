@@ -158,6 +158,10 @@ M7.0 approved. The authorization supersedes all earlier navigation proposals and
   - **Version.** Inside the apps the version reads 0.1.0 (build 1); the next build should raise `version` in `app.config.ts`.
   - **Policy change.** This replaces the earlier "no publishing" position (2026-12-02) for GitHub. App stores stay out of scope.
   - **Accepted by the owner.** The APK carries the public debug key and the placeholder identifier (ADR-044). The README tells users what that means for updates, and points them to the YouTube terms and the non-affiliation notice.
+  - **Amended 2026-12-07, after the system engineer's release review (P1).**
+    - The owner withdrew the APK from v1.0.0, and the IPA stays. `SHA256SUMS.txt` now lists only the IPA.
+    - The README and the release notes no longer say that all data stays on the device, because Android may back it up.
+    - Android returns in a later release, once the owner has approved a permanent identifier and a private key. A new identifier would install alongside the withdrawn test build, with separate data.
 
 ## Risks
 | Risk | Severity | Mitigation / fallback |
@@ -166,7 +170,7 @@ M7.0 approved. The authorization supersedes all earlier navigation proposals and
 | YouTube site changes | High | Versioned local rules, fixtures, SPA tests, filter status and maintenance workflow. No promise of zero Shorts forever. |
 | Ad removal unsupported or conflicting with terms | High | M3.1 (2026-12-02): YouTube help says blocking its ads violates its Terms; Google Play and Apple tie apps to the service's terms. Owner decision ADR-020: no ad filter. The website is shown unchanged apart from Shorts filtering. |
 | Distribution of a WebView app of a third-party website | High | Google Play's spam policy forbids a webview of a website without the owner's permission; Apple 4.2 and 5.2.2 apply. Owner: no publishing (2026-12-02); since ADR-055 (2026-12-07), GitHub releases only, no app store. The README carries a non-affiliation notice and points to YouTube's terms. Revisit before any store distribution. |
-| Public release signed with a public key | High | The v1.0.0 APK uses the public debug key (ADR-044, ADR-055), so a third party could sign an APK that installs as an update over it. The README warns users to install updates only from this repository's releases. Before the next public Android release, the owner should approve a private keystore and final identifier; users then have to reinstall once, which loses app data. |
+| Public release signed with a public key | High | The v1.0.0 APK used the public debug key (ADR-044, ADR-055), so a third party could sign an APK that installs as an update over it. It was withdrawn from the release on 2026-12-07. The README warns anyone who installed it to take updates only from this repository's releases. Before the next public Android release, the owner should approve a private keystore and final identifier; users then have to reinstall once, which loses app data. |
 | Apple/Google store review | High | Private development first. Verify minimum functionality, third-party content/service terms, privacy disclosure and current Play rules before distribution. Native wellbeing adds independent functionality but does not guarantee approval. |
 | No iOS device/signing | High | Unsigned Release IPA from GitHub Actions (ADR-054), signed and sideloaded by the owner on a physical iPhone. A free-account signature expires, and some signing tools rewrite the bundle identifier. Record untested status until the IPA runs on the device. |
 | Source pushed to a public repository | Medium | The owner chose the public repository for the iOS build (ADR-054). Never commit secrets, cookies, keystores or provisioning files (`.gitignore`, review `git diff` before each push). Push only approved commits to the build branch. |

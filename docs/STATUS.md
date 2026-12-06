@@ -20,7 +20,7 @@ State on 2026-12-03: M0–M3 are approved. M3 ended with the exclusion of ad fil
 | Open App button (ADR-052) | `08d666e` APPROVED FOR THE VERIFIED IPHONE SCOPE. `67fc0a7` APPROVED FOR SIGNED-OUT ANDROID (2026-12-06). | `08d666e`; handoff `2e7c52c`; Android extension `bd39f98` (docs `5faf03d`, `e86ddfd`); correction `67fc0a7` (handoff `16bdaf9`) | System engineer verified the hash-matched standalone APK signed out, including playback, suggested-video navigation, Back and Home. Signed-in Android: owner-reported PASS (2026-12-06). | Owner-verified I-28 in Expo Go (iOS 18.7, signed in, English) on `08d666e`. After the shared-script changes: owner-reported PASS signed in and signed out (2026-12-06). |
 | Icon and packaging (ADR-053, ADR-054) | DONE, awaiting system engineer review (2026-12-06) | `2cff323` (icon), `a16bb47` (IPA workflow); docs in the commit after `a16bb47` | Test APK built from `a16bb47` with a clean prebuild. apksigner and non-debuggable checks passed. Isolated emulator (signed out): icon, launch without Metro, playback, Shorts filtering, blocked time. | Unsigned Release IPA from GitHub Actions run `47661348458`; checks in the workflow and locally passed. Owner-reported: works on their iPhone (2026-12-07). |
 | MVP | DONE FOR NOW, owner decision (2026-12-07); open items listed in `docs/MVP-ACCEPTANCE.md` | — | See above and M6 | Native IPA owner-reported working; checklist items not reported individually |
-| Release v1.0.0 (ADR-055) | PUBLISHED ON GITHUB (2026-12-07) with the `a16bb47` binaries; MIT license | Tag `v1.0.0` | Test-signed APK (public debug key) | Unsigned IPA |
+| Release v1.0.0 (ADR-055) | PUBLISHED ON GITHUB (2026-12-07) with the `a16bb47` binaries; MIT license | Tag `v1.0.0` | Test-signed APK (public debug key), withdrawn from the release on 2026-12-07 after review | Unsigned IPA |
 
 ## Next step (2026-12-03)
 Pending owner approval, correct M7.2 so the three tabs are reachable from Watch in landscape outside full-screen playback. Review the OS-level backup policy as a separate privacy correction. M7.3 and later phases remain pending approval. The signed-in Android re-run covers Japanese Shorts surfaces, sign-in across restarts and clearing a signed-in session. The iPhone checklist, final application identifier and signing method remain open.
@@ -294,6 +294,14 @@ P1 Android Auto Backup, M7.2 landscape navigation, the signed-in Android re-run,
 - Installed the downloaded APK on a separate read-only Android 17 emulator. It opened Watch without Metro, showed the supplied GooDTube launcher icon and had no Shorts tab on the signed-out Home page. Ordinary landscape Watch still hides the native tabs, including Usage and Settings. The review emulator was shut down. Evidence is under `%TEMP%\goodtube-v100-review-9ad1f876ed1f477685ab337793309384`.
 - **P1 public Android signing.** The APK validates and its signer matches the shared Android debug certificate. This is suitable as a test build only. Recommend taking the test APK out of normal public distribution until the owner approves a permanent identifier and an owner-controlled private key. A new identifier can coexist with the previous test installation and starts with a separate data store.
 - **P1 Android Auto Backup remains open.** The published APK declares `allowBackup=true` with no custom backup exclusions in its manifest. Corrected the local README's privacy claim and Play Protect instructions, and prepared matching release notes for owner review. Public release metadata and assets are unchanged.
+
+### Owner decisions after the release review (2026-12-07)
+- **Corrections.** Publish the review's corrections: `d3b030f` on `master`, and release notes based on the reviewer's draft. `docs/KNOWN-LIMITATIONS.md` was aligned with them ("GitHub releases only", and the key change versus the identifier change).
+- **APK withdrawn.** The APK is removed from v1.0.0 until it is re-signed (ADR-055 amendment). The IPA stays.
+  - The README replaces the Android download with an Android section. It gives the withdrawn APK's SHA-256 for anyone who installed it, and says what a later re-signed build means for them.
+  - `SHA256SUMS.txt` on the release is replaced with an IPA-only version. The release notes are in `C:\dev\GooDTube-builds\release-v1.0.0\release-notes-r2.md`.
+- **Unaffected.** The owner's own installed copies are not affected.
+- **Next.** Android returns after the owner approves a permanent identifier and a private keystore. Raise the version in `app.config.ts` for that build, so that the embedded version matches its tag.
 
 ## Environment
 Recorded 2026-12-02 by implementation engineer. No credentials or account identifiers.
