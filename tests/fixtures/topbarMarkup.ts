@@ -1,17 +1,26 @@
 /**
- * Top bar of the mobile website on a watch page, reduced from the structure reported on the owner's
- * iPhone (iOS 18.7, Expo Go, signed in, 2026-12-06). Icons and touch-feedback layers are omitted.
- * The Open App button is added separately because the website inserts it after the page arrives.
+ * Top bar of the mobile website on a watch page, reduced from the structure reported on 2026-12-06
+ * on the owner's iPhone (iOS 18.7, Expo Go, signed in) and on the Android emulator (Android 17,
+ * Expo Go, signed out). Icons and touch-feedback layers are omitted. The Open App button is added
+ * separately because the website inserts it after the page arrives.
  */
-export const OPEN_APP_BUTTON = `
+export const APP_LINKS = {
+  ios: 'vnd.youtube://m.youtube.com/watch?v=vvvvvvvvvv1',
+  android:
+    'intent://m.youtube.com/watch?v=vvvvvvvvvv1#Intent;scheme=vnd.youtube;package=com.google.android.youtube;end',
+} as const;
+
+export type AppLinkPlatform = keyof typeof APP_LINKS;
+
+export const openAppButton = (platform: AppLinkPlatform) => `
   <ytm-button-renderer data-test="open-app">
     <a class="ytSpecButtonShapeNextHost ytSpecButtonShapeNextOutline" aria-label="Open App"
-       href="vnd.youtube://m.youtube.com/watch?v=vvvvvvvvvv1">
+       href="${APP_LINKS[platform]}">
       <div class="ytSpecButtonShapeNextButtonTextContent"><span class="ytAttributedStringHost">Open App</span></div>
     </a>
   </ytm-button-renderer>`;
 
-export const topbar = (openApp: string = OPEN_APP_BUTTON) => `
+export const topbar = (openApp: string) => `
   <ytm-mobile-topbar-renderer id="header-bar" class="in sticky-player">
     <header class="mobile-topbar-header">
       <ytm-home-logo data-test="logo">
@@ -26,7 +35,11 @@ export const topbar = (openApp: string = OPEN_APP_BUTTON) => `
   </ytm-mobile-topbar-renderer>`;
 
 /** A menu item with the same app link outside the top bar; the rule must not reach it. */
-export const menuOpenAppItem = `
+export const menuOpenAppItem = (platform: AppLinkPlatform) => `
   <ytm-menu-item data-test="menu-open-app">
-    <ytm-button-renderer><a href="vnd.youtube://m.youtube.com/watch?v=vvvvvvvvvv1">Open App</a></ytm-button-renderer>
+    <ytm-button-renderer><a href="${APP_LINKS[platform]}">Open App</a></ytm-button-renderer>
   </ytm-menu-item>`;
+
+/** An ordinary top-bar button with a website link (for example a sign-in button). */
+export const topbarWebButton = `
+  <ytm-button-renderer data-test="web-button"><a href="https://m.youtube.com/signin">Sign in</a></ytm-button-renderer>`;

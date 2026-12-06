@@ -25,8 +25,6 @@ export interface PageOptions {
   /** Expose `window.ReactNativeWebView` (true by default). */
   readonly bridge?: boolean;
   readonly head?: string;
-  /** Build the script as on iOS, with the Open App rule (ADR-052). */
-  readonly hideOpenAppButton?: boolean;
 }
 
 /**
@@ -48,9 +46,7 @@ export function loadPage(url: string, body: string, options: PageOptions = {}): 
   window.HTMLMediaElement.prototype.pause = function pause(this: HTMLMediaElement) {
     this.setAttribute('data-test-paused', 'true');
   };
-  const script = buildFilterScript(undefined, {
-    hideOpenAppButton: options.hideOpenAppButton === true,
-  });
+  const script = buildFilterScript();
   return {
     dom,
     window,

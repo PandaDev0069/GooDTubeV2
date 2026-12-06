@@ -19,29 +19,19 @@ export interface PageScriptConfig {
   readonly stylesheet: string;
   readonly hiddenAttribute: string;
   readonly blockedAttribute: string;
-  /** Set only with `hideOpenAppButton`: the script then marks `<html>` on watch pages. */
-  readonly watch: { readonly attribute: string; readonly path: string } | null;
+  /** The script marks `<html>` with `attribute` on `path`, for the Open App rule (ADR-052). */
+  readonly watch: { readonly attribute: string; readonly path: string };
 }
 
-export interface FilterScriptOptions {
-  /** iOS only (ADR-052): hide the website's "Open App" button on watch pages. */
-  readonly hideOpenAppButton?: boolean;
-}
-
-export function pageScriptConfig(
-  rules: ShortsRuleSet = SHORTS_RULES,
-  options: FilterScriptOptions = {},
-): PageScriptConfig {
-  const hideOpenApp = options.hideOpenAppButton === true;
-  const stylesheet = buildStylesheet(rules);
+export function pageScriptConfig(rules: ShortsRuleSet = SHORTS_RULES): PageScriptConfig {
   return {
     version: rules.version,
     hosts: YOUTUBE_HOSTS,
     rules,
-    stylesheet: hideOpenApp ? `${stylesheet}\n${openAppButtonStylesheet()}` : stylesheet,
+    stylesheet: `${buildStylesheet(rules)}\n${openAppButtonStylesheet()}`,
     hiddenAttribute: HIDDEN_ATTRIBUTE,
     blockedAttribute: BLOCKED_ATTRIBUTE,
-    watch: hideOpenApp ? { attribute: WATCH_ATTRIBUTE, path: WATCH_PATH } : null,
+    watch: { attribute: WATCH_ATTRIBUTE, path: WATCH_PATH },
   };
 }
 
@@ -50,11 +40,8 @@ export function pageScriptConfig(
  * static app data (no website or user input), embedded as JSON. A trailing `true;` keeps iOS from
  * reporting the script's completion value.
  */
-export function buildFilterScript(
-  rules: ShortsRuleSet = SHORTS_RULES,
-  options: FilterScriptOptions = {},
-): string {
-  const config = JSON.stringify(pageScriptConfig(rules, options));
+export function buildFilterScript(rules: ShortsRuleSet = SHORTS_RULES): string {
+  const config = JSON.stringify(pageScriptConfig(rules));
   return `${PAGE_SCRIPT_SOURCE.replace(PLACEHOLDER, () => config)}\ntrue;`;
 }
 

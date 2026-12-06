@@ -45,8 +45,8 @@ Routes stay blocked by URL even when the page rules miss something, so a visible
 
 Example: rule set `2026.12.03-1` added `.pivot-bar-item-tab.shorts` for the website's built-in bottom navigation tab (`befb5f8`).
 
-### iPhone Open App button (ADR-052)
-The iOS script adds one cosmetic rule outside the Shorts rule set: `src/features/filtering/cosmetic/openAppButton.ts`. If the "Open App" button reappears on iPhone video pages, the website has changed the top bar's structure. Find the new structure on the iPhone in Expo Go, because Android shows different markup and the iPhone cannot be inspected from Windows. Record only element names, classes and labels. Update the selector, update `tests/fixtures/topbarMarkup.ts`, and check that `tests/unit/filtering/openAppButton.test.ts` fails without the change. Keep the selector free of text and limited to the top bar. Repeat I-28.
+### Open App button (ADR-052)
+The page script adds one cosmetic rule outside the Shorts rule set: `src/features/filtering/cosmetic/openAppButton.ts`, with one selector per app link scheme (`vnd.youtube:` on iOS, `intent:` on Android). If the "Open App" button reappears on video pages, the website has changed the top bar's structure. Inspect it on the platform where it reappears: on Android in the development build (`chrome://inspect`), and on iPhone in Expo Go, because an iPhone cannot be inspected from Windows. Record only element names, classes and labels. Update the selector, update `tests/fixtures/topbarMarkup.ts`, and check that `tests/unit/filtering/openAppButton.test.ts` fails without the change. Keep the selector free of text and limited to the top bar. Repeat I-28.
 
 ## Local database
 - SQLite through `expo-sqlite`; schema changes go through numbered migrations in the storage layer, with tests against `node:sqlite` (`tests/unit/storage/`). Never edit an applied migration; add a new one.

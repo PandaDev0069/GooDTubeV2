@@ -1,5 +1,4 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { Platform } from 'react-native';
 
 import { devLog } from '@/shared/logging/devLog';
 
@@ -61,12 +60,7 @@ export interface ShortsGuard {
   readonly retryFilter: () => void;
 }
 
-/** The page script for a platform. The Open App rule is iOS only (ADR-052); Android's is unchanged. */
-export function filterScriptFor(os: typeof Platform.OS): string {
-  return buildFilterScript(SHORTS_RULES, { hideOpenAppButton: os === 'ios' });
-}
-
-const FILTER_SCRIPT = filterScriptFor(Platform.OS);
+const FILTER_SCRIPT = buildFilterScript();
 const PAUSE_SCRIPT = buildPauseScript();
 
 /**

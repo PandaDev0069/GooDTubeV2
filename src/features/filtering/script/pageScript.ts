@@ -12,7 +12,7 @@
  * - Click guard: cancel taps on Shorts links and tabs before the website navigates.
  * - Route guard: on a Shorts route (load, pushState, replaceState, popstate) hide the page, pause
  *   media and keep it paused, and tell the app, which navigates away.
- * - Watch marker (only when config.watch is set, iOS): mark <html> on watch pages so the
+ * - Watch marker: mark <html> on watch pages so the
  *   stylesheet's Open App rule (cosmetic/openAppButton.ts) follows navigation between videos.
  * - Observation: one MutationObserver; added nodes are batched per animation frame and only the
  *   added subtrees are examined (no full-document rescans).
@@ -176,7 +176,7 @@ export const PAGE_SCRIPT_SOURCE = String.raw`(function (config) {
 
   function markWatch() {
     var root = document.documentElement;
-    if (!config.watch || !root) { return; }
+    if (!root) { return; }
     var watch = location.pathname === config.watch.path;
     if (watch && !root.hasAttribute(config.watch.attribute)) {
       root.setAttribute(config.watch.attribute, '');
@@ -446,7 +446,7 @@ export const PAGE_SCRIPT_SOURCE = String.raw`(function (config) {
       root.removeAttribute(BLOCKED);
       unhide(root, 'visibility');
     }
-    if (root && config.watch) { root.removeAttribute(config.watch.attribute); }
+    if (root) { root.removeAttribute(config.watch.attribute); }
     if (window[KEY] === api) { delete window[KEY]; }
   }
 
