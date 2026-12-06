@@ -278,6 +278,12 @@ The assets are kept outside Git in `C:\dev\GooDTube-builds\release-v1.0.0\`, tog
 - The 52 screenshots in `docs/evidence/m7` that become public for the first time were reviewed. They show only native GooDTube screens, with no website content, account names or video titles.
 - The only author identity in the history is the one already public on GitHub.
 
+### Publication (2026-12-07)
+- **Pushed.** `master` was fast-forwarded on GitHub from `c085aaa` to `6d69910`, and the annotated tag `v1.0.0` points to `6d69910`. The `ci` workflow passed on `6d69910`: <https://github.com/PandaDev0069/GooDTubeV2/actions/runs/47665408476>.
+- **Release.** Created with `gh release create v1.0.0 --verify-tag --latest`, after the owner signed in to `gh` as `PandaDev0069`: <https://github.com/PandaDev0069/GooDTubeV2/releases/tag/v1.0.0>. It is published (not a draft or a prerelease) at 2026-12-06T15:14:23Z.
+- **Assets.** GitHub's digests for the APK and the IPA equal the SHA-256 values above.
+- **Anonymous check.** All three README download links returned HTTP 200 without signing in, and `sha256sum -c SHA256SUMS.txt` reported OK for both files.
+
 ### Still open
 These are unchanged by the release: P1 Android Auto Backup, M7.2 landscape navigation, the signed-in Android re-run, the iOS checklist items, the final identifier and private signing key, and system engineer review.
 
