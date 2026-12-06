@@ -14,7 +14,8 @@ Current state (2026-12-03): M0–M3 are approved. M3 ended with the exclusion of
 | M7.0 UI audit | APPROVED (system engineer, 2026-12-03); no application code changed | `f21ecf0` | Screenshots captured (emulator, standalone build, signed out) | NOT RUN (no iOS capture) |
 | M7.1 Design system | CONDITIONALLY APPROVED (2026-12-03) | `7d8bc2b` | Verified on the signed-out standalone emulator and in automated checks | NOT RUN |
 | M7.2 Native navigation | CHANGES REQUESTED (2026-12-03) | `7a30857` (`b6628f8` for docs and evidence) | Portrait tabs and toolbar removal verified. Usage and Settings are unreachable from ordinary landscape Watch. Signed-in re-run NOT RUN. | NOT RUN |
-| M7.4 Blocked-time wheel picker | SECOND CORRECTION SUBMITTED FOR REVIEW (2026-12-06). Owner approved ADR-050 for Android only. | `58e0485`; corrections `7a7d977`, interrupted-drag correction `5f80317` | Rotation fix verified by the system engineer. The interrupted-drag recovery passed on the standalone emulator (injected cancel; notification shade). TalkBack adjustment NOT RUN. | ADR-051 reviewed in source. Expo Go checks I-26 and I-27 NOT RUN. |
+| M7.4 Blocked-time wheel picker | CONDITIONALLY APPROVED FOR ANDROID (2026-12-06). Owner approved ADR-050 for Android only. | `58e0485`; corrections `7a7d977`, `5f80317`; handoff `001e921` | Rotation and interrupted-drag fixes independently verified on the standalone emulator. TalkBack adjustment NOT RUN. | ADR-051 reviewed in source. Expo Go checks I-26 and I-27 NOT RUN. |
+| iOS Open App button (ADR-052) | SUBMITTED FOR REVIEW (2026-12-06) | `08d666e` | Script unchanged (`filterScriptFor('android')` equals the earlier script); not re-run on the emulator | Owner-verified in Expo Go on iPhone (iOS 18.7, signed in): I-28 PASS |
 
 ## Next step (2026-12-03)
 Pending owner approval, correct M7.2 so the three tabs are reachable from Watch in landscape outside full-screen playback. Review the OS-level backup policy as a separate privacy correction. M7.3 and later phases remain pending approval. The signed-in Android re-run covers Japanese Shorts surfaces, sign-in across restarts and clearing a signed-in session. The iPhone checklist, final application identifier and signing method remain open.
@@ -100,6 +101,27 @@ Submitted for system engineer review on 2026-12-03 (report under "Milestone repo
   - Notification shade without lifting the injected finger: the first Done tap did nothing. That tap reached the app as a second pointer of the still-open injected gesture. React Native drops such pointers, and the tap's release ended the drag natively, so the wheel snapped to 21. The next Done tap committed 21:00. This comes from `input motionevent` leaving a pointer down, not from the picker. A real tap after the finger has lifted is a new gesture.
   - Ordinary slow drag: 07:02. Fling with Done tapped immediately: committed 07:11, where the wheel stopped.
 - **Not run.** TalkBack wheel adjustment, and the iPhone checks I-26 and I-27.
+
+### System engineer review of the interrupted-drag correction (2026-12-06)
+
+- Reviewed `5f80317` and `001e921`. `npm run check` passed all 700 tests in 37 suites. Expo Doctor passed 20 of 20. Both new interruption tests failed against `7a7d977` in a separate checkout.
+- Independently tested the standalone APK after matching its reported SHA-256. On the isolated Android 17 emulator, one Done tap closed the picker after a native cancellation and after a notification-shade replay with the injected finger released. A slow drag applied End 07:02 and a fling with immediate Done applied End 07:11. The prior APK stalled in the same native-cancellation replay. The shade replay with explicit release passed on both APKs. The run kept all changes in the editor draft. Evidence is in `%TEMP%\GooDTube-m74-final-review-20261206-215130`.
+- The two Android P2 findings are closed and the Android implementation is conditionally approved. TalkBack wheel adjustment and iPhone I-26 and I-27 remain NOT RUN.
+- Test coverage follow-up. The repeat-touch test also passes when the new-touch recovery is removed because Done can recover the same stale drag. Assert that the wheel settles before calling Done when tightening that test.
+
+## Next Claude handoff (2026-12-06)
+
+The owner requested hiding the YouTube **Open App** button beside the YouTube logo on iPhone video pages. Confirm the control on the owner's iPhone, then limit the cosmetic change to that control on approved YouTube watch pages on iOS. Preserve the logo, playback controls, Shorts filtering, Android and sign-in. Verify the result in Expo Go on an iPhone, including navigation between videos.
+
+### iOS Open App button (2026-12-06, submitted for review)
+
+- **Commit.** `08d666e` `fix(filtering): hide the website Open App button on iOS watch pages`. It is a separate commit, as requested. ADR-052 records the decision.
+- **Control identified on the owner's iPhone.** iOS 18.7, Expo Go, signed in, English. The owner's screenshot showed the button between the logo and Search. A temporary development-only diagnostic reported the top bar's element names, classes and labels to the Metro log, with no URLs or titles; it was removed and not committed. The button is a `ytm-button-renderer` in `.mobile-topbar-header-content` that wraps a link to `vnd.youtube://…` labelled "Open App". The website inserts it a few seconds after the page arrives. Signed in, the top bar of a watch page holds only Open App, Search and More options. The "Control Panel for YouTube" extension's sign-in-slot selector does not match this markup and was not used.
+- **Change.** On iOS only, the page script's document-start stylesheet hides that button while `<html>` carries `data-goodtube-watch`. The script sets the marker on `/watch` routes at load, `pushState`, `replaceState` and `popstate`, and removes it elsewhere and on dispose. No element is removed, no click is intercepted and the selector uses no text. The Android script is unchanged, and so is the Shorts rule version.
+- **Checks.** `npm run check` exited 0: lint, typecheck, Prettier, 710 tests in 38 suites (10 new in `tests/unit/filtering/openAppButton.test.ts`). The new tests failed when the selector or the watch marker was disabled (4 of 10 each). Expo Doctor and an Android build were not run, because no dependency or native code changed.
+- **iPhone (owner, Expo Go, after reload): all PASS.** The button is gone on a video page and stays hidden after opening a suggested video and swiping back. Play, pause, seek and full screen work. Search and the ⋮ menu open. The logo leads Home, Home shows no Shorts, and the owner is still signed in. Recorded as I-28 in `docs/IOS-TEST-CHECKLIST.md`.
+- **Not run.** Signed out on iPhone, a Japanese website language, and the Android emulator (the script is byte-identical there).
+- **Decision needed.** None. If the website changes the top bar, the button reappears and nothing else breaks; `docs/MAINTENANCE.md` describes the recheck.
 
 ## Environment
 Recorded 2026-12-02 by implementation engineer. No credentials or account identifiers.
