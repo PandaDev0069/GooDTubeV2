@@ -103,7 +103,7 @@ npm run ios:build:dev     # EAS cloud iOS development build (owner signs in to E
 
 - Routes live in `src/app/` (Expo Router template convention); feature code in `src/features/`, shared code in `src/shared/`, tests in `tests/`.
 - `android/` and `ios/` are generated (Continuous Native Generation) and are not committed; configure native behavior in `app.config.ts`.
-- App identifiers in `app.config.ts` are placeholders pending owner approval; do not sign or distribute with them.
+- The app identifier in `app.config.ts` is `io.github.pandadev0069.goodtube`, approved by the owner on 2026-12-07 (ADR-056). Release builds are signed with the owner's upload key (see "Release signing" below).
 - Debugging: press `j` in the Metro terminal to open React Native DevTools; `m` opens the dev menu. Android WebView content can be inspected from desktop Chrome at `chrome://inspect` on debug builds (M1+).
 
 ## Windows: Android native build setup
@@ -149,19 +149,50 @@ Check the result before installing (build-tools 37.0.0):
 & "$env:ANDROID_HOME\build-tools\37.0.0\aapt2.exe" dump badging app\build\outputs\apk\release\app-release.apk | Select-String "package:|debuggable"
 ```
 
-`apksigner` must print `Verifies`; the test key's certificate is `CN=Android Debug` (SHA-256 `fac61745…3b9c`). `aapt2` must not list `application-debuggable`. Keep a labelled copy outside Git, for example `C:\dev\GooDTube-builds\GooDTube-<version>-<commit>-TEST-debugkey.apk`.
+`apksigner` must print `Verifies`, and its certificate SHA-256 must be the owner's upload certificate (recorded in `docs/STATUS.md`), never `CN=Android Debug`. `aapt2` must show `io.github.pandadev0069.goodtube` and must not list `application-debuggable`. Keep a labelled copy outside Git, for example `C:\dev\GooDTube-builds\GooDTube-<version>-<commit>.apk`.
 
 Install on a device or emulator with USB debugging enabled:
 
 ```powershell
 adb install -r android\app\build\outputs\apk\release\app-release.apk
-adb shell dumpsys package com.placeholder.goodtube | Select-String pkgFlags   # must not list DEBUGGABLE
+adb shell dumpsys package io.github.pandadev0069.goodtube | Select-String pkgFlags   # must not list DEBUGGABLE
 ```
 
-Signing:
-- Today the release variant is signed with the Expo template's `debug.keystore`, a publicly known key. It is a **test build for your own devices only**. Because the development build uses the same key, `adb install -r` replaces one with the other and keeps usage history, settings and the website sign-in.
-- Final signing needs the owner's approval of the application identifier (still `com.placeholder.goodtube`) and the owner's own keystore. The keystore and its passwords stay outside the repository (for example in `%USERPROFILE%\.gradle\gradle.properties`). Because `android/` is generated, the signing configuration must come from `app.config.ts` or a config plugin, not from edits to `android/`.
-- Changing only the signing key prevents a normal update to the installed app with the same identifier. A different identifier installs as a separate app with its own data. Uninstalling the old app removes its local usage history, settings and sign-in.
+### Release signing (since 1.0.1, ADR-056)
+Release builds are signed with the owner's private upload key. The plugin `plugins/withReleaseSigning.js` adds the signing configuration at prebuild, because `android/` is generated. The key and its passwords never enter the repository.
+
+- **Debug builds** (`npm run android`) still use the template's debug key.
+- **A release build without the key settings fails** with `GooDTube release signing: set …`. It never falls back to the public debug key, which signed the withdrawn v1.0.0 test APK (ADR-044).
+
+**One-time setup on the build PC.** Run these yourself, and type the password only into `keytool` and your own `gradle.properties`, never into a chat or a committed file.
+
+1. Create the key. `keytool` asks for a password and your name details; with PKCS12, the key password is the same as the store password.
+
+   ```powershell
+   New-Item -ItemType Directory -Force "$env:USERPROFILE\.android-keys" | Out-Null
+   keytool -genkeypair -v -storetype PKCS12 -keystore "$env:USERPROFILE\.android-keys\goodtube-upload.p12" -alias goodtube -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+2. Add these lines to `%USERPROFILE%\.gradle\gradle.properties`, using forward slashes in the path:
+
+   ```properties
+   GOODTUBE_UPLOAD_STORE_FILE=C:/Users/<you>/.android-keys/goodtube-upload.p12
+   GOODTUBE_UPLOAD_KEY_ALIAS=goodtube
+   GOODTUBE_UPLOAD_STORE_PASSWORD=<your password>
+   GOODTUBE_UPLOAD_KEY_PASSWORD=<the same password>
+   ```
+
+3. Back up the `.p12` file and its password somewhere safe outside this PC. Without them, no update for `io.github.pandadev0069.goodtube` can ever be signed again: users would have to install a new app and lose their data.
+
+4. Print the certificate fingerprint, which is public and safe to share, and record it in `docs/STATUS.md`:
+
+   ```powershell
+   keytool -list -v -keystore "$env:USERPROFILE\.android-keys\goodtube-upload.p12" -alias goodtube
+   ```
+
+**Identifiers and updates.**
+- The identifier `io.github.pandadev0069.goodtube` is permanent; only builds signed with the same upload key can update it.
+- The withdrawn test build `com.placeholder.goodtube` is a separate app. It stays installed beside the new one, with its own data, until you remove it.
 - The app is not published to any store.
 
 ## Unsigned iPhone IPA (GitHub Actions)
@@ -171,7 +202,7 @@ There is no Mac in this setup. `.github/workflows/ios-unsigned-ipa.yml` builds a
 - **Steps.** It uses the Node version in `.node-version` and runs `npm ci`, `npx expo prebuild --platform ios --no-install` and `pod install`. It then runs `xcodebuild -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO` (Expo SDK 58 needs Xcode 26.4 or later). The Release configuration embeds `main.jsbundle`, so the app runs without Metro.
 - **Packaging and checks.** The complete `.app` is zipped under `Payload/` as `GooDTube-ios-unsigned.ipa`. Before the upload, the workflow unpacks the IPA and checks that:
   - the executable is arm64 with build platform `IOS` (not the simulator), and `DTPlatformName` is `iphoneos`;
-  - `CFBundleIdentifier` is `com.placeholder.goodtube` and the version is `0.1.0`;
+  - `CFBundleIdentifier` is `io.github.pandadev0069.goodtube` and the version is `1.0.1` (the values in the workflow's `EXPECTED_*` settings; before 1.0.1 they were `com.placeholder.goodtube` and `0.1.0`);
   - the app icon is compiled into `Assets.car` from an opaque 1024 × 1024 source;
   - `main.jsbundle` is embedded.
 
@@ -186,4 +217,4 @@ There is no Mac in this setup. `.github/workflows/ios-unsigned-ipa.yml` builds a
   ```
 
   Without a signed-in `gh`, download the `GooDTube-ios-unsigned` artifact (a zip) from the run page in the browser; artifact downloads need a signed-in GitHub account. Compare the IPA's SHA-256 with `GooDTube-ios-unsigned.ipa.sha256` from the same artifact. Artifacts expire after 7 days.
-- **Sideloading.** The owner signs the IPA with their own tool and Apple ID. The bundle identifier is a placeholder: some signing tools rewrite it, and the final identifier still needs the owner's approval (ADR-044). An unsigned or free-account-signed app is a test build; it is not the native iOS acceptance build of `docs/IOS-TEST-CHECKLIST.md` until the N-items have run on it.
+- **Sideloading.** The owner signs the IPA with their own tool and Apple ID. Some signing tools rewrite the bundle identifier `io.github.pandadev0069.goodtube` (ADR-056); the v1.0.0 IPA still carries `com.placeholder.goodtube`. An unsigned or free-account-signed app is a test build; it is not the native iOS acceptance build of `docs/IOS-TEST-CHECKLIST.md` until the N-items have run on it.

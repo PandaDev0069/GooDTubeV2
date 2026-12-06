@@ -304,6 +304,46 @@ P1 Android Auto Backup, M7.2 landscape navigation, the signed-in Android re-run,
 - **Independently verified.** Without signing in, the old APK link returned HTTP 404. The IPA downloaded and matched both the updated IPA-only checksum file and the original SHA-256. GitHub CI passed on `3fdc173`.
 - **Next.** Android returns after the owner approves a permanent identifier and a private keystore. Raise the version in `app.config.ts` for that build, so that the embedded version matches its tag.
 
+## Android 1.0.1 preparation: identifier, version and private-key signing (2026-12-07)
+
+The system engineer recommended:
+- the identifier `io.github.pandadev0069.goodtube`;
+- an owner-controlled private keystore;
+- v1.0.1 with embedded version 1.0.1, build 2;
+- fixing Auto Backup first.
+
+**Owner decisions.** The owner approved the identifier for Android and iOS. They chose signing and version only: the P1 Auto Backup fix is not part of 1.0.1, against the system engineer's recommendation (ADR-056). The withdrawal verification and the corrected identifier wording are committed as `4ae5acc`.
+
+### Commits (local, not pushed)
+- `c11696a` `feat(android)`: `app.config.ts` gets `APP_ID = 'io.github.pandadev0069.goodtube'` for the Android package and the iOS bundle ID, version 1.0.1, `versionCode` 2 and `buildNumber` "2". `package.json` and `package-lock.json` move to 1.0.1. The commit adds the config plugin `plugins/withReleaseSigning.js` (CommonJS, because Expo transpiles only `app.config.ts`) with `withReleaseSigning.d.ts` and 8 unit tests in `tests/unit/release/`. The iOS workflow now expects the new identifier and version 1.0.1.
+- `98c96d2` `fix(android)`: the first guard hooked `validateSigningRelease`. A clean prebuild showed that this task does not exist when the release config has no store file: the Android Gradle Plugin then treats release as unsigned, so the guard would never have run and an unsigned APK would have been built. The guard now checks the task graph and fails when `packageRelease`, `packageReleaseBundle` or `packageReleaseUniversalApk` is scheduled and an upload-key property is missing. The tests assert that the guard no longer depends on `validateSigningRelease`.
+- `1ee9c50` `style`: Prettier formatting. `98c96d2` had been committed before its format check finished (`npm run check` exit 1, formatting only).
+- The README release-signing section, ADR-056 and this section follow in the next documentation commit.
+
+### Checks
+- `npm run check` exited 0: 724 tests in 39 suites, 8 of them new.
+- `npm run doctor` exited 0: 20 of 20 checks.
+- `npx expo config --type prebuild` resolves version 1.0.1, the new identifier on both platforms, build 2 and the plugin.
+
+### Isolated verification (clean clone, `C:\dev\gtb`)
+- **Prebuild.** `npm ci`, then `npx expo prebuild --platform android --clean` at `98c96d2`. The generated `app/build.gradle` has `applicationId 'io.github.pandadev0069.goodtube'`, `versionCode 2` and `versionName "1.0.1"`. Debug keeps `signingConfigs.debug`; release uses `signingConfigs.release`, which reads the four `GOODTUBE_UPLOAD_*` properties. No source or generated file references `com.placeholder.goodtube`.
+- **Without the key properties.** `gradlew assembleRelease --dry-run` failed after 15 s with "GooDTube release signing: set GOODTUBE_UPLOAD_STORE_FILE, …" (exit 1). `gradlew assembleDebug --dry-run` succeeded.
+- **With a throwaway test key.** The key was created in the session scratchpad (`CN=GooDTube throwaway signing test, O=Not for release`, valid 2 days) and passed through `ORG_GRADLE_PROJECT_*` environment variables, so nothing was written to any `gradle.properties`. `gradlew assembleRelease` reported BUILD SUCCESSFUL in 13 min 21 s.
+  - `apksigner` reports Verifies, v2 scheme, with the throwaway certificate as the only signer (SHA-256 `14363fc1c64294dbcb7dcc1a14fa422370702af4b1bb679952e75d08e625c964`), not `CN=Android Debug`.
+  - `aapt2` shows `io.github.pandadev0069.goodtube`, versionCode 2, versionName 1.0.1 and minSdk 24, with no `application-debuggable`.
+  - The key was deleted afterwards. This APK is not a release artifact.
+
+### Not run
+- The owner-key build, its certificate fingerprint and an emulator smoke test of the 1.0.1 APK.
+- An iOS build with the new bundle ID.
+- Publishing.
+
+### Next
+1. **Owner.** Create the upload key and add the four properties to `%USERPROFILE%\.gradle\gradle.properties`, following README "Release signing", and back both up.
+2. **Implementation.** Build the release APK in the isolated clone, check it against the owner's public certificate fingerprint, and run the emulator smoke test (launch without Metro, icon, playback, Shorts, a blocked time).
+3. **iOS (optional).** Rebuild the IPA at the same commit, so both platforms carry 1.0.1.
+4. **Release.** Publish v1.0.1 only after the owner approves. Its notes must state that the P1 Auto Backup finding is still open.
+
 ## Environment
 Recorded 2026-12-02 by implementation engineer. No credentials or account identifiers.
 
