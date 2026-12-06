@@ -33,16 +33,24 @@ const SIGNING_CONFIG = `        release {
         }
 `;
 
+// Release packaging tasks of the Android Gradle Plugin. Without a store file the plugin treats the
+// release variant as unsigned and creates no validateSigningRelease task, so the guard checks the
+// task graph instead: any scheduled release packaging task requires the owner's key.
+const RELEASE_PACKAGING_TASKS = Object.freeze([
+  'packageRelease',
+  'packageReleaseBundle',
+  'packageReleaseUniversalApk',
+]);
+
 const RELEASE_GUARD = `
 ${RELEASE_SIGNING_MARKER}
-// Refuse to sign a release without the owner's key instead of falling back to another key.
-tasks.configureEach { task ->
-    if (task.name == 'validateSigningRelease') {
-        task.doFirst {
-            def missing = [${RELEASE_SIGNING_PROPERTIES.map((name) => `'${name}'`).join(', ')}].findAll { !project.findProperty(it) }
-            if (!missing.isEmpty()) {
-                throw new GradleException("GooDTube release signing: set " + missing.join(', ') + " in your user gradle.properties (see README).")
-            }
+// Refuse to build a release without the owner's key: never an unsigned or debug-signed release.
+gradle.taskGraph.whenReady { graph ->
+    def releasePackaging = [${RELEASE_PACKAGING_TASKS.map((name) => `'${name}'`).join(', ')}].collect { "\${project.path}:\${it}" }
+    if (releasePackaging.any { graph.hasTask(it) }) {
+        def missing = [${RELEASE_SIGNING_PROPERTIES.map((name) => `'${name}'`).join(', ')}].findAll { !project.findProperty(it) }
+        if (!missing.isEmpty()) {
+            throw new GradleException("GooDTube release signing: set " + missing.join(', ') + " in your user gradle.properties (see README).")
         }
     }
 }
@@ -95,3 +103,4 @@ module.exports.default = withReleaseSigning;
 module.exports.applyReleaseSigning = applyReleaseSigning;
 module.exports.RELEASE_SIGNING_MARKER = RELEASE_SIGNING_MARKER;
 module.exports.RELEASE_SIGNING_PROPERTIES = RELEASE_SIGNING_PROPERTIES;
+module.exports.RELEASE_PACKAGING_TASKS = RELEASE_PACKAGING_TASKS;

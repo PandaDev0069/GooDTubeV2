@@ -1,5 +1,6 @@
 import {
   applyReleaseSigning,
+  RELEASE_PACKAGING_TASKS,
   RELEASE_SIGNING_MARKER,
   RELEASE_SIGNING_PROPERTIES,
 } from '../../../plugins/withReleaseSigning';
@@ -62,10 +63,17 @@ describe('applyReleaseSigning', () => {
     }
   });
 
-  it('appends a guard that fails release signing when a property is missing', () => {
+  it('appends a task-graph guard that fails any release packaging when a property is missing', () => {
     const out = applyReleaseSigning(TEMPLATE);
     const guard = out.slice(out.lastIndexOf(RELEASE_SIGNING_MARKER));
-    expect(guard).toContain("task.name == 'validateSigningRelease'");
+    // validateSigningRelease does not exist when the release config has no store file, so the guard
+    // must not depend on it.
+    expect(guard).not.toContain('validateSigningRelease');
+    expect(guard).toContain('gradle.taskGraph.whenReady');
+    expect(guard).toContain('"${project.path}:${it}"');
+    for (const task of RELEASE_PACKAGING_TASKS) {
+      expect(guard).toContain(`'${task}'`);
+    }
     expect(guard).toContain('throw new GradleException');
     for (const name of RELEASE_SIGNING_PROPERTIES) {
       expect(guard).toContain(`'${name}'`);
