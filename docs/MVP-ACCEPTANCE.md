@@ -2,12 +2,26 @@
 
 State at the end of M6 (2026-12-03, commit recorded in `docs/STATUS.md`). Approved by the system engineer on 2026-12-03 with the documented acceptance limitations; the pending Android and iOS tests below stay open. This record is for the system engineer and the owner. It lists each acceptance criterion of `docs/01-requirements.md` by platform. A criterion counts as passed only where runtime evidence exists for that platform. BLOCKED and NOT RUN are never counted as passed.
 
-## Verdict
+## Owner decision (2026-12-07): MVP done for now
+- **Decision.** The product owner declared the MVP done for now, for personal use, after the packaging work of 2026-12-06 (`docs/STATUS.md`, "Launcher icon, standalone APK and unsigned iPhone IPA").
+- **Basis.**
+  - The standalone Android test APK (`a16bb47`) passed launch without Metro, playback, Shorts filtering and a blocked-time check on an isolated emulator.
+  - The owner reported that the unsigned Release IPA from the same commit, signed and sideloaded by the owner, works on their iPhone. This is the first native iOS build on a device. The individual items of `docs/IOS-TEST-CHECKLIST.md` were not reported one by one, so the iOS column below is unchanged.
+- **Open items this decision does not close:**
+  - **P1 Android Auto Backup.** The release APK still declares `allowBackup=true` (seen again in this APK's `ALLOW_BACKUP` flag), and the well-being database is eligible for backup.
+  - **M7.2 landscape navigation.** Changes requested: Usage and Settings cannot be reached from ordinary landscape Watch.
+  - The signed-in Android M6 re-run.
+  - The iOS checklist items (I- and N-items, including N-05 for the sideloaded IPA).
+  - The final app identifier and signing key (ADR-044).
+  - System engineer review of the packaging commits and of this decision.
+- No criterion is BLOCKED. BLOCKED and NOT RUN still never count as passed.
+
+## Verdict (end of M6, 2026-12-03)
 - **Android: implementation complete, conditionally acceptable.** Every P0 and P1 criterion has passed on the Android emulator (`Pixel_10_Pro_XL`, Android 17, Android System WebView 145), in the development build and, for the M6.6 checks, the standalone build. Open items:
   - The signed-in re-run after the M6 changes is NOT RUN, because the owner deferred the run. It covers Japanese Shorts surfaces while signed in, sign-in kept across restarts, and clearing a signed-in session.
   - No physical Android phone was used.
 - **iOS: NOT RUN.** There has been no iPhone test since M2, by owner decision. Earlier iOS evidence is preliminary (Expo Go). Native iOS acceptance needs an Apple Developer membership, which is not approved.
-- **Cross-platform MVP: not accepted.** It stays open until the mandatory items of `docs/IOS-TEST-CHECKLIST.md` have passed.
+- **Cross-platform MVP: not accepted.** It stays open until the mandatory items of `docs/IOS-TEST-CHECKLIST.md` have passed. *(Superseded on 2026-12-07 by the owner decision above. The checklist items themselves remain open.)*
 
 ## Criteria
 

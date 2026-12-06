@@ -58,6 +58,26 @@ cd android
 
 The APK is written to `android/app/build/outputs/apk/release/app-release.apk` (about 96 MB, all CPU architectures). The first release build takes about 20 minutes; later ones about 3. Build outputs are not committed.
 
+If `android/` is older than a change to `app.config.ts` or the icon assets, it is stale: prebuild does not rewrite generated resources in place. Regenerate in an isolated folder from a commit instead of editing the working copy (used for the icon build of 2026-12-06):
+
+```powershell
+git clone --no-hardlinks C:\dev\GooDTubeV2 C:\dev\gtb   # short path; then: git -C C:\dev\gtb remote remove origin
+cd C:\dev\gtb
+npm ci
+npx expo prebuild --platform android --no-install
+cd android
+.\gradlew.bat assembleRelease
+```
+
+Check the result before installing (build-tools 37.0.0):
+
+```powershell
+& "$env:ANDROID_HOME\build-tools\37.0.0\apksigner.bat" verify --verbose --print-certs app\build\outputs\apk\release\app-release.apk
+& "$env:ANDROID_HOME\build-tools\37.0.0\aapt2.exe" dump badging app\build\outputs\apk\release\app-release.apk | Select-String "package:|debuggable"
+```
+
+`apksigner` must print `Verifies`; the test key's certificate is `CN=Android Debug` (SHA-256 `fac61745…3b9c`). `aapt2` must not list `application-debuggable`. Keep a labelled copy outside Git, for example `C:\dev\GooDTube-builds\GooDTube-<version>-<commit>-TEST-debugkey.apk`.
+
 Install on a device or emulator with USB debugging enabled:
 
 ```powershell
@@ -70,3 +90,27 @@ Signing:
 - Final signing needs the owner's approval of the application identifier (still `com.placeholder.goodtube`) and the owner's own keystore. The keystore and its passwords stay outside the repository (for example in `%USERPROFILE%\.gradle\gradle.properties`). Because `android/` is generated, the signing configuration must come from `app.config.ts` or a config plugin, not from edits to `android/`.
 - Changing the identifier or the key creates a different app for Android: the old one has to be uninstalled, which deletes its usage history, settings and sign-in.
 - The app is not published to any store.
+
+## Unsigned iPhone IPA (GitHub Actions)
+There is no Mac in this setup. `.github/workflows/ios-unsigned-ipa.yml` builds an **unsigned** Release IPA on a GitHub-hosted `macos-26` runner, for the owner to sign and sideload on their own iPhone. It uses no EAS, Apple account, device registration, App Store or TestFlight.
+
+- **Trigger.** A push to the branch `build/ios-unsigned-ipa`, or a manual run. Pushes to `master` never start it. Push only after the owner has approved the destination and the push. The repository `PandaDev0069/GooDTubeV2` is **public** (owner decision, 2026-12-06), so the pushed source is public too, and standard runners cost no included minutes. In a private repository, macOS minutes count 10× against the included quota; check the quota before pushing.
+- **Steps.** It uses the Node version in `.node-version` and runs `npm ci`, `npx expo prebuild --platform ios --no-install` and `pod install`. It then runs `xcodebuild -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO` (Expo SDK 58 needs Xcode 26.4 or later). The Release configuration embeds `main.jsbundle`, so the app runs without Metro.
+- **Packaging and checks.** The complete `.app` is zipped under `Payload/` as `GooDTube-ios-unsigned.ipa`. Before the upload, the workflow unpacks the IPA and checks that:
+  - the executable is arm64 with build platform `IOS` (not the simulator), and `DTPlatformName` is `iphoneos`;
+  - `CFBundleIdentifier` is `com.placeholder.goodtube` and the version is `0.1.0`;
+  - the app icon is compiled into `Assets.car` from an opaque 1024 × 1024 source;
+  - `main.jsbundle` is embedded.
+
+  The results and the SHA-256 are written to `verify-report.txt` and the job summary.
+- **Run it.**
+
+  ```powershell
+  git push origin <commit>:refs/heads/build/ios-unsigned-ipa
+  gh run list --workflow ios-unsigned-ipa.yml --branch build/ios-unsigned-ipa --limit 1
+  gh run watch <RUN_ID> --exit-status
+  gh run download <RUN_ID> --name GooDTube-ios-unsigned --dir C:\dev\GooDTube-builds\ios-<commit>
+  ```
+
+  Without a signed-in `gh`, download the `GooDTube-ios-unsigned` artifact (a zip) from the run page in the browser; artifact downloads need a signed-in GitHub account. Compare the IPA's SHA-256 with `GooDTube-ios-unsigned.ipa.sha256` from the same artifact. Artifacts expire after 7 days.
+- **Sideloading.** The owner signs the IPA with their own tool and Apple ID. The bundle identifier is a placeholder: some signing tools rewrite it, and the final identifier still needs the owner's approval (ADR-044). An unsigned or free-account-signed app is a test build; it is not the native iOS acceptance build of `docs/IOS-TEST-CHECKLIST.md` until the N-items have run on it.

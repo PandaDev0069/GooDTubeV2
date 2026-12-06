@@ -1,6 +1,8 @@
 # Development status — living record
 
-Current state (2026-12-03): M0–M3 are approved. M3 ended with the exclusion of ad filtering (ADR-020 and ADR-021). M4 and M5 are conditionally approved on Android evidence. M6 was approved with documented limitations. The signed-in Android re-run and iPhone acceptance are still open (`docs/MVP-ACCEPTANCE.md`). M7.0 is approved, M7.1 is conditionally approved, and M7.2 needs a landscape navigation correction. The system engineer reviewed the source, commits and device results directly. The onboarding review also reopened the local-only storage check because the release APK allows Android Auto Backup.
+Current state (2026-12-07): the product owner declared the MVP done for now, for personal use (`docs/MVP-ACCEPTANCE.md`). The decision follows the owner-supplied launcher icon (ADR-053), a standalone Android test APK and an unsigned iPhone IPA built by GitHub Actions (ADR-054), which the owner reports working on their iPhone. Open and not closed by the decision: the P1 Android Auto Backup finding, the M7.2 landscape navigation correction, the signed-in Android re-run, the iOS checklist items, the final identifier and signing key, and system engineer review of this work. The paragraph below is the state of 2026-12-03.
+
+State on 2026-12-03: M0–M3 are approved. M3 ended with the exclusion of ad filtering (ADR-020 and ADR-021). M4 and M5 are conditionally approved on Android evidence. M6 was approved with documented limitations. The signed-in Android re-run and iPhone acceptance are still open (`docs/MVP-ACCEPTANCE.md`). M7.0 is approved, M7.1 is conditionally approved, and M7.2 needs a landscape navigation correction. The system engineer reviewed the source, commits and device results directly. The onboarding review also reopened the local-only storage check because the release APK allows Android Auto Backup.
 
 | Milestone | State | Commit | Android | iOS |
 |---|---|---|---|---|
@@ -16,6 +18,8 @@ Current state (2026-12-03): M0–M3 are approved. M3 ended with the exclusion of
 | M7.2 Native navigation | CHANGES REQUESTED (2026-12-03) | `7a30857` (`b6628f8` for docs and evidence) | Portrait tabs and toolbar removal verified. Usage and Settings are unreachable from ordinary landscape Watch. Signed-in re-run NOT RUN. | NOT RUN |
 | M7.4 Blocked-time wheel picker | CONDITIONALLY APPROVED FOR ANDROID (2026-12-06). Owner approved ADR-050 for Android only. | `58e0485`; corrections `7a7d977`, `5f80317`; handoff `001e921` | Rotation and interrupted-drag fixes independently verified on the standalone emulator. TalkBack adjustment NOT RUN. | ADR-051 reviewed in source. Expo Go checks I-26 and I-27 NOT RUN. |
 | Open App button (ADR-052) | `08d666e` APPROVED FOR THE VERIFIED IPHONE SCOPE. `67fc0a7` APPROVED FOR SIGNED-OUT ANDROID (2026-12-06). | `08d666e`; handoff `2e7c52c`; Android extension `bd39f98` (docs `5faf03d`, `e86ddfd`); correction `67fc0a7` (handoff `16bdaf9`) | System engineer verified the hash-matched standalone APK signed out, including playback, suggested-video navigation, Back and Home. Signed-in Android: owner-reported PASS (2026-12-06). | Owner-verified I-28 in Expo Go (iOS 18.7, signed in, English) on `08d666e`. After the shared-script changes: owner-reported PASS signed in and signed out (2026-12-06). |
+| Icon and packaging (ADR-053, ADR-054) | DONE, awaiting system engineer review (2026-12-06) | `2cff323` (icon), `a16bb47` (IPA workflow); docs in the commit after `a16bb47` | Test APK built from `a16bb47` with a clean prebuild. apksigner and non-debuggable checks passed. Isolated emulator (signed out): icon, launch without Metro, playback, Shorts filtering, blocked time. | Unsigned Release IPA from GitHub Actions run `47661348458`; checks in the workflow and locally passed. Owner-reported: works on their iPhone (2026-12-07). |
+| MVP | DONE FOR NOW, owner decision (2026-12-07); open items listed in `docs/MVP-ACCEPTANCE.md` | — | See above and M6 | Native IPA owner-reported working; checklist items not reported individually |
 
 ## Next step (2026-12-03)
 Pending owner approval, correct M7.2 so the three tabs are reachable from Watch in landscape outside full-screen playback. Review the OS-level backup policy as a separate privacy correction. M7.3 and later phases remain pending approval. The signed-in Android re-run covers Japanese Shorts surfaces, sign-in across restarts and clearing a signed-in session. The iPhone checklist, final application identifier and signing method remain open.
@@ -167,6 +171,82 @@ The owner requested hiding the YouTube **Open App** button beside the YouTube lo
 
 - The owner reported PASS for signed-in Android, signed-in iPhone and signed-out iPhone. This covers the remaining checks from the review above. The implementation engineer did not observe these runs. The owner did not report the build, iOS version or website language, nor details beyond the pass result.
 - The ADR-052 checks still open are a live Japanese website and a native iOS build. Native iOS stays NOT RUN while Apple Developer membership is unapproved.
+
+## Launcher icon, standalone APK and unsigned iPhone IPA (2026-12-06 to 2026-12-07)
+
+Owner-authorized: the supplied launcher icon, a standalone Android test APK and an unsigned iPhone IPA built on a GitHub-hosted macOS runner. EAS, Apple signing, device registration, App Store and TestFlight were out of scope. Splash screen and in-app design are unchanged.
+
+### Commits
+- `2cff323` `feat(branding): use the owner's GooDTube launcher icon` (ADR-053).
+  - Files: `assets/images/icon.png`, `assets/images/android-icon-foreground.png`, `app.config.ts`.
+  - The adaptive icon is the foreground on `#FDF9FA`, with no background image and no monochrome layer.
+- `a16bb47` `ci(ios): add an unsigned iPhone IPA workflow for a scoped build branch` (ADR-054). File: `.github/workflows/ios-unsigned-ipa.yml`.
+- Documentation: this section, README (isolated Android regeneration, apksigner checks, unsigned IPA), ADR-053 and ADR-054, risks, `docs/IOS-TEST-CHECKLIST.md` N-05 and `docs/MVP-ACCEPTANCE.md`.
+
+### Icon
+- **Source.** The owner's 1254 × 1254 opaque RGB artwork, with background `#FDF9FA`. The content bounding box is (101, 180)–(1159, 1091); the farthest content pixel is 681 px from the centre.
+- **`icon.png`.** An opaque 1024 × 1024 Lanczos resample, with proportions and colours kept.
+- **Android foreground.** A transparent background, with the art scaled to 0.4416. The farthest content pixel is at 31.8 dp of the 33 dp safe-circle radius.
+- **Masks.** Circular and rounded-square previews were checked at 1×, 2× and 3× densities. The wordmark is legible from 2× up and was kept.
+- **Generated resources.** The clean prebuild produced `ic_launcher.xml` with `@color/iconBackground` (`#FDF9FA`) and `@mipmap/ic_launcher_foreground`, and no monochrome layer.
+- **On device.** On the emulator's home screen, the circular icon showed the emblem and a readable wordmark. Previews and a crop are kept outside Git in `C:\dev\GooDTube-builds\icon-*.png`.
+
+### Checks
+- `npm run check` exited 0: lint, typecheck, Prettier, 716 tests in 38 suites.
+- `npm run doctor` exited 0: 20 of 20 checks.
+- `npx expo config --type prebuild` resolved the icon paths, `com.placeholder.goodtube` and version 0.1.0.
+
+### Android test APK (personal test build, ADR-044)
+- **Build.** A clean clone of `a16bb47` in `C:\dev\gtb` (origin removed). Commands, in order:
+  1. `npm ci` (1,335 packages).
+  2. `npx expo prebuild --platform android --no-install` (fresh `android/`).
+  3. `.\gradlew.bat assembleRelease`: BUILD SUCCESSFUL in 15 min 42 s, exit 0, CMake 4.1.2 per README.
+- **Toolchain.** Node 26.12.1, npm 11.11.1, JDK 17.0.21.1 (Microsoft), build-tools 37.0.0.
+- **APK.**
+  - Package `com.placeholder.goodtube`, versionName 0.1.0, versionCode 1, targetSdk 36.
+  - ABIs arm64-v8a, armeabi-v7a, x86 and x86_64; 96,095,668 bytes.
+- **Signature.** `apksigner verify` reports Verifies, v2 scheme. The signer is `CN=Android Debug` (the template debug key), certificate SHA-256 `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`. `aapt2 dump badging` lists no `application-debuggable`, and on the device `pkgFlags` has no `DEBUGGABLE`.
+- **Copy outside Git.** `C:\dev\GooDTube-builds\GooDTube-0.1.0-a16bb47-TEST-debugkey.apk`, SHA-256 `f2d33ad791cff8a907864dbeb8981db1751f36f39b6b8ac4ebabafb21c29c7a3`.
+- **Emulator (isolated).** `Medium_Phone_API_37.0`, run as a read-only, cold-booted second instance (`-read-only -no-snapshot`). The emulator image is Android 17 with WebView 145.0.7632.218. GooDTube was not installed beforehand. The run was signed out. The emulator was shut down afterwards, discarding its session. The owner's `Pixel_10_Pro_XL` and its installation were not touched.
+  - **Launch without Metro: PASS.** No `adb reverse` was set. The app opened to Watch with the three tabs, and the website's bottom bar showed Home and You only (no Shorts).
+  - **Launcher icon: PASS.** The home screen showed the new circular icon labelled GooDTube.
+  - **Playback: PASS.** A public Blender Foundation film played from search. The player region changed between frames 8 s apart, and an AAudio player of uid 10235 (`com.placeholder.goodtube`) was in `state:started`.
+  - **Shorts filtering: PASS (visual).**
+    - The search "funny cat shorts" showed only regular videos (16:51 to 1:01:48) before and after scrolling.
+    - `goodtube:///shorts/aqz-KE-bpKQ` led to the ordinary Watch home page, with no Shorts shelf or tab.
+    - The release build has no WebView debugging, so filter-state counters were not read.
+  - **Blocked time: PASS.**
+    - Saved Mon–Fri and Sun 22:00–07:00 at 23:40 JST.
+    - Watch then showed "Watch is blocked", "available again" tomorrow at 07:00, with 0 WebViews and no started media player.
+    - After `am force-stop` and a relaunch, the block persisted with 0 WebViews.
+  - **Not run.** Signed-in Android, Japanese website, physical Android phone, TalkBack and landscape.
+- **Observation.** The signed-out home feed showed a sponsored card. This is consistent with ADR-020; no ad filtering was added.
+
+### iPhone IPA (GitHub Actions)
+- **Destination.** The owner chose the existing **public** repository `PandaDev0069/GooDTubeV2`. Only `a16bb47` was pushed, to the new branch `build/ios-unsigned-ipa`. GitHub's `master` stays at `c085aaa`, and the `ci` workflow did not run (push to master/main and pull requests only). Standard runners are free for public repositories, so no included minutes were used.
+- **`gh`.** GitHub CLI 2.106.1 was installed with winget but not signed in, at the owner's choice. The run was followed through the public REST API, and the owner downloaded the artifact in the browser.
+- **Run.** <https://github.com/PandaDev0069/GooDTubeV2/actions/runs/47661348458>: success, source commit `a16bb478d07baccf8ba31020ecac5625ebfd1b48`. It ran on `macos-26` with Xcode 26.6 (17F113), from 14:31:27Z to 14:48:18Z (16 min 51 s); the Release `xcodebuild` took 13 min 28 s.
+- **Artifact.** `GooDTube-ios-unsigned` (id 15992259790), 12,682,861 bytes, digest `sha256:97e7b7b3befed78aa752bdb203325ba1f6e1461446d90bffbf3a7934aaed80a5`, expires 2026-12-13. The downloaded zip matches the digest.
+- **IPA.** `C:\dev\GooDTube-builds\ios-a16bb47\GooDTube-ios-unsigned.ipa`, SHA-256 `d071376ffeaa6fdbdf3be8ae0bf01661742dcc1733c3d89664bd260161d7a957`. It matches the run's `.sha256` file and `verify-report.txt`.
+- **Workflow checks (all PASS).**
+  - Executable: arm64, build platform IOS, `DTPlatformName` iphoneos, MinimumOSVersion 16.4.
+  - Identity: `CFBundleIdentifier` `com.placeholder.goodtube`; version 0.1.0 (build 1); display name GooDTube.
+  - Icon: `AppIcon` in `Assets.car` (2 renditions), from an opaque 1024 × 1024 source. The generated PNG is re-encoded by prebuild, so its hash differs from `assets/images/icon.png`.
+  - Bundle: `main.jsbundle` embedded (2,916,579 bytes, Hermes bytecode).
+  - Code signature: none.
+- **Local re-check of the IPA.** Done with Python's zip and plist modules, without unpacking the app.
+  - A single `Payload/GooDTube.app`; `UIRequiredDeviceCapabilities` arm64; `CFBundleIconName` AppIcon; no `UIBackgroundModes`.
+  - The Mach-O is arm64 (`0x100000c`) with `LC_BUILD_VERSION` platform 2 (iOS, not the simulator).
+  - `main.jsbundle` starts with the Hermes magic; `Assets.car` is present; no `embedded.mobileprovision` and no `_CodeSignature`.
+- **Device (owner-reported, 2026-12-07).** The owner signed and sideloaded the IPA and reports that it works on their iPhone. The implementation engineer did not observe the run. The owner did not report the iOS version, the signing tool, whether it ran signed in, or which checklist items were covered. Record N-05 and the N-items with their individual results when run.
+
+### Open after this work
+- **P1.** Android Auto Backup: the APK manifest has `allowBackup=true`.
+- **M7.2.** The landscape navigation correction.
+- **Verification still to run.** The signed-in Android re-run; the iOS checklist items, N-05 included.
+- **Owner decisions.** The final identifier and signing key need the owner's approval before final signing. A different key cannot update an installation with the same package ID, and a different package ID starts with separate app data.
+- **Review.** System engineer review of `2cff323`, `a16bb47` and the MVP decision.
+- **Build branch.** `build/ios-unsigned-ipa` remains on GitHub. Delete it only with the owner's approval.
 
 ## Environment
 Recorded 2026-12-02 by implementation engineer. No credentials or account identifiers.
