@@ -1,6 +1,7 @@
 import {
   memo,
   useEffect,
+  useImperativeHandle,
   useRef,
   useState,
   type ComponentRef,
@@ -9,6 +10,7 @@ import {
 } from 'react';
 import {
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -55,6 +57,11 @@ const MAX_CARD_WIDTH = 420;
 interface WheelState {
   readonly value: number;
   readonly settled: boolean;
+}
+
+interface WheelHandle {
+  /** Ends a touch or drag whose end event never arrived (Android); see `WheelColumn`. */
+  readonly endInterruptedGesture: () => void;
 }
 
 /**
@@ -128,6 +135,8 @@ function DialogBody({
   const [minute, setMinute] = useState<WheelState>({ value: initial.minute, settled: true });
   const [confirming, setConfirming] = useState(false);
   const finished = useRef(false);
+  const hourWheel = useRef<WheelHandle>(null);
+  const minuteWheel = useRef<WheelHandle>(null);
 
   // Done waits for both wheels to rest, so a tap during a fling commits where the wheels stop.
   useEffect(() => {
@@ -136,6 +145,16 @@ function DialogBody({
       onDone(joinMinuteOfDay(hour.value, minute.value));
     }
   }, [confirming, hour, minute, onDone]);
+
+  const confirm = () => {
+    // Android forwards no touch to JavaScript while a wheel's scroll view handles a drag, so the
+    // touch that pressed Done started a new gesture: any drag still marked on a wheel has ended.
+    if (Platform.OS === 'android') {
+      hourWheel.current?.endInterruptedGesture();
+      minuteWheel.current?.endInterruptedGesture();
+    }
+    setConfirming(true);
+  };
 
   const cancel = () => {
     if (!finished.current) {
@@ -160,6 +179,7 @@ function DialogBody({
       </Text>
       <View style={styles.columns}>
         <WheelColumn
+          ref={hourWheel}
           label="Hour"
           count={HOUR_COUNT}
           initialIndex={initial.hour}
@@ -169,6 +189,7 @@ function DialogBody({
           onChange={(value, settled) => setHour({ value, settled })}
         />
         <WheelColumn
+          ref={minuteWheel}
           label="Minute"
           count={MINUTE_COUNT}
           initialIndex={initial.minute}
@@ -183,7 +204,7 @@ function DialogBody({
           <FilledButton label="Cancel" variant="secondary" onPress={cancel} />
         </View>
         <View style={styles.button}>
-          <FilledButton label="Done" onPress={() => setConfirming(true)} />
+          <FilledButton label="Done" onPress={confirm} />
         </View>
       </View>
     </View>
@@ -240,8 +261,15 @@ function OverflowScroll({
  * offset rests on a row: at momentum end, or after `WHEEL_QUIET_MS` without events for a drag
  * released without momentum or a touch that stopped a fling. A wheel left between two rows is
  * snapped once; if that does not move it, the nearest value is taken.
+ *
+ * On Android a drag can end without any event: once the scroll view takes over a gesture, React
+ * Native forwards no further touches of it to JavaScript, and the scroll view reports the end of
+ * a drag only when the finger lifts, not when the system cancels the gesture (for example when
+ * the notification shade opens). A later JavaScript touch start (on this wheel, or on Done) is
+ * therefore a new gesture and clears a drag still marked from before.
  */
 function WheelColumn({
+  ref,
   label,
   count,
   initialIndex,
@@ -257,6 +285,7 @@ function WheelColumn({
   readonly rowHeight: number;
   readonly visibleRows: VisibleRows;
   readonly onChange: (value: number, settled: boolean) => void;
+  readonly ref: RefObject<WheelHandle | null>;
 }) {
   const palette = usePalette();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -330,6 +359,10 @@ function WheelColumn({
   };
 
   const startTouch = () => {
+    if (Platform.OS === 'android') {
+      // A new gesture: a drag still marked here was interrupted without an end event.
+      dragging.current = false;
+    }
     // A touch stops any momentum on both platforms.
     touching.current = true;
     momentum.current = false;
@@ -343,16 +376,19 @@ function WheelColumn({
     schedule();
   };
 
-  /**
-   * A cancelled touch may end a drag without an end-drag event (the system took the gesture), so
-   * the drag is cleared as well and the wheel settles from its current offset. Android reports the
-   * cancellation of the JavaScript touch before `onScrollBeginDrag` when a drag starts, so an
-   * ordinary drag still counts as dragging until it ends.
-   */
-  const cancelTouch = () => {
-    dragging.current = false;
-    endTouch();
-  };
+  useImperativeHandle(ref, () => ({
+    endInterruptedGesture: () => {
+      if (!touching.current && !dragging.current) {
+        return;
+      }
+      touching.current = false;
+      dragging.current = false;
+      // Momentum still ends with its own event or its fallback; otherwise settle from here.
+      if (!momentum.current) {
+        settle();
+      }
+    },
+  }));
 
   const adjust = (event: AccessibilityActionEvent) => {
     const { actionName } = event.nativeEvent;
@@ -415,7 +451,7 @@ function WheelColumn({
           }}
           onTouchStart={startTouch}
           onTouchEnd={endTouch}
-          onTouchCancel={cancelTouch}
+          onTouchCancel={endTouch}
           onScrollBeginDrag={(event) => {
             readOffset(event);
             dragging.current = true;

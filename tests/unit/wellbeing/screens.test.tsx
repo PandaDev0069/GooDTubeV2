@@ -5,6 +5,7 @@ import {
   type AlertButton,
   Dimensions,
   Keyboard,
+  Platform,
   StyleSheet,
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -521,16 +522,29 @@ describe('Schedule editor', () => {
     expect(screen.queryByTestId('time-wheel-dialog')).not.toBeOnTheScreen();
   });
 
-  it('settles after a cancelled touch that ends a drag without an end-drag event', async () => {
-    // M7.4 review: the system took the gesture; no end-drag event followed and Done stalled.
+  /**
+   * Android: the JavaScript touch is cancelled when the scroll view takes over the drag, and if the
+   * system then cancels the gesture (notification shade), no end-drag event follows either.
+   */
+  async function interruptedAndroidDrag(column: 'hour' | 'minute', from: number, to: number) {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const view = scrollView(column);
+    await act(async () => {
+      fireEvent(view, 'touchStart');
+      fireEvent(view, 'touchCancel');
+      fireEvent(view, 'scrollBeginDrag', scrollEvent(from));
+      fireEvent.scroll(view, scrollEvent(to));
+    });
+    return view;
+  }
+
+  it('commits on Done after an Android drag that ended without any event', async () => {
+    // M7.4 review: Done stalled after the notification shade interrupted a drag.
     await renderWith(<ScheduleEditorScreen windowId={null} onDone={onDone} />);
     await openPicker('Start');
-    const hour = scrollView('hour');
+    await interruptedAndroidDrag('hour', 22 * ROW, 5 * ROW + 10);
     await act(async () => {
-      fireEvent(hour, 'touchStart');
-      fireEvent(hour, 'scrollBeginDrag', scrollEvent(22 * ROW));
-      fireEvent.scroll(hour, scrollEvent(5 * ROW + 10));
-      fireEvent(hour, 'touchCancel');
+      await new Promise((resolve) => setTimeout(resolve, 4 * WHEEL_QUIET_MS));
     });
     await pressDone();
     await waitFor(() =>
@@ -539,8 +553,47 @@ describe('Schedule editor', () => {
     expect(screen.queryByTestId('time-wheel-dialog')).not.toBeOnTheScreen();
   });
 
-  it('keeps a drag active after the touch cancellation that starts it on Android', async () => {
-    // Android cancels the JavaScript touch just before it reports the start of a drag.
+  it('settles a wheel touched again after an interrupted Android drag', async () => {
+    await renderWith(<ScheduleEditorScreen windowId={null} onDone={onDone} />);
+    await openPicker('End');
+    const minute = await interruptedAndroidDrag('minute', 0, 8 * ROW);
+    // A tap on the same wheel is a new gesture; the old drag no longer holds it.
+    await act(async () => {
+      fireEvent(minute, 'touchStart');
+      fireEvent(minute, 'touchEnd');
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 2 * WHEEL_QUIET_MS));
+    });
+    // Settled before Done: Done commits at once.
+    await pressDone();
+    expect(screen.getByRole('button', { name: 'End 07:08' })).toBeOnTheScreen();
+  });
+
+  it('keeps waiting for a fling after Done on Android', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await renderWith(<ScheduleEditorScreen windowId={null} onDone={onDone} />);
+    await openPicker('End');
+    const minute = scrollView('minute');
+    await act(async () => {
+      fireEvent(minute, 'touchStart');
+      fireEvent(minute, 'touchCancel');
+      fireEvent(minute, 'scrollBeginDrag', scrollEvent(0));
+      fireEvent(minute, 'scrollEndDrag', scrollEvent(2 * ROW));
+      fireEvent(minute, 'momentumScrollBegin', scrollEvent(2 * ROW));
+      fireEvent.scroll(minute, scrollEvent(6 * ROW + 20));
+    });
+    await pressDone();
+    expect(dialog()).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent(minute, 'momentumScrollEnd', scrollEvent(14 * ROW));
+    });
+    expect(screen.getByRole('button', { name: 'End 07:14' })).toBeOnTheScreen();
+  });
+
+  it('keeps a drag active after the touch cancellation that starts it', async () => {
+    // React Native cancels the JavaScript touch just before it reports the start of a drag. Done
+    // pressed with a second finger (possible on iOS) waits until the drag ends.
     await renderWith(<ScheduleEditorScreen windowId={null} onDone={onDone} />);
     await openPicker('Start');
     const hour = scrollView('hour');

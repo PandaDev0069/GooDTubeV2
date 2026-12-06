@@ -14,7 +14,7 @@ Current state (2026-12-03): M0–M3 are approved. M3 ended with the exclusion of
 | M7.0 UI audit | APPROVED (system engineer, 2026-12-03); no application code changed | `f21ecf0` | Screenshots captured (emulator, standalone build, signed out) | NOT RUN (no iOS capture) |
 | M7.1 Design system | CONDITIONALLY APPROVED (2026-12-03) | `7d8bc2b` | Verified on the signed-out standalone emulator and in automated checks | NOT RUN |
 | M7.2 Native navigation | CHANGES REQUESTED (2026-12-03) | `7a30857` (`b6628f8` for docs and evidence) | Portrait tabs and toolbar removal verified. Usage and Settings are unreachable from ordinary landscape Watch. Signed-in re-run NOT RUN. | NOT RUN |
-| M7.4 Blocked-time wheel picker | CORRECTIONS SUBMITTED FOR REVIEW (2026-12-06). Owner approved ADR-050 for Android only. | `58e0485`; corrections `7a7d977` | The two review defects are corrected and covered by tests. On the standalone emulator, rotating to the short layout at 2× text kept 02 and applied 07:02. TalkBack adjustment and the injected touch cancellation on the device NOT RUN. | Owner reported three iPhone UI defects (Expo Go). The fixes are untested on the iPhone. |
+| M7.4 Blocked-time wheel picker | SECOND CORRECTION SUBMITTED FOR REVIEW (2026-12-06). Owner approved ADR-050 for Android only. | `58e0485`; corrections `7a7d977`, interrupted-drag correction pending commit | Rotation fix verified by the system engineer. The interrupted-drag recovery passed on the standalone emulator (injected cancel; notification shade). TalkBack adjustment NOT RUN. | ADR-051 reviewed in source. Expo Go checks I-26 and I-27 NOT RUN. |
 
 ## Next step (2026-12-03)
 Pending owner approval, correct M7.2 so the three tabs are reachable from Watch in landscape outside full-screen playback. Review the OS-level backup policy as a separate privacy correction. M7.3 and later phases remain pending approval. The signed-in Android re-run covers Japanese Shorts surfaces, sign-in across restarts and clearing a signed-in session. The iPhone checklist, final application identifier and signing method remain open.
@@ -32,7 +32,7 @@ To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulat
 - Reconcile the Y03 acceptance text and B01 with ADR-047. The maintenance claim about backups and the W06 all-data reset requirement also need reconciliation. Normal Settings clears usage history, while the full well-being database reset is offered during storage recovery.
 
 ## M7.4 blocked-time wheel picker (2026-12-03)
-Submitted for system engineer review on 2026-12-03 (report under "Milestone reports"). Scope is the Start and End fields of Add/Edit Blocked Time only. ADR-050 records the proposed replacement for ADR-027's steppers. The implementation report asks the owner to confirm explicit authorization. M7.2 landscape navigation, Android backup and M7.3 remain separate. Open device checks include TalkBack wheel adjustment and iPhone I-26.
+Submitted for system engineer review on 2026-12-03 (report under "Milestone reports"). Scope is the Start and End fields of Add/Edit Blocked Time. The owner approved ADR-050 for Android only on 2026-12-06. ADR-051 records the follow-up iPhone UI fixes. M7.2 landscape navigation, Android backup and M7.3 remain separate.
 
 ### System engineer review (2026-12-06)
 
@@ -71,6 +71,35 @@ Submitted for system engineer review on 2026-12-03 (report under "Milestone repo
   - Injected touch cancellation on the device (covered by unit tests).
   - TalkBack wheel adjustment.
   - iPhone I-26 and an iPhone re-check of the three UI fixes.
+
+### System engineer correction review (2026-12-06)
+
+- Reviewed `7a7d977` and `df8c53d`. `npm run check` passed 698 tests in 37 suites. Expo Doctor passed 20 of 20. The iOS JavaScript export succeeded. The Android APK matched the reported SHA-256 and launched without Metro on the separate `Medium_Phone_API_37.0` emulator.
+- **P2 rotation finding closed.** At 2× text on a 290 dp-wide portrait viewport, rotating into the short landscape layout kept minute 02 centered and exposed as 02 in the accessibility hierarchy. Done applied End 07:02. The test kept the schedule in the editor draft. The regression test checks that the wheel instances survive both directions of the layout change.
+- **P2 interrupted-drag finding remains open.** At normal text size, Done closed the dialog after an untouched wheel and after a normal drag release. It stayed open after an injected native touch cancellation and after opening and closing the Android notification shade mid-drag. Cancel still worked. React Native sends the first JavaScript cancellation when the scroll view takes over; its touch dispatcher suppresses subsequent touch events for that native gesture. Its Android scroll view emits end-drag on `ACTION_UP`. A native cancellation can therefore clear neither the drag flag through the app's callback nor the guard through an end-drag event. The added tests cover a cancellation delivered to JavaScript and a normal Android handoff, while the standalone replay covers the missing terminal event. Verify a recovery on the same APK flows, including ordinary dragging and flinging.
+- **ADR-051 source review passed.** The editor supplies the native back title and uses UIKit's automatic scroll insets. The iOS switch receives only the blue on-track color, and the Android palette still passes its tests. The iPhone rendering and VoiceOver results remain open under I-26 and I-27. Android TalkBack wheel adjustment remains NOT RUN.
+- Review evidence is in `%TEMP%\GooDTube-m74-corrections-20261206-213517`.
+
+### Interrupted-drag correction (2026-12-06)
+
+- **Cause, confirmed in the React Native source.** After a scroll view takes over a gesture, `JSTouchDispatcher.kt` forwards nothing more of that gesture to JavaScript: no moves, no extra pointers and no cancellation. `ReactScrollView.kt` emits end-drag only on `ACTION_UP`. A native cancellation therefore leaves `dragging` set with no event.
+- **Fix in `TimeWheelDialog.tsx` (Android only).**
+  - A JavaScript touch start always begins a new gesture, so pressing Done clears a drag or touch still marked on either wheel and settles it from its last offset, snapping if it is between rows.
+  - A fling still waits for momentum to end, or for its 1-second fallback.
+  - A new touch on a wheel clears that wheel's stale drag.
+  - The handling of the JavaScript touch cancellation is the same as in `58e0485`. That cancellation arrives before the drag begins, so clearing the drag there never helped. iOS always reports the end of a drag and is unchanged.
+- **Tests (Android platform).**
+  - Done after a drag that ended without any event commits 05:00.
+  - A tap on the same wheel after an interrupted drag settles it, and Done then commits at once.
+  - Done during an Android fling waits for the momentum end.
+  - The first two fail on `7a7d977`. The earlier test that delivered a cancellation to JavaScript after the drag began has been replaced, because Android does not do that.
+- **Checks.** `npm run check` exits 0 with 700 tests in 37 suites. `gradlew assembleRelease --offline` exits 0. The APK SHA-256 is `25ccb6468d08878ca24f6a9d185e14938442cfba6ab4361c30fa7959a368116c`, and it is installed on `Pixel_10_Pro_XL` (standalone, no Metro).
+- **Emulator results.** Each run used one Done tap unless noted. All runs stayed in the editor draft, and nothing was saved.
+  - Injected `DOWN`, `MOVE` and `CANCEL` on the Hour wheel, then Done: committed 22:00.
+  - Notification shade opened and closed during an injected drag, then the injected finger lifted (`UP`), then Done: committed 20:00.
+  - Notification shade without lifting the injected finger: the first Done tap did nothing. That tap reached the app as a second pointer of the still-open injected gesture. React Native drops such pointers, and the tap's release ended the drag natively, so the wheel snapped to 21. The next Done tap committed 21:00. This comes from `input motionevent` leaving a pointer down, not from the picker. A real tap after the finger has lifted is a new gesture.
+  - Ordinary slow drag: 07:02. Fling with Done tapped immediately: committed 07:11, where the wheel stopped.
+- **Not run.** TalkBack wheel adjustment, and the iPhone checks I-26 and I-27.
 
 ## Environment
 Recorded 2026-12-02 by implementation engineer. No credentials or account identifiers.

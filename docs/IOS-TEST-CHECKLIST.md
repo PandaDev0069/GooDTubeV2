@@ -1,6 +1,6 @@
 # iPhone test checklist (M1–M7)
 
-For the product owner, on a personal iPhone. Covers every iPhone check that is still open from M1 to M6. Each item has steps and an expected outcome. Record each item as PASS, FAIL, BLOCKED or NOT RUN, with a short note. Do not record account names, email addresses, video titles, search terms or screenshots that show them.
+For the product owner, on a personal iPhone. Covers the open iPhone checks from M1 through M7. Each item has steps and an expected outcome. Record each item as PASS, FAIL, BLOCKED or NOT RUN, with a short note. Do not record account names, email addresses, video titles, search terms or screenshots that show them.
 
 ## Two levels of iOS evidence
 
@@ -47,12 +47,13 @@ Until the native items pass, the cross-platform MVP is not fully accepted (`docs
 | I-24 | Appearance and accessibility (M6.5) | Switch Light/Dark mode; set a large text size (Settings → Display & Brightness → Text Size); try VoiceOver on the tabs and Settings. | Text stays readable and nothing is cut off or overlaps (the tab bar grows with the text size); VoiceOver reads the tabs by their labels, not their icons; controls have spoken names; the layout respects the notch and the home indicator. |
 | I-26 | Blocked-time wheel picker (M7.4) | Set the iPhone to 12-hour time (Settings → General → Date & Time → 24-Hour Time off). Settings → Add blocked time → tap Start. Drag the Hour wheel slowly and stop with your finger still, then lift. Flick the Minute wheel hard and tap Done at once. Open End, change it, tap Cancel; open it again. Rotate to landscape with the dialog open. Repeat once with the largest text size and once with VoiceOver (swipe up or down on Hour and Minute). Close with the VoiceOver escape gesture (two-finger Z). Add, then reopen the blocked time. Restore 24-hour time, text size and VoiceOver. | Both wheels always show 00–23 and 00–59 (never AM/PM); a wheel rests centred on one value. Done after a flick stores the value where the wheel stopped, not the value before. Cancel and the escape gesture keep the earlier time, and reopening starts from it. In landscape and at the largest text, Cancel and Done stay visible (fewer neighbouring values are shown). VoiceOver reads "Hour, 22, adjustable" and changes the value by one per swipe; focus starts in the dialog and returns to the Start or End row. After Add, the list and the reopened wheels show the exact time. Remove the test blocked time afterwards. |
 | I-25 | Time-zone change (M6.2) | Have a blocked time that covers the current time in another time zone (for example weekdays 22:00–07:00, then choose a zone where it is night now). Settings → General → Date & Time: turn off Set Automatically and choose that zone. Return to the app on Watch and wait 10 s. Choose your own zone again and turn Set Automatically back on. | Within about 5 s of returning, Watch is blocked and the times shown are in the chosen zone. After restoring your zone, Watch returns within about 5 s. If either only happens after closing and reopening the app, record FAIL. |
+| I-27 | Editor header and switches (ADR-051) | From GooDTube Settings, open Add blocked time and then Edit blocked time for an existing period. Check the back button and Days row immediately on entry. Toggle the draft's “Use this blocked time” switch and cancel the edit. Check the daily-limit and saved-period switches in Settings. Repeat in light and dark mode and with larger text. | The back button uses Settings when space permits and returns there. The Days row is visible and tappable below the header on entry, and the editor scrolls to its actions. The switches show a blue on-track and the standard iOS off appearance without a grey rectangle underneath. |
 
 ### Native iOS acceptance (development build; NOT RUN until approved)
 
 | ID | Steps | Expected outcome |
 |---|---|---|
-| N-01 | Install a GooDTube development build (EAS) and repeat I-01 to I-25. | Same outcomes as in Expo Go. |
+| N-01 | Install a GooDTube development build (EAS) and repeat I-01 to I-27. | Same outcomes as in Expo Go. |
 | N-02 | I-18 and I-19 in the native build. | No background audio: the native build declares no background audio mode. |
 | N-03 | Open `goodtube://` and `goodtube://watch?v=x` links from Notes. | The app opens on the gated Watch tab; unknown paths lead to Watch, never around a block. |
 | N-04 | Website data clearing on iOS (if built for iOS). | Either it clears (and says so only after it did) or it says that it is not available. |
