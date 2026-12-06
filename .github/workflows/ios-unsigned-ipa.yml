@@ -1,0 +1,169 @@
+name: ios-unsigned-ipa
+
+# Unsigned iPhone Release build for the owner's own signing and sideloading.
+# No EAS, no Apple signing, no device registration, no App Store or TestFlight upload.
+# Runs only on the approved build branch or by manual dispatch; the default branch never triggers it.
+on:
+  push:
+    branches: [build/ios-unsigned-ipa]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-unsigned-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Standard GitHub-hosted arm64 runner (included minutes apply; macOS minutes count 10x).
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPECTED_BUNDLE_ID: com.placeholder.goodtube
+      EXPECTED_VERSION: 0.1.0
+      IPA_NAME: GooDTube-ios-unsigned.ipa
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Toolchain (Expo SDK 58 needs Xcode 26.4 or later)
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          ver="$(xcodebuild -version | awk '/^Xcode/{print $2}')"
+          major="${ver%%.*}"; rest="${ver#*.}"; minor="${rest%%.*}"
+          [ "$rest" = "$ver" ] && minor=0
+          if [ "$major" -lt 26 ] || { [ "$major" -eq 26 ] && [ "$minor" -lt 4 ]; }; then
+            echo "::error::Xcode $ver is older than 26.4"; exit 1
+          fi
+          node --version; npm --version; pod --version
+
+      - name: Install dependencies (lockfile)
+        run: npm ci
+
+      - name: Expo prebuild (iOS)
+        run: npx expo prebuild --platform ios --no-install
+
+      - name: CocoaPods install
+        working-directory: ios
+        run: pod install
+
+      - name: Build Release for generic iOS device, unsigned
+        run: |
+          set -euo pipefail
+          ws="$(ls -d ios/*.xcworkspace | head -n 1)"
+          scheme="$(basename "$ws" .xcworkspace)"
+          echo "workspace=$ws scheme=$scheme"
+          xcodebuild \
+            -workspace "$ws" \
+            -scheme "$scheme" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' \
+            -quiet \
+            build
+
+      - name: Package Payload/ into the IPA
+        run: |
+          set -euo pipefail
+          app="$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' -type d | head -n 1)"
+          [ -n "$app" ] || { echo "::error::No .app in Release-iphoneos"; exit 1; }
+          rm -rf "$RUNNER_TEMP/pkg" out && mkdir -p "$RUNNER_TEMP/pkg/Payload" out
+          ditto "$app" "$RUNNER_TEMP/pkg/Payload/$(basename "$app")"
+          (cd "$RUNNER_TEMP/pkg" && zip -qry "$GITHUB_WORKSPACE/out/$IPA_NAME" Payload)
+          ls -l out
+
+      - name: Verify the packaged IPA
+        run: |
+          set -euo pipefail
+          v="$RUNNER_TEMP/verify"; rm -rf "$v"; mkdir -p "$v"
+          unzip -q "out/$IPA_NAME" -d "$v"
+          app="$(find "$v/Payload" -maxdepth 1 -name '*.app' -type d | head -n 1)"
+          plist="$app/Info.plist"
+          pb() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist" 2>/dev/null || true; }
+          report=out/verify-report.txt
+          fail() { echo "FAIL: $1" | tee -a "$report"; echo "::error::$1"; exit 1; }
+          ok() { echo "PASS: $1" | tee -a "$report"; }
+          : > "$report"
+          echo "source_commit=$GITHUB_SHA" | tee -a "$report"
+          echo "run=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" | tee -a "$report"
+          echo "xcode=$(xcodebuild -version | tr '\n' ' ')" | tee -a "$report"
+          echo "app=Payload/$(basename "$app")" | tee -a "$report"
+
+          # Executable targets physical iOS devices (arm64, platform IOS, not the simulator).
+          exe="$app/$(pb CFBundleExecutable)"
+          [ -f "$exe" ] || fail "executable missing"
+          archs="$(lipo -archs "$exe")"; echo "archs=$archs" | tee -a "$report"
+          case " $archs " in *" arm64 "*) ;; *) fail "executable is not arm64 ($archs)";; esac
+          case " $archs " in *" x86_64 "*) fail "executable contains x86_64 ($archs)";; esac
+          platforms="$(xcrun vtool -show-build "$exe" | awk '$1=="platform"{print $2}' | sort -u | tr '\n' ' ')"
+          echo "build_platforms=$platforms" | tee -a "$report"
+          [ "$platforms" = "IOS " ] || fail "executable platform is '$platforms', expected IOS"
+          [ "$(pb DTPlatformName)" = "iphoneos" ] || fail "DTPlatformName is '$(pb DTPlatformName)'"
+          ok "executable arm64, platform IOS, DTPlatformName iphoneos, MinimumOSVersion $(pb MinimumOSVersion)"
+
+          # Identity and version.
+          [ "$(pb CFBundleIdentifier)" = "$EXPECTED_BUNDLE_ID" ] || fail "bundle id '$(pb CFBundleIdentifier)'"
+          ok "CFBundleIdentifier $(pb CFBundleIdentifier)"
+          [ "$(pb CFBundleShortVersionString)" = "$EXPECTED_VERSION" ] || fail "version '$(pb CFBundleShortVersionString)'"
+          ok "CFBundleShortVersionString $(pb CFBundleShortVersionString), CFBundleVersion $(pb CFBundleVersion), CFBundleDisplayName $(pb CFBundleDisplayName)"
+
+          # App icon: compiled into Assets.car and named in Info.plist; source is opaque 1024x1024.
+          icon_name="$(pb CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName)"
+          [ -n "$icon_name" ] || fail "CFBundleIconName missing"
+          [ -f "$app/Assets.car" ] || fail "Assets.car missing"
+          xcrun assetutil --info "$app/Assets.car" > "$RUNNER_TEMP/assets.json"
+          grep -Eq "\"Name\" *: *\"$icon_name\"" "$RUNNER_TEMP/assets.json" || fail "Assets.car has no '$icon_name' rendition"
+          renditions="$(grep -Ec "\"Name\" *: *\"$icon_name\"" "$RUNNER_TEMP/assets.json")"
+          src_icon="$(find ios -path "*/Images.xcassets/AppIcon.appiconset/*.png" -not -path '*/Pods/*' | head -n 1)"
+          [ -n "$src_icon" ] || fail "AppIcon.appiconset PNG missing"
+          w="$(sips -g pixelWidth "$src_icon" | awk '/pixelWidth/{print $2}')"
+          h="$(sips -g pixelHeight "$src_icon" | awk '/pixelHeight/{print $2}')"
+          alpha="$(sips -g hasAlpha "$src_icon" | awk '/hasAlpha/{print $2}')"
+          [ "$w" = 1024 ] && [ "$h" = 1024 ] || fail "app icon is ${w}x${h}"
+          [ "$alpha" = "no" ] || fail "app icon has an alpha channel"
+          ok "app icon '$icon_name' in Assets.car ($renditions renditions); source ${w}x${h}, hasAlpha=$alpha"
+          echo "repo_icon_sha256=$(shasum -a 256 assets/images/icon.png | cut -d' ' -f1)" | tee -a "$report"
+          echo "generated_appicon_sha256=$(shasum -a 256 "$src_icon" | cut -d' ' -f1)" | tee -a "$report"
+
+          # Embedded JavaScript bundle, so the app launches without Metro.
+          bundle="$app/main.jsbundle"
+          [ -f "$bundle" ] || fail "main.jsbundle missing"
+          size="$(stat -f %z "$bundle")"
+          [ "$size" -gt 100000 ] || fail "main.jsbundle is only $size bytes"
+          magic="$(head -c 8 "$bundle" | xxd -p)"
+          if [ "$magic" = "c61fbc03c103191f" ]; then kind="Hermes bytecode"; else kind="plain JavaScript"; fi
+          ok "main.jsbundle embedded ($size bytes, $kind)"
+
+          # Unsigned as intended.
+          if codesign -dv "$app" >/dev/null 2>&1; then sig="present"; else sig="none"; fi
+          echo "code_signature=$sig" | tee -a "$report"
+
+          sha="$(shasum -a 256 "out/$IPA_NAME" | cut -d' ' -f1)"
+          echo "$sha  $IPA_NAME" > "out/$IPA_NAME.sha256"
+          echo "ipa_sha256=$sha" | tee -a "$report"
+          { echo '### GooDTube unsigned IPA'; echo '```'; cat "$report"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GooDTube-ios-unsigned
+          path: |
+            out/GooDTube-ios-unsigned.ipa
+            out/GooDTube-ios-unsigned.ipa.sha256
+            out/verify-report.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
