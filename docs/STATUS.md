@@ -1,6 +1,6 @@
 # Development status — living record
 
-Current state (2026-12-07): the product owner declared the MVP done for now, for personal use (`docs/MVP-ACCEPTANCE.md`). The decision follows the owner-supplied launcher icon (ADR-053), a standalone Android test APK and an unsigned iPhone IPA built by GitHub Actions (ADR-054), which the owner reports working on their iPhone. Open and not closed by the decision: the P1 Android Auto Backup finding, the M7.2 landscape navigation correction, the signed-in Android re-run, the iOS checklist items, the final identifier and signing key, and system engineer review of this work. The paragraph below is the state of 2026-12-03.
+Current state (2026-12-07): the product owner declared the MVP done for now, for personal use (`docs/MVP-ACCEPTANCE.md`). The decision follows the owner-supplied launcher icon (ADR-053), a standalone Android test APK and an unsigned iPhone IPA built by GitHub Actions (ADR-054), which the owner reports working on their iPhone. The release review below confirms the published files and records the open signing, Android Auto Backup and landscape navigation findings. The signed-in Android re-run and native iPhone checklist remain open. The paragraph below is the state of 2026-12-03.
 
 State on 2026-12-03: M0–M3 are approved. M3 ended with the exclusion of ad filtering (ADR-020 and ADR-021). M4 and M5 are conditionally approved on Android evidence. M6 was approved with documented limitations. The signed-in Android re-run and iPhone acceptance are still open (`docs/MVP-ACCEPTANCE.md`). M7.0 is approved, M7.1 is conditionally approved, and M7.2 needs a landscape navigation correction. The system engineer reviewed the source, commits and device results directly. The onboarding review also reopened the local-only storage check because the release APK allows Android Auto Backup.
 
@@ -285,7 +285,15 @@ The assets are kept outside Git in `C:\dev\GooDTube-builds\release-v1.0.0\`, tog
 - **Anonymous check.** All three README download links returned HTTP 200 without signing in, and `sha256sum -c SHA256SUMS.txt` reported OK for both files.
 
 ### Still open
-These are unchanged by the release: P1 Android Auto Backup, M7.2 landscape navigation, the signed-in Android re-run, the iOS checklist items, the final identifier and private signing key, and system engineer review.
+P1 Android Auto Backup, M7.2 landscape navigation, the signed-in Android re-run, the iOS checklist and the final identifier and private signing key remain open.
+
+### System engineer release review (2026-12-07)
+
+- Verified anonymously that `v1.0.0` is the latest public release. Downloaded all three assets and verified both binary hashes against `SHA256SUMS.txt` and GitHub's asset digests. The annotated tag resolves to `6d69910`. Its application source matches `a16bb47`, the successful iOS build's source. GitHub CI passed on the tag and `npm run check` independently passed 716 tests across 38 suites on an isolated tag snapshot.
+- Inspected the published binaries. Both declare `com.placeholder.goodtube`, version 0.1.0, build 1. The APK is non-debuggable, with minSdk 24. The unsigned IPA contains an arm64 iPhone executable targeting iOS 16.4 or later, compiled app icon assets and an embedded Hermes bundle. The iPhone launch remains owner-reported. Individual native checklist results remain pending.
+- Installed the downloaded APK on a separate read-only Android 17 emulator. It opened Watch without Metro, showed the supplied GooDTube launcher icon and had no Shorts tab on the signed-out Home page. Ordinary landscape Watch still hides the native tabs, including Usage and Settings. The review emulator was shut down. Evidence is under `%TEMP%\goodtube-v100-review-9ad1f876ed1f477685ab337793309384`.
+- **P1 public Android signing.** The APK validates and its signer matches the shared Android debug certificate. This is suitable as a test build only. Recommend taking the test APK out of normal public distribution until the owner approves a permanent identifier and an owner-controlled private key. A new identifier can coexist with the previous test installation and starts with a separate data store.
+- **P1 Android Auto Backup remains open.** The published APK declares `allowBackup=true` with no custom backup exclusions in its manifest. Corrected the local README's privacy claim and Play Protect instructions, and prepared matching release notes for owner review. Public release metadata and assets are unchanged.
 
 ## Environment
 Recorded 2026-12-02 by implementation engineer. No credentials or account identifiers.

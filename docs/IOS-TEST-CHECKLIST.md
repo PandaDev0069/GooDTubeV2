@@ -5,7 +5,7 @@ For the product owner, on a personal iPhone. Covers the open iPhone checks from 
 ## Two levels of iOS evidence
 
 - **Preliminary (Expo Go).** The app runs inside Expo Go from the development server. This checks website behaviour, Shorts filtering, settings, tracking and enforcement in iOS WebKit. It cannot prove the behaviour of a native GooDTube build: Expo Go has its own bundle identifier, URL scheme and app capabilities (Expo Go may declare background audio), and native modules of this project are not included.
-- **Native iOS acceptance.** It needs a GooDTube development build signed for the iPhone (EAS build, Apple Developer membership). Membership is not approved (decision of 2026-12-03), so native iOS acceptance stays **NOT RUN**. The items marked "native" below can only pass there. Since 2026-12-07, an unsigned Release IPA from GitHub Actions, signed and sideloaded by the owner (ADR-054, N-05), is the native build available. The owner reports it works on their iPhone; record each N-item separately when run on it.
+- **Native iOS acceptance.** Use the Release IPA from GitHub Actions, signed and sideloaded on the owner's iPhone (ADR-054, N-05). The owner reported a successful install and launch. Record each native checklist result separately. When repeating an Expo Go step on the native build, open, close or relaunch the installed GooDTube app.
 
 Until the native items pass, the cross-platform MVP is not fully accepted (`docs/MVP-ACCEPTANCE.md`).
 
@@ -50,15 +50,15 @@ Until the native items pass, the cross-platform MVP is not fully accepted (`docs
 | I-27 | Editor header and switches (ADR-051) | From GooDTube Settings, open Add blocked time and then Edit blocked time for an existing period. Check the back button and Days row immediately on entry. Toggle the draft's “Use this blocked time” switch and cancel the edit. Check the daily-limit and saved-period switches in Settings. Repeat in light and dark mode and with larger text. | The back button uses Settings when space permits and returns there. The Days row is visible and tappable below the header on entry, and the editor scrolls to its actions. The switches show a blue on-track and the standard iOS off appearance without a grey rectangle underneath. |
 | I-28 | Open App button (ADR-052) | Open a regular video. Tap a suggested video, then swipe back. Play, pause, seek, enter and leave full screen. Tap Search and the ⋮ menu. Tap the YouTube logo. Open the You tab. | No "Open App" button in the top bar of any video page, also after moving between videos. The logo, Search, ⋮, playback and full screen work. The logo leads Home, Home shows no Shorts and you stay signed in. |
 
-### Native iOS acceptance (development build; NOT RUN until approved)
+### Native iOS acceptance
 
 | ID | Steps | Expected outcome |
 |---|---|---|
-| N-01 | Install a GooDTube development build (EAS) and repeat I-01 to I-28. | Same outcomes as in Expo Go. |
+| N-01 | Install the signed GooDTube Release IPA using N-05 and repeat I-01 to I-28 in the installed app. Record the version and build tested. | Same outcomes as in Expo Go. |
 | N-02 | I-18 and I-19 in the native build. | No background audio: the native build declares no background audio mode. |
 | N-03 | Open `goodtube://` and `goodtube://watch?v=x` links from Notes. | The app opens on the gated Watch tab; unknown paths lead to Watch, never around a block. |
 | N-04 | Website data clearing on iOS (if built for iOS). | Either it clears (and says so only after it did) or it says that it is not available. |
-| N-05 | Sign and sideload the unsigned Release IPA from GitHub Actions (README, ADR-054). Check the SHA-256 first. Look at the home-screen icon, then launch the app with no PC or development server running. | It installs, and the home-screen icon is the GooDTube emblem with the wordmark, with iOS rounded corners. The app opens to Watch without Metro. Then run N-01 to N-04 on this build; it is a Release build, not a development build, so record which build each result came from. |
+| N-05 | Sign and sideload the unsigned Release IPA from GitHub Actions (README, ADR-054). Check the SHA-256 first. Look at the home-screen icon, then launch the app with no PC or development server running. | It installs, and the home-screen icon is the GooDTube emblem with the wordmark, with iOS rounded corners. The app opens to Watch without Metro. |
 
 ## After testing
 

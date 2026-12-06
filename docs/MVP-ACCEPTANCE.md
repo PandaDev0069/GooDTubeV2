@@ -13,14 +13,14 @@ State at the end of M6 (2026-12-03, commit recorded in `docs/STATUS.md`). Approv
   - The signed-in Android M6 re-run.
   - The iOS checklist items (I- and N-items, including N-05 for the sideloaded IPA).
   - The final app identifier and signing key (ADR-044).
-  - System engineer review of the packaging commits and of this decision.
+- The system engineer verified the published artifacts and recorded distribution findings in the release review in `docs/STATUS.md`. The owner's personal-use decision and cross-platform acceptance remain distinct.
 - No criterion is BLOCKED. BLOCKED and NOT RUN still never count as passed.
 
 ## Verdict (end of M6, 2026-12-03)
 - **Android: implementation complete, conditionally acceptable.** Every P0 and P1 criterion has passed on the Android emulator (`Pixel_10_Pro_XL`, Android 17, Android System WebView 145), in the development build and, for the M6.6 checks, the standalone build. Open items:
   - The signed-in re-run after the M6 changes is NOT RUN, because the owner deferred the run. It covers Japanese Shorts surfaces while signed in, sign-in kept across restarts, and clearing a signed-in session.
   - No physical Android phone was used.
-- **iOS: NOT RUN.** There has been no iPhone test since M2, by owner decision. Earlier iOS evidence is preliminary (Expo Go). Native iOS acceptance needs an Apple Developer membership, which is not approved.
+- **iOS: acceptance checklist pending.** Early iPhone evidence came from Expo Go. The owner subsequently reported that the signed, sideloaded Release IPA runs on their iPhone. Individual native results are pending in `docs/IOS-TEST-CHECKLIST.md`.
 - **Cross-platform MVP: not accepted.** It stays open until the mandatory items of `docs/IOS-TEST-CHECKLIST.md` have passed. *(Superseded on 2026-12-07 by the owner decision above. The checklist items themselves remain open.)*
 
 ## Criteria
