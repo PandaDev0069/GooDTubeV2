@@ -86,7 +86,9 @@ describe('applyReleaseSigning', () => {
     expect(start).toBeGreaterThan(-1);
     const releaseConfig = out.slice(start, out.indexOf('\n        }\n', start));
     expect(releaseConfig).not.toMatch(/storePassword '|keyPassword '|\.jks|\.p12|\.keystore/);
-    expect(out.slice(out.lastIndexOf(RELEASE_SIGNING_MARKER))).not.toMatch(/\.jks|\.p12|\.keystore/);
+    expect(out.slice(out.lastIndexOf(RELEASE_SIGNING_MARKER))).not.toMatch(
+      /\.jks|\.p12|\.keystore/,
+    );
   });
 
   it('is idempotent', () => {

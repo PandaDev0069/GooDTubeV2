@@ -12,7 +12,11 @@ export const RELEASE_SIGNING_PROPERTIES: readonly [
 ];
 
 /** Release packaging tasks whose presence in the task graph requires the upload key. */
-export const RELEASE_PACKAGING_TASKS: readonly ['packageRelease', 'packageReleaseBundle', 'packageReleaseUniversalApk'];
+export const RELEASE_PACKAGING_TASKS: readonly [
+  'packageRelease',
+  'packageReleaseBundle',
+  'packageReleaseUniversalApk',
+];
 
 /** Pure transform of android/app/build.gradle; throws if the template shape is not recognised. */
 export function applyReleaseSigning(buildGradle: string): string;
