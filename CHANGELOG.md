@@ -1,8 +1,21 @@
 # Changelog
 
-All notable changes to GooDTube. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Nothing has been released: the app is for personal installation only and is not published to any store.
+All notable changes to GooDTube. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases are published on GitHub only; the app is not in any app store.
 
-## [Unreleased] — MVP (0.1.0)
+## [1.0.0] — 2026-12-07
+
+First public release: the MVP, declared done by the owner on 2026-12-07 (`docs/MVP-ACCEPTANCE.md`). The binaries were built from `a16bb47`, and inside the apps the version reads 0.1.0 (build 1). See the [release page](https://github.com/PandaDev0069/GooDTubeV2/releases/tag/v1.0.0).
+
+### Downloads
+
+- **Android.** `GooDTube-1.0.0-android.apk` is a release build signed with the public Android debug key (ADR-044).
+- **iPhone.** `GooDTube-1.0.0-ios-unsigned.ipa` is an unsigned Release build from GitHub Actions (ADR-054), to be signed by the user.
+
+### Added (release)
+
+- The owner's GooDTube launcher icon on Android (adaptive) and iOS (ADR-053, `2cff323`).
+- A GitHub Actions workflow for the unsigned iPhone IPA (`a16bb47`).
+- Installation instructions in `README.md`, and the MIT license (`LICENSE`).
 
 ### Added
 

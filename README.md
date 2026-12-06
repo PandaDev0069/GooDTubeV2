@@ -1,5 +1,83 @@
-# GooDTube v2 — development handoff
-Revision 2 · 2026-12-03 (end of M6)
+# GooDTube
+
+GooDTube is an Android and iPhone app for intentional YouTube use. It shows the official YouTube mobile website with Shorts hidden. It adds a daily time limit and blocked times, enforced by the app itself, plus a local usage dashboard. Everything stays on the device: no account, analytics or server of its own.
+
+GooDTube is an independent project. It is not affiliated with, endorsed by or sponsored by YouTube or Google. YouTube is a trademark of Google LLC. Your use of the YouTube website inside the app is subject to YouTube's terms.
+
+## Download — v1.0.0
+
+[Release page](https://github.com/PandaDev0069/GooDTubeV2/releases/tag/v1.0.0)
+
+| Platform | File | Requirements |
+|---|---|---|
+| Android | [GooDTube-1.0.0-android.apk](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.0/GooDTube-1.0.0-android.apk) (96 MB) | Android 7.0 or later, with an up-to-date Android System WebView |
+| iPhone | [GooDTube-1.0.0-ios-unsigned.ipa](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.0/GooDTube-1.0.0-ios-unsigned.ipa) (12.7 MB) | iOS 16.4 or later. **Unsigned:** you sign it yourself, see below |
+| Checksums | [SHA256SUMS.txt](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.0/SHA256SUMS.txt) | — |
+
+SHA-256:
+- APK: `f2d33ad791cff8a907864dbeb8981db1751f36f39b6b8ac4ebabafb21c29c7a3`
+- IPA: `d071376ffeaa6fdbdf3be8ae0bf01661742dcc1733c3d89664bd260161d7a957`
+
+Both files were built from commit `a16bb47`. The tag `v1.0.0` adds only documentation and this license. Inside the apps, the version still reads 0.1.0 (build 1). The app identifier is `com.placeholder.goodtube` on both platforms.
+
+To check a download on Windows, run the following, and compare the result with the value above:
+
+```powershell
+Get-FileHash .\GooDTube-1.0.0-android.apk -Algorithm SHA256
+```
+
+On macOS, use `shasum -a 256 <file>`.
+
+## Install on Android
+
+1. On the phone, open the APK link above. Alternatively, download it on a computer and copy it to the phone.
+2. Open the downloaded file. When Android asks, allow your browser or file manager to install unknown apps. You can also set this under Settings → Apps → Special app access → Install unknown apps. Turn it off again afterwards if you like.
+3. Google Play Protect may warn about an app from an unknown developer. Only continue if the SHA-256 matches.
+4. Open GooDTube from the app list.
+
+With USB debugging enabled, you can instead install from a computer with `adb install GooDTube-1.0.0-android.apk`.
+
+**Signing key.** This APK is signed with the Android SDK's public debug key, not a private release key.
+- Because the key is public, anyone can build an APK that Android would accept as an update to it. Only install GooDTube updates from this repository's releases.
+- A future build signed with a different key cannot update this one. Moving to it means uninstalling first, which deletes GooDTube's usage history, settings and website sign-in.
+
+## Install on iPhone
+
+The IPA is **not signed**, and iOS will not install it as it is. You sign it with your own Apple ID using a sideloading tool on a computer. Examples are [Sideloadly](https://sideloadly.io/) (Windows and macOS) and [AltStore](https://altstore.io/) with AltServer. Each tool has its own setup steps; follow them. On Windows, the tools usually need Apple's iTunes and iCloud from Apple's website.
+
+1. Download the IPA and check its SHA-256.
+2. Connect the iPhone by USB. Unlock it, and tap **Trust** for the computer.
+3. In the sideloading tool, select `GooDTube-1.0.0-ios-unsigned.ipa`. Sign in with your Apple ID and start the install. The tool signs the app with a certificate for your Apple ID. It may change the bundle identifier; that is expected.
+4. On the iPhone, turn on **Settings → Privacy & Security → Developer Mode**, then restart when asked and confirm. This is needed on iOS 16 and later for self-signed apps.
+5. If iOS says the developer is not trusted, go to **Settings → General → VPN & Device Management**. Select your Apple ID's developer app entry and tap **Trust**.
+6. Open GooDTube from the home screen.
+
+With a free Apple ID, the signature expires after **7 days**. The app then stops opening until you re-sign or refresh it with the same tool; your data stays if the bundle identifier is unchanged. A paid Apple Developer account signature lasts a year.
+
+You are giving your Apple ID to a third-party tool. Use a tool you trust, or a separate Apple ID.
+
+## What to expect in 1.0.0
+
+- **Watch** shows the YouTube mobile website. Sign in there with your Google account if you want. Sign-in happens on Google's own page, and GooDTube does not collect or store your password.
+- Shorts are always hidden and Shorts pages are blocked. This depends on the website's current layout, and the app shows a warning when filtering cannot be confirmed.
+- Ads are not filtered.
+- **Usage** shows today's Watch time and the last seven days. **Settings** has the daily limit and the weekly blocked times. When a limit or blocked time applies, Watch is replaced by a blocked screen, and playback stops.
+- There is no background playback and no picture-in-picture.
+- **Known limitations of this release:**
+  - In landscape on Watch, the Usage and Settings tabs are hidden.
+  - The Android build allows Android's own app-data backup.
+  - Verification is limited. Android was tested on an emulator only. On iPhone, the owner reported that the sideloaded build works, but the individual iPhone checklist items were not reported.
+
+  Details are in `docs/KNOWN-LIMITATIONS.md` and `docs/MVP-ACCEPTANCE.md`.
+
+## License
+
+[MIT](LICENSE). Third-party packages used by the app keep their own licenses.
+
+---
+
+# Development handoff
+Revision 3 · 2026-12-07 (1.0.0 release)
 
 A cross-platform native-shell browser for intentional YouTube use. Start from an empty project; do not reuse the Swift/OAuth implementation.
 

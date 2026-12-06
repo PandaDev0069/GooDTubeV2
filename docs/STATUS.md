@@ -20,6 +20,7 @@ State on 2026-12-03: M0–M3 are approved. M3 ended with the exclusion of ad fil
 | Open App button (ADR-052) | `08d666e` APPROVED FOR THE VERIFIED IPHONE SCOPE. `67fc0a7` APPROVED FOR SIGNED-OUT ANDROID (2026-12-06). | `08d666e`; handoff `2e7c52c`; Android extension `bd39f98` (docs `5faf03d`, `e86ddfd`); correction `67fc0a7` (handoff `16bdaf9`) | System engineer verified the hash-matched standalone APK signed out, including playback, suggested-video navigation, Back and Home. Signed-in Android: owner-reported PASS (2026-12-06). | Owner-verified I-28 in Expo Go (iOS 18.7, signed in, English) on `08d666e`. After the shared-script changes: owner-reported PASS signed in and signed out (2026-12-06). |
 | Icon and packaging (ADR-053, ADR-054) | DONE, awaiting system engineer review (2026-12-06) | `2cff323` (icon), `a16bb47` (IPA workflow); docs in the commit after `a16bb47` | Test APK built from `a16bb47` with a clean prebuild. apksigner and non-debuggable checks passed. Isolated emulator (signed out): icon, launch without Metro, playback, Shorts filtering, blocked time. | Unsigned Release IPA from GitHub Actions run `47661348458`; checks in the workflow and locally passed. Owner-reported: works on their iPhone (2026-12-07). |
 | MVP | DONE FOR NOW, owner decision (2026-12-07); open items listed in `docs/MVP-ACCEPTANCE.md` | — | See above and M6 | Native IPA owner-reported working; checklist items not reported individually |
+| Release v1.0.0 (ADR-055) | PUBLISHED ON GITHUB (2026-12-07) with the `a16bb47` binaries; MIT license | Tag `v1.0.0` | Test-signed APK (public debug key) | Unsigned IPA |
 
 ## Next step (2026-12-03)
 Pending owner approval, correct M7.2 so the three tabs are reachable from Watch in landscape outside full-screen playback. Review the OS-level backup policy as a separate privacy correction. M7.3 and later phases remain pending approval. The signed-in Android re-run covers Japanese Shorts surfaces, sign-in across restarts and clearing a signed-in session. The iPhone checklist, final application identifier and signing method remain open.
@@ -247,6 +248,38 @@ Owner-authorized: the supplied launcher icon, a standalone Android test APK and 
 - **Owner decisions.** The final identifier and signing key need the owner's approval before final signing. A different key cannot update an installation with the same package ID, and a different package ID starts with separate app data.
 - **Review.** System engineer review of `2cff323`, `a16bb47` and the MVP decision.
 - **Build branch.** `build/ios-unsigned-ipa` remains on GitHub. Delete it only with the owner's approval.
+- **Clean-up (2026-12-07).** The isolated build clone `C:\dev\gtb` and its build log were deleted at the owner's request.
+
+## Release v1.0.0 (2026-12-07)
+
+The owner asked for an official 1.0.0 release of the MVP. It has download links and installation instructions in the README and the MIT license, and reuses the existing IPA (ADR-055).
+
+### Changes
+- `LICENSE`: MIT, with the copyright holder named as in the repository's commits.
+- `README.md`: a user-facing introduction, a non-affiliation notice, a download table with release links and SHA-256, and installation steps for Android and iPhone. It also covers expectations for 1.0.0 and the license. The development handoff follows as before.
+- `CHANGELOG.md`: `[Unreleased]` becomes `[1.0.0] — 2026-12-07`.
+- `docs/05-decisions-and-risks.md`: ADR-055, the distribution risk updated, and a risk added for a public release signed with a public key.
+
+### Assets
+The assets are kept outside Git in `C:\dev\GooDTube-builds\release-v1.0.0\`, together with `release-notes.md`:
+
+| Asset | Source | SHA-256 |
+|---|---|---|
+| `GooDTube-1.0.0-android.apk` | `GooDTube-0.1.0-a16bb47-TEST-debugkey.apk` | `f2d33ad791cff8a907864dbeb8981db1751f36f39b6b8ac4ebabafb21c29c7a3` |
+| `GooDTube-1.0.0-ios-unsigned.ipa` | `ios-a16bb47/GooDTube-ios-unsigned.ipa` (run `47661348458`) | `d071376ffeaa6fdbdf3be8ae0bf01661742dcc1733c3d89664bd260161d7a957` |
+| `SHA256SUMS.txt` | the two lines above | — |
+
+### Version and tag
+- Inside both apps the version reads 0.1.0 (build 1), because no new build was made.
+- The tag `v1.0.0` points to the commit that adds this section. Between `a16bb47` and the tag, only documentation and `LICENSE` change, so the app source at the tag is the source of the binaries.
+
+### Pre-push review
+- The 48 local commits not yet on GitHub were scanned for tokens, private keys, signing passwords, YouTube session cookie names and personal email addresses: none were found.
+- The 52 screenshots in `docs/evidence/m7` that become public for the first time were reviewed. They show only native GooDTube screens, with no website content, account names or video titles.
+- The only author identity in the history is the one already public on GitHub.
+
+### Still open
+These are unchanged by the release: P1 Android Auto Backup, M7.2 landscape navigation, the signed-in Android re-run, the iOS checklist items, the final identifier and private signing key, and system engineer review.
 
 ## Environment
 Recorded 2026-12-02 by implementation engineer. No credentials or account identifiers.
