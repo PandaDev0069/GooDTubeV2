@@ -23,8 +23,8 @@ jobs:
     env:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
-      EXPECTED_BUNDLE_ID: com.placeholder.goodtube
-      EXPECTED_VERSION: 0.1.0
+      EXPECTED_BUNDLE_ID: io.github.pandadev0069.goodtube
+      EXPECTED_VERSION: 1.0.1
       IPA_NAME: GooDTube-ios-unsigned.ipa
     steps:
       - uses: actions/checkout@v4
