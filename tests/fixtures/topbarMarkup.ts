@@ -40,6 +40,15 @@ export const menuOpenAppItem = (platform: AppLinkPlatform) => `
     <ytm-button-renderer><a href="${APP_LINKS[platform]}">Open App</a></ytm-button-renderer>
   </ytm-menu-item>`;
 
+/** Top-bar buttons that open another Android app; they are not the YouTube Open App button. */
+export const otherAppButtons = `
+  <ytm-button-renderer data-test="other-app">
+    <a href="intent://example.com/watch?v=1#Intent;scheme=https;package=com.example.other;end">Other app</a>
+  </ytm-button-renderer>
+  <ytm-button-renderer data-test="other-app-scheme">
+    <a href="intent:#Intent;package=com.example.other;end">Other app</a>
+  </ytm-button-renderer>`;
+
 /** An ordinary top-bar button with a website link (for example a sign-in button). */
 export const topbarWebButton = `
   <ytm-button-renderer data-test="web-button"><a href="https://m.youtube.com/signin">Sign in</a></ytm-button-renderer>`;

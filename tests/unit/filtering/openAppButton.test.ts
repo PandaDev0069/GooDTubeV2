@@ -9,6 +9,7 @@ import {
   type AppLinkPlatform,
   menuOpenAppItem,
   openAppButton,
+  otherAppButtons,
   topbar,
   topbarWebButton,
 } from '../../fixtures/topbarMarkup';
@@ -111,6 +112,15 @@ describe.each<AppLinkPlatform>(['ios', 'android'])(
       expect(displayed(page, 'menu-open-app')).toBe(true);
       const menuButton = page.byTest('menu-open-app').querySelector('ytm-button-renderer');
       expect(OPEN_APP_BUTTON_SELECTORS.some((s) => menuButton?.matches(s))).toBe(false);
+    });
+
+    it('keeps a button for another app visible in the same top bar', async () => {
+      const page = open(WATCH, topbar(`${button}${otherAppButtons}`));
+      page.inject();
+      await page.settle();
+      expect(displayed(page, 'open-app')).toBe(false);
+      expect(displayed(page, 'other-app')).toBe(true);
+      expect(displayed(page, 'other-app-scheme')).toBe(true);
     });
 
     it('dispose removes the watch marker with the stylesheet', async () => {
