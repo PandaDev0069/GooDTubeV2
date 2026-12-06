@@ -301,6 +301,7 @@ P1 Android Auto Backup, M7.2 landscape navigation, the signed-in Android re-run,
   - The README replaces the Android download with an Android section. It gives the withdrawn APK's SHA-256 for anyone who installed it, and says what a later re-signed build means for them.
   - `SHA256SUMS.txt` on the release is replaced with an IPA-only version. The release notes are in `C:\dev\GooDTube-builds\release-v1.0.0\release-notes-r2.md`.
 - **Unaffected.** The owner's own installed copies are not affected.
+- **Independently verified.** Without signing in, the old APK link returned HTTP 404. The IPA downloaded and matched both the updated IPA-only checksum file and the original SHA-256. GitHub CI passed on `3fdc173`.
 - **Next.** Android returns after the owner approves a permanent identifier and a private keystore. Raise the version in `app.config.ts` for that build, so that the embedded version matches its tag.
 
 ## Environment
