@@ -11,14 +11,14 @@ GooDTube is an independent project. It is not affiliated with, endorsed by or sp
 | Platform | File | Requirements |
 |---|---|---|
 | Android | [GooDTube-1.0.1-android.apk](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.1/GooDTube-1.0.1-android.apk) (91.6 MB) | Android 7.0 or later |
-| iPhone | [GooDTube-1.0.0-ios-unsigned.ipa](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.0/GooDTube-1.0.0-ios-unsigned.ipa) (12.7 MB, from v1.0.0) | iOS 16.4 or later. **Unsigned:** you sign it yourself, see below |
-| Checksums | [v1.0.1 SHA256SUMS.txt](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.1/SHA256SUMS.txt) · [v1.0.0 SHA256SUMS.txt](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.0/SHA256SUMS.txt) | — |
+| iPhone | [GooDTube-1.0.0-ios-unsigned.ipa](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.1/GooDTube-1.0.0-ios-unsigned.ipa) (12.7 MB, the unchanged v1.0.0 IPA) | iOS 16.4 or later. **Unsigned:** you sign it yourself, see below |
+| Checksums | [SHA256SUMS.txt](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.1/SHA256SUMS.txt) | — |
 
 - APK SHA-256: `a6b85ca3479024bc8be20e0c6fccf625d02476f9c6a09fa22ff33ad54e2bf758`
 - APK signing certificate SHA-256: `20:E4:31:4A:E8:60:F5:15:34:8C:4A:DC:41:F7:D6:97:0E:18:31:AB:EF:E8:22:F0:2A:EE:9C:D7:3C:BD:AF:AD`
 - IPA SHA-256: `d071376ffeaa6fdbdf3be8ae0bf01661742dcc1733c3d89664bd260161d7a957`
 
-1.0.1 is an Android release: it brings back the Android app, now signed with the owner's private key, under the permanent identifier `io.github.pandadev0069.goodtube`. The app's features are the same as in 1.0.0. There is no new iPhone build. The v1.0.0 IPA is still current for iPhone; inside it, the version reads 0.1.0 (build 1) and the identifier is `com.placeholder.goodtube`.
+1.0.1 is an Android release: it brings back the Android app, now signed with the owner's private key, under the permanent identifier `io.github.pandadev0069.goodtube`. The app's features are the same as in 1.0.0. There is no new iPhone build. The v1.0.0 IPA is still current for iPhone and is attached to v1.0.1 as well; inside it, the version reads 0.1.0 (build 1) and the identifier is `com.placeholder.goodtube`.
 
 To check a download on Windows, run the following, and compare the result with the value above:
 

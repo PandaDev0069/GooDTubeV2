@@ -9,7 +9,7 @@ Android release: the Android app returns, signed with the owner's private key (A
 ### Downloads
 
 - **Android.** `GooDTube-1.0.1-android.apk`: embedded version 1.0.1 (versionCode 2), signed with the owner's upload key (certificate SHA-256 `20:E4:31:4A:…:BD:AF:AD`), not debuggable.
-- **iPhone.** No new build. The v1.0.0 IPA stays current; inside it, the version reads 0.1.0 and the identifier is `com.placeholder.goodtube`.
+- **iPhone.** No new build. The unchanged v1.0.0 IPA (`GooDTube-1.0.0-ios-unsigned.ipa`) is attached to v1.0.1 as well; inside it, the version reads 0.1.0 and the identifier is `com.placeholder.goodtube`.
 
 ### Changed
 

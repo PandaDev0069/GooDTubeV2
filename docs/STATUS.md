@@ -366,7 +366,8 @@ A blocked time was not run: the daily-limit gate was the quicker check, and bloc
 - The owner confirmed the fingerprint and asked to publish v1.0.1 without a new IPA, because the app itself did not change. The v1.0.0 IPA stays the iPhone download.
 - The release carries `GooDTube-1.0.1-android.apk` and `SHA256SUMS.txt`. Its notes state that the P1 Auto Backup finding is open.
 - The owner was told that the certificate's name fields are readable by anyone from the APK. They published with this key.
-- The temporary clones in `C:\dev` were removed at the owner's request.
+- The temporary build clone `C:\dev\gtb` was removed at the owner's request.
+- **IPA attached (owner request, after the system engineer's review).** The unchanged v1.0.0 IPA was added to v1.0.1 under its original name `GooDTube-1.0.0-ios-unsigned.ipa`, because it still carries version 0.1.0 and `com.placeholder.goodtube`. `SHA256SUMS.txt` was replaced with one listing both files, and the release notes were updated. The anonymously downloaded IPA matched `d071376f…a957` and the GitHub asset digest. The README now links the iPhone download from v1.0.1.
 
 ### Next
 - Open: P1 Auto Backup, landscape navigation (M7.2), a signed-in Android check, and the iOS checklist N-items.
