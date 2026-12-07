@@ -333,16 +333,38 @@ The system engineer recommended:
   - `aapt2` shows `io.github.pandadev0069.goodtube`, versionCode 2, versionName 1.0.1 and minSdk 24, with no `application-debuggable`.
   - The key was deleted afterwards. This APK is not a release artifact.
 
+### Owner-key build (isolated clone at `ad81bb3`, same build inputs as `98c96d2`)
+- The owner created the upload key outside the repository and set the four properties in their user `gradle.properties`. No key material, password or property value was read into the session or written to the repository.
+- **First attempt.** `gradlew assembleRelease` failed with "keystore password was incorrect". The cause was trailing whitespace after the store password in `gradle.properties`, because `.properties` values keep trailing spaces. It was diagnosed by comparing lengths only, without printing the value. The owner removed the space.
+- **Rebuild.** `gradlew assembleRelease`: BUILD SUCCESSFUL in 23 s (incremental). The output was copied outside Git to `C:\dev\GooDTube-builds\release-v1.0.1\GooDTube-1.0.1-android.apk`: 96,095,736 bytes, SHA-256 `a6b85ca3479024bc8be20e0c6fccf625d02476f9c6a09fa22ff33ad54e2bf758`.
+- **`apksigner verify`.** Verifies, v2 scheme, 1 signer. Certificate SHA-256 is `20e4314ae860f515348c4adc41f7d6970e1831abefe822f02aee9cd73cbdafad`; it is the owner's certificate, not `CN=Android Debug`. This fingerprint still needs the owner's confirmation against their own `keytool -list -v`.
+- **`aapt2`.** `io.github.pandadev0069.goodtube`, versionCode 2, versionName 1.0.1, minSdk 24, targetSdk 36, no `application-debuggable`. `allowBackup` is still true, as expected, because Auto Backup was not fixed in this release.
+
+### Emulator smoke test (2026-12-07, 11:19–11:25 JST, Monday)
+Run on `Medium_Phone_API_37.0`, port 5556, `-read-only -no-snapshot`, with no GooDTube installed beforehand, no Metro and no `adb reverse`.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Install, no debug flag | PASS | `adb install` succeeded; `pkgFlags` has no DEBUGGABLE |
+| Launch without Metro, no Shorts tab on Home | PASS | screenshot |
+| Launcher icon | PASS | home-screen entry with the owner's icon |
+| Playback | PASS | Blender's "Big Buck Bunny 60fps": app uid 1 started player in both checks; the player region changed between frames 8 s apart |
+| Shorts: "funny cat shorts" search | PASS | no Shorts shelf in the results, before or after scrolling |
+| Shorts: deep link `goodtube:///shorts/aqz-KE-bpKQ` | PASS | `am start` Status ok; it landed on Home, with no Shorts player |
+| Well-being enforcement (daily limit 1 min, 2 min used) | PASS | Watch tab showed "Watch is blocked — The daily limit is reached", available again at 00:00; 0 started players; 0 `android.webkit.WebView` nodes |
+| Cold restart (force-stop, relaunch) | PASS | still blocked; 0 WebView nodes; 0 started players |
+
+A blocked time was not run: the daily-limit gate was the quicker check, and blocked times use the same gate. The emulator was shut down afterwards (`emu kill`). The screenshots are in the session scratchpad and are not committed.
+
 ### Not run
-- The owner-key build, its certificate fingerprint and an emulator smoke test of the 1.0.1 APK.
 - An iOS build with the new bundle ID.
+- A signed-in check on Android, and Auto Backup (open P1).
 - Publishing.
 
 ### Next
-1. **Owner.** Create the upload key and add the four properties to `%USERPROFILE%\.gradle\gradle.properties`, following README "Release signing", and back both up.
-2. **Implementation.** Build the release APK in the isolated clone, check it against the owner's public certificate fingerprint, and run the emulator smoke test (launch without Metro, icon, playback, Shorts, a blocked time).
-3. **iOS (optional).** Rebuild the IPA at the same commit, so both platforms carry 1.0.1.
-4. **Release.** Publish v1.0.1 only after the owner approves. Its notes must state that the P1 Auto Backup finding is still open.
+1. **Owner.** Confirm the certificate fingerprint above against `keytool -list -v` for the upload key. Keep the keystore and passwords backed up.
+2. **iOS (optional).** Rebuild the IPA at the same commit, so both platforms carry 1.0.1.
+3. **Release.** Push and publish v1.0.1 only after the owner approves. Its notes must state that the P1 Auto Backup finding is still open.
 
 ## Environment
 Recorded 2026-12-02 by implementation engineer. No credentials or account identifiers.
