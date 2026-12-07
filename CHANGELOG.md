@@ -2,6 +2,25 @@
 
 All notable changes to GooDTube. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases are published on GitHub only; the app is not in any app store.
 
+## [1.0.1] — 2026-12-07
+
+Android release: the Android app returns, signed with the owner's private key (ADR-056). The app's features are unchanged from 1.0.0. See the [release page](https://github.com/PandaDev0069/GooDTubeV2/releases/tag/v1.0.1).
+
+### Downloads
+
+- **Android.** `GooDTube-1.0.1-android.apk`: embedded version 1.0.1 (versionCode 2), signed with the owner's upload key (certificate SHA-256 `20:E4:31:4A:…:BD:AF:AD`), not debuggable.
+- **iPhone.** No new build. The v1.0.0 IPA stays current; inside it, the version reads 0.1.0 and the identifier is `com.placeholder.goodtube`.
+
+### Changed
+
+- The permanent app identifier is `io.github.pandadev0069.goodtube` on Android and iOS, replacing `com.placeholder.goodtube`. On Android, 1.0.1 installs beside the withdrawn test build, with fresh settings, usage history and website sign-in.
+- Version 1.0.1, build 2, so the embedded version matches the tag.
+- Release builds are signed with a private upload key, through the config plugin `plugins/withReleaseSigning.js`. A release build without the key fails instead of falling back to the public debug key.
+
+### Known issues
+
+- Android Auto Backup is still enabled (`allowBackup`), so settings and usage history can be included in Android's system backups. This P1 review finding is open; by owner decision, it was not fixed in 1.0.1.
+
 ## [1.0.0] — 2026-12-07
 
 First public release: the MVP, declared done by the owner on 2026-12-07 (`docs/MVP-ACCEPTANCE.md`). The binaries were built from `a16bb47`, and inside the apps the version reads 0.1.0 (build 1). See the [release page](https://github.com/PandaDev0069/GooDTubeV2/releases/tag/v1.0.0).

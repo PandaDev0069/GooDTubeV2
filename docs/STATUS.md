@@ -21,6 +21,7 @@ State on 2026-12-03: M0–M3 are approved. M3 ended with the exclusion of ad fil
 | Icon and packaging (ADR-053, ADR-054) | DONE, awaiting system engineer review (2026-12-06) | `2cff323` (icon), `a16bb47` (IPA workflow); docs in the commit after `a16bb47` | Test APK built from `a16bb47` with a clean prebuild. apksigner and non-debuggable checks passed. Isolated emulator (signed out): icon, launch without Metro, playback, Shorts filtering, blocked time. | Unsigned Release IPA from GitHub Actions run `47661348458`; checks in the workflow and locally passed. Owner-reported: works on their iPhone (2026-12-07). |
 | MVP | DONE FOR NOW, owner decision (2026-12-07); open items listed in `docs/MVP-ACCEPTANCE.md` | — | See above and M6 | Native IPA owner-reported working; checklist items not reported individually |
 | Release v1.0.0 (ADR-055) | PUBLISHED ON GITHUB (2026-12-07) with the `a16bb47` binaries; MIT license | Tag `v1.0.0` | Test-signed APK (public debug key), withdrawn from the release on 2026-12-07 after review | Unsigned IPA |
+| Release v1.0.1 (ADR-056) | PUBLISHED ON GITHUB (2026-12-07): Android only, no new IPA (owner decision); P1 Auto Backup open | Tag `v1.0.1` | Owner-signed APK, identifier `io.github.pandadev0069.goodtube`, version 1.0.1 (2); isolated emulator smoke test PASS (signed out) | v1.0.0 IPA stays current |
 
 ## Next step (2026-12-03)
 Pending owner approval, correct M7.2 so the three tabs are reachable from Watch in landscape outside full-screen playback. Review the OS-level backup policy as a separate privacy correction. M7.3 and later phases remain pending approval. The signed-in Android re-run covers Japanese Shorts surfaces, sign-in across restarts and clearing a signed-in session. The iPhone checklist, final application identifier and signing method remain open.
@@ -337,7 +338,7 @@ The system engineer recommended:
 - The owner created the upload key outside the repository and set the four properties in their user `gradle.properties`. No key material, password or property value was read into the session or written to the repository.
 - **First attempt.** `gradlew assembleRelease` failed with "keystore password was incorrect". The cause was trailing whitespace after the store password in `gradle.properties`, because `.properties` values keep trailing spaces. It was diagnosed by comparing lengths only, without printing the value. The owner removed the space.
 - **Rebuild.** `gradlew assembleRelease`: BUILD SUCCESSFUL in 23 s (incremental). The output was copied outside Git to `C:\dev\GooDTube-builds\release-v1.0.1\GooDTube-1.0.1-android.apk`: 96,095,736 bytes, SHA-256 `a6b85ca3479024bc8be20e0c6fccf625d02476f9c6a09fa22ff33ad54e2bf758`.
-- **`apksigner verify`.** Verifies, v2 scheme, 1 signer. Certificate SHA-256 is `20e4314ae860f515348c4adc41f7d6970e1831abefe822f02aee9cd73cbdafad`; it is the owner's certificate, not `CN=Android Debug`. This fingerprint still needs the owner's confirmation against their own `keytool -list -v`.
+- **`apksigner verify`.** Verifies, v2 scheme, 1 signer. Certificate SHA-256 is `20e4314ae860f515348c4adc41f7d6970e1831abefe822f02aee9cd73cbdafad`; it is the owner's certificate, not `CN=Android Debug`. The owner confirmed it against their own `keytool -list -v` (alias `goodtube`, RSA 4096, valid until 2054-04-24).
 - **`aapt2`.** `io.github.pandadev0069.goodtube`, versionCode 2, versionName 1.0.1, minSdk 24, targetSdk 36, no `application-debuggable`. `allowBackup` is still true, as expected, because Auto Backup was not fixed in this release.
 
 ### Emulator smoke test (2026-12-07, 11:19–11:25 JST, Monday)
@@ -361,10 +362,16 @@ A blocked time was not run: the daily-limit gate was the quicker check, and bloc
 - A signed-in check on Android, and Auto Backup (open P1).
 - Publishing.
 
+### Release v1.0.1 (owner approval, 2026-12-07)
+- The owner confirmed the fingerprint and asked to publish v1.0.1 without a new IPA, because the app itself did not change. The v1.0.0 IPA stays the iPhone download.
+- The release carries `GooDTube-1.0.1-android.apk` and `SHA256SUMS.txt`. Its notes state that the P1 Auto Backup finding is open.
+- The owner was told that the certificate's name fields are readable by anyone from the APK. They published with this key.
+- The temporary clones in `C:\dev` were removed at the owner's request.
+
 ### Next
-1. **Owner.** Confirm the certificate fingerprint above against `keytool -list -v` for the upload key. Keep the keystore and passwords backed up.
-2. **iOS (optional).** Rebuild the IPA at the same commit, so both platforms carry 1.0.1.
-3. **Release.** Push and publish v1.0.1 only after the owner approves. Its notes must state that the P1 Auto Backup finding is still open.
+- Open: P1 Auto Backup, landscape navigation (M7.2), a signed-in Android check, and the iOS checklist N-items.
+- The next IPA build will carry `io.github.pandadev0069.goodtube` and 1.0.1 or later; the workflow already expects them.
+- Keep the upload keystore and its password backed up outside this PC.
 
 ## Environment
 Recorded 2026-12-02 by implementation engineer. No credentials or account identifiers.

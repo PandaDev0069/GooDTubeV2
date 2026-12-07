@@ -4,37 +4,40 @@ GooDTube is an Android and iPhone app for intentional YouTube use. It shows the 
 
 GooDTube is an independent project. It is not affiliated with, endorsed by or sponsored by YouTube or Google. YouTube is a trademark of Google LLC. Your use of the YouTube website inside the app is subject to YouTube's terms.
 
-## Download — v1.0.0
+## Download — v1.0.1
 
-[Release page](https://github.com/PandaDev0069/GooDTubeV2/releases/tag/v1.0.0)
+[Release page](https://github.com/PandaDev0069/GooDTubeV2/releases/tag/v1.0.1)
 
 | Platform | File | Requirements |
 |---|---|---|
-| iPhone | [GooDTube-1.0.0-ios-unsigned.ipa](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.0/GooDTube-1.0.0-ios-unsigned.ipa) (12.7 MB) | iOS 16.4 or later. **Unsigned:** you sign it yourself, see below |
-| Android | Temporarily unavailable | See [Android](#android) |
-| Checksum | [SHA256SUMS.txt](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.0/SHA256SUMS.txt) | — |
+| Android | [GooDTube-1.0.1-android.apk](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.1/GooDTube-1.0.1-android.apk) (91.6 MB) | Android 7.0 or later |
+| iPhone | [GooDTube-1.0.0-ios-unsigned.ipa](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.0/GooDTube-1.0.0-ios-unsigned.ipa) (12.7 MB, from v1.0.0) | iOS 16.4 or later. **Unsigned:** you sign it yourself, see below |
+| Checksums | [v1.0.1 SHA256SUMS.txt](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.1/SHA256SUMS.txt) · [v1.0.0 SHA256SUMS.txt](https://github.com/PandaDev0069/GooDTubeV2/releases/download/v1.0.0/SHA256SUMS.txt) | — |
 
-IPA SHA-256: `d071376ffeaa6fdbdf3be8ae0bf01661742dcc1733c3d89664bd260161d7a957`
+- APK SHA-256: `a6b85ca3479024bc8be20e0c6fccf625d02476f9c6a09fa22ff33ad54e2bf758`
+- APK signing certificate SHA-256: `20:E4:31:4A:E8:60:F5:15:34:8C:4A:DC:41:F7:D6:97:0E:18:31:AB:EF:E8:22:F0:2A:EE:9C:D7:3C:BD:AF:AD`
+- IPA SHA-256: `d071376ffeaa6fdbdf3be8ae0bf01661742dcc1733c3d89664bd260161d7a957`
 
-The IPA was built from commit `a16bb47`. The tag `v1.0.0` adds only documentation and this license. Inside the app, the version still reads 0.1.0 (build 1), and the app identifier is `com.placeholder.goodtube`.
+1.0.1 is an Android release: it brings back the Android app, now signed with the owner's private key, under the permanent identifier `io.github.pandadev0069.goodtube`. The app's features are the same as in 1.0.0. There is no new iPhone build. The v1.0.0 IPA is still current for iPhone; inside it, the version reads 0.1.0 (build 1) and the identifier is `com.placeholder.goodtube`.
 
 To check a download on Windows, run the following, and compare the result with the value above:
 
 ```powershell
-Get-FileHash .\GooDTube-1.0.0-ios-unsigned.ipa -Algorithm SHA256
+Get-FileHash .\GooDTube-1.0.1-android.apk -Algorithm SHA256
 ```
 
 On macOS, use `shasum -a 256 <file>`.
 
-## Android
+## Install on Android
 
-The Android download was withdrawn from v1.0.0 on 2026-12-07. It was a test build signed with a shared development key, and anyone with that key can sign an APK that Android would accept as an update to it. A later release will bring an Android build signed with a private key. Until then, there is no Android download.
+1. On the phone, download `GooDTube-1.0.1-android.apk` from the release page. If you can, compare its SHA-256 with the value above.
+2. Open the downloaded file. If Android asks, allow your browser or file manager to **install unknown apps**, then go back and tap **Install**.
+3. Google Play Protect may show a warning, because the app does not come from Google Play. Read it before you decide to continue.
+4. Open GooDTube from the app drawer.
 
-If you already installed the withdrawn test APK:
-- It keeps working. Its SHA-256 was `f2d33ad791cff8a907864dbeb8981db1751f36f39b6b8ac4ebabafb21c29c7a3`.
-- Do not install GooDTube updates from anywhere other than this repository's releases.
-- The later build may use a new app identifier. It then installs alongside the test build, with its own settings, usage history and website sign-in.
-- If it uses the same identifier, the test build has to be removed first. Removing it deletes its local usage history, settings and website sign-in.
+Install later GooDTube updates only from this repository's releases. They are signed with the same key and install over 1.0.1, keeping its settings and usage history.
+
+**If you installed the withdrawn v1.0.0 test APK.** It was withdrawn on 2026-12-07, because it was signed with a shared development key (SHA-256 `f2d33ad791cff8a907864dbeb8981db1751f36f39b6b8ac4ebabafb21c29c7a3`). 1.0.1 has a new identifier, so it installs beside the test build as a second GooDTube app. Its settings, usage history and website sign-in start fresh. Remove the test build when you no longer need it; this deletes that build's local data.
 
 ## Install on iPhone
 
@@ -51,7 +54,7 @@ With a free Apple Account, refresh or re-sign the app within **7 days** to keep 
 
 You are giving your Apple ID to a third-party tool. Use a tool you trust, or a separate Apple ID.
 
-## What to expect in 1.0.0
+## What to expect
 
 - **Watch** shows the YouTube mobile website. Sign in there with your Google account if you want. Sign-in happens on Google's own page, and GooDTube does not collect or store your password.
 - Shorts filtering is always enabled. GooDTube hides recognized Shorts surfaces and blocks recognized Shorts routes. A Short opened through a regular watch link may still play. The app shows a warning when filtering cannot be confirmed.
@@ -61,7 +64,7 @@ You are giving your Apple ID to a third-party tool. Use a tool you trust, or a s
 - **Known limitations of this release:**
   - In landscape on Watch, the Usage and Settings tabs are hidden.
   - The Android build allows Android's own app-data backup.
-  - Verification is limited. Android was tested on an emulator only. On iPhone, the owner reported that the sideloaded build works, but the individual iPhone checklist items were not reported.
+  - Verification is limited. Android 1.0.1 was tested on an emulator only. On iPhone, the owner reported that the sideloaded build works, but the individual iPhone checklist items were not reported.
 
   Details are in `docs/KNOWN-LIMITATIONS.md` and `docs/MVP-ACCEPTANCE.md`.
 
@@ -72,7 +75,7 @@ You are giving your Apple ID to a third-party tool. Use a tool you trust, or a s
 ---
 
 # Development handoff
-Revision 3 · 2026-12-07 (1.0.0 release)
+Revision 4 · 2026-12-07 (1.0.1 release)
 
 A cross-platform native-shell browser for intentional YouTube use. Start from an empty project; do not reuse the Swift/OAuth implementation.
 
