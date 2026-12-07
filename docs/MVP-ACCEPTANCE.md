@@ -12,7 +12,7 @@ State at the end of M6 (2026-12-03, commit recorded in `docs/STATUS.md`). Approv
   - **M7.2 landscape navigation.** Changes requested: Usage and Settings cannot be reached from ordinary landscape Watch.
   - The signed-in Android M6 re-run.
   - The iOS checklist items (I- and N-items, including N-05 for the sideloaded IPA).
-  - The final app identifier and signing key (ADR-044).
+  - Native iPhone verification with the final bundle identifier is pending. ADR-056 established the permanent identifier and v1.0.1 shipped with the verified Android signing key. The published v1.0.0 IPA carries the earlier bundle identifier.
 - The system engineer verified the published artifacts and recorded distribution findings in the release review in `docs/STATUS.md`. The owner's personal-use decision and cross-platform acceptance remain distinct.
 - No criterion is BLOCKED. BLOCKED and NOT RUN still never count as passed.
 

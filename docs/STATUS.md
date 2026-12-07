@@ -1,6 +1,6 @@
 # Development status — living record
 
-Current state (2026-12-07): the product owner declared the MVP done for now, for personal use (`docs/MVP-ACCEPTANCE.md`). The decision follows the owner-supplied launcher icon (ADR-053), a standalone Android test APK and an unsigned iPhone IPA built by GitHub Actions (ADR-054), which the owner reports working on their iPhone. The release review below confirms the published files and records the open signing, Android Auto Backup and landscape navigation findings. The signed-in Android re-run and native iPhone checklist remain open. The paragraph below is the state of 2026-12-03.
+Current state (2026-12-07): the product owner declared the MVP done for now, for personal use (`docs/MVP-ACCEPTANCE.md`). The system engineer verified the published v1.0.1 APK and closed the Android release-signing finding for that version. The v1.0.0 IPA remains the iPhone download and works on the owner's iPhone by their report. P1 Android Auto Backup, M7.2 landscape navigation, the signed-in Android re-run and the remaining iPhone checklist items are open.
 
 State on 2026-12-03: M0–M3 are approved. M3 ended with the exclusion of ad filtering (ADR-020 and ADR-021). M4 and M5 are conditionally approved on Android evidence. M6 was approved with documented limitations. The signed-in Android re-run and iPhone acceptance are still open (`docs/MVP-ACCEPTANCE.md`). M7.0 is approved, M7.1 is conditionally approved, and M7.2 needs a landscape navigation correction. The system engineer reviewed the source, commits and device results directly. The onboarding review also reopened the local-only storage check because the release APK allows Android Auto Backup.
 
@@ -21,10 +21,10 @@ State on 2026-12-03: M0–M3 are approved. M3 ended with the exclusion of ad fil
 | Icon and packaging (ADR-053, ADR-054) | DONE, awaiting system engineer review (2026-12-06) | `2cff323` (icon), `a16bb47` (IPA workflow); docs in the commit after `a16bb47` | Test APK built from `a16bb47` with a clean prebuild. apksigner and non-debuggable checks passed. Isolated emulator (signed out): icon, launch without Metro, playback, Shorts filtering, blocked time. | Unsigned Release IPA from GitHub Actions run `47661348458`; checks in the workflow and locally passed. Owner-reported: works on their iPhone (2026-12-07). |
 | MVP | DONE FOR NOW, owner decision (2026-12-07); open items listed in `docs/MVP-ACCEPTANCE.md` | — | See above and M6 | Native IPA owner-reported working; checklist items not reported individually |
 | Release v1.0.0 (ADR-055) | PUBLISHED ON GITHUB (2026-12-07) with the `a16bb47` binaries; MIT license | Tag `v1.0.0` | Test-signed APK (public debug key), withdrawn from the release on 2026-12-07 after review | Unsigned IPA |
-| Release v1.0.1 (ADR-056) | PUBLISHED ON GITHUB (2026-12-07): Android only, no new IPA (owner decision); P1 Auto Backup open | Tag `v1.0.1` | Owner-signed APK, identifier `io.github.pandadev0069.goodtube`, version 1.0.1 (2); isolated emulator smoke test PASS (signed out) | v1.0.0 IPA stays current |
+| Release v1.0.1 (ADR-056) | PUBLISHED AND ARTIFACT VERIFIED (2026-12-07). Android release-signing finding closed. P1 Auto Backup open. | Tag `v1.0.1` (`394bc7c`) | System engineer verified the published APK's checksum, signature and metadata. Programmer's isolated emulator smoke test passed signed out. | v1.0.0 IPA stays current |
 
-## Next step (2026-12-03)
-Pending owner approval, correct M7.2 so the three tabs are reachable from Watch in landscape outside full-screen playback. Review the OS-level backup policy as a separate privacy correction. M7.3 and later phases remain pending approval. The signed-in Android re-run covers Japanese Shorts surfaces, sign-in across restarts and clearing a signed-in session. The iPhone checklist, final application identifier and signing method remain open.
+## Next step (2026-12-07)
+Prioritize the P1 Android Auto Backup correction when the owner authorizes more work. M7.2 needs Watch, Usage and Settings to be reachable from ordinary landscape Watch outside full-screen playback. The signed-in Android re-run covers Japanese Shorts surfaces, sign-in across restarts and clearing a signed-in session. The remaining iPhone checklist and further M7 work stay open.
 
 To run the Android development build on this PC: boot `Pixel_10_Pro_XL` (`emulator -avd Pixel_10_Pro_XL`), `npx expo run:android --device emulator-5554` (first native build about 3 minutes; Windows needs the CMake setup in README.md), or with an installed build `npm start` plus `adb reverse tcp:8081 tcp:8081`.
 
@@ -372,6 +372,14 @@ A blocked time was not run: the daily-limit gate was the quicker check, and bloc
 - Open: P1 Auto Backup, landscape navigation (M7.2), a signed-in Android check, and the iOS checklist N-items.
 - The next IPA build will carry `io.github.pandadev0069.goodtube` and 1.0.1 or later; the workflow already expects them.
 - Keep the upload keystore and its password backed up outside this PC.
+
+### System engineer review of v1.0.1 (2026-12-07)
+
+- **Source and checks.** The public `master` and `v1.0.1` resolved to `394bc7c`. Local `npm run check` passed lint, strict TypeScript, formatting and 724 tests in 39 suites. [GitHub CI passed for the same commit](https://github.com/PandaDev0069/GooDTubeV2/actions/runs/47736678909/job/146358228295).
+- **Android release signing closed for v1.0.1.** The anonymously downloaded APK's SHA-256 matched the published checksum file and GitHub asset digest. `apksigner` verified the APK v2 signature with one signer whose SHA-256 matched the owner-confirmed fingerprint above. `aapt2` confirmed the package `io.github.pandadev0069.goodtube`, version 1.0.1, build 2, minSdk 24, targetSdk 36 and a non-debuggable release. [Published v1.0.1](https://github.com/PandaDev0069/GooDTubeV2/releases/tag/v1.0.1)
+- **iPhone distribution.** v1.0.1 contains the APK and checksum file as release assets. The v1.0.0 IPA downloaded anonymously and matched its published checksum and GitHub asset digest. The withdrawn Android APK URL still returns HTTP 404. [Published v1.0.0](https://github.com/PandaDev0069/GooDTubeV2/releases/tag/v1.0.0)
+- **P1 Android Auto Backup remains open.** The downloaded APK declares `android:allowBackup="true"` and has neither `fullBackupContent` nor `dataExtractionRules`. This confirms backup eligibility. No upload or restore was tested. When authorized, verify the packaged backup policy on older Android versions and the applicable cloud and device-transfer paths on newer versions. Verify that an in-place update from 1.0.1 preserves existing on-device settings and history. [Android Auto Backup documentation](https://developer.android.com/identity/data/autobackup)
+- **Runtime coverage.** This review verified release artifacts and source checks. The programmer's signed-out emulator run above remains the Android runtime evidence for v1.0.1. M7.2, the signed-in Android re-run and the outstanding iPhone checklist items remain open.
 
 ## Environment
 Recorded 2026-12-02 by implementation engineer. No credentials or account identifiers.
